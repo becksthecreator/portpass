@@ -473,3 +473,18 @@
 .staff-prompt strong{font-size:.95rem}
 .staff-prompt span{font-size:.8rem;color:var(--muted)}
 .staff-prompt .prompt-arrow{font-weight:800;color:var(--sky);white-space:nowrap}
+
+/* "Message parent" (texting parents, phase 1): opens the staff member's own
+   WhatsApp or Messages with a ready-made message. */
+.parent-contact{margin:8px 0 0}
+.parent-contact summary{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;font-weight:700;cursor:pointer;list-style:none}
+.parent-contact summary::-webkit-details-marker{display:none}
+.parent-contact label{display:grid;gap:4px;margin:10px 0 0}
+.parent-contact label span{font-size:.8rem;opacity:.8}
+.parent-contact select,.parent-contact textarea{width:100%;max-width:100%;box-sizing:border-box;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:transparent;color:inherit}
+.parent-contact select option{color:#0D1B3D}
+.parent-contact-actions{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0}
+.parent-contact-actions a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:120px;padding:0 16px;border-radius:10px;font-weight:700;text-decoration:none}
+.parent-contact-wa{background:#1F7A4D;color:#fff}
+.parent-contact-sms{border:1px solid var(--line);color:inherit}
+.parent-contact-note{margin:8px 0 0;font-size:.8rem;opacity:.8}

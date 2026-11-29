@@ -19,6 +19,7 @@ import { CoachSessionTools } from "./CoachSessionTools";
 import { StaffLogoutButton } from "../StaffLogoutButton";
 import "../coaches.css";
 import { FUTPREP_SITE } from "@/lib/futprepOffSite";
+import { InstallPrompt } from "@/app/_components/InstallPrompt";
 
 export const dynamic = "force-dynamic";
 
@@ -112,6 +113,8 @@ export default async function FutprepCoachPage({
         </nav>
       </header>
       <section className="staff-workspace-content">
+        {/* Coaches add the app at the in-person session (1 Dec). Hidden once installed. */}
+        <InstallPrompt heading="Keep Futprep staff on your phone" lead="Add PortPass to your home screen, then press and hold its icon and choose “Futprep staff” to open your sessions in one tap. Nothing to download from a store." />
         <div className="staff-page-intro">
           <div><span className="section-kicker">{staffName ?? "Coach"} · {readOnly ? "session helper" : "coaching operations"}</span><h1>{selected?.program_type === "camp" ? "Camp days." : selected?.program_type === "contract" ? "School sessions." : "Sessions."}</h1></div>
           <p>{readOnly
