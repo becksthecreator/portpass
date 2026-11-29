@@ -124,7 +124,7 @@ export default async function FutprepRegisterPage({ searchParams }: { searchPara
   // a taster, for anyone who asks for it (?flow=classic), and for the
   // waitlist when a class is full.
   const classic = params.flow === "classic" || Boolean(joinQuote);
-  const pay = classic ? null : await loadHowToPay();
+  const pay = await loadHowToPay();
   // Brief 12: the free taster Saturday, when one is coming up.
   const taster = upcomingTaster(offers, nassauToday());
   const programDetailsHref = requested?.programType === "camp" ? "/futprep/camps" : FUTPREP_SITE;
@@ -154,6 +154,7 @@ export default async function FutprepRegisterPage({ searchParams }: { searchPara
           trialHref={taster && !joinQuote ? "/futprep/trial" : null}
           trialLabel={taster ? `Free taster Saturday, ${shortDate(taster.date)}` : null}
           closedNotice={closed}
+          howToPay={pay.howToPay}
           intro={!joinQuote && offers.some((offer) => offer.earlyAccessOnly) ? { eyebrow: "Futprep · PortPass member early access", title: "You're in early.", lead: "As a PortPass member you can register before it opens to everyone." } : joinQuote ? { eyebrow: "Futprep · after the free taster", title: `Join the rest of the term.`, lead: `Keep ${joinQuote.childName.split(" ")[0]} playing for the ${joinQuote.remainingSessions} Saturdays left in the term. You pay only for those.` } : null}
         />
       </Suspense>}

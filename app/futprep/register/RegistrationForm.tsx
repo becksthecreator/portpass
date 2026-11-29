@@ -14,8 +14,8 @@ import { ageInMonths, ageRangeMonths } from "@/lib/futprepClasses";
 import { FormEvent, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { FUTPREP_SITE } from "@/lib/futprepOffSite";
+import type { QuickHowToPay } from "@/lib/quickRegistration";
 import {
-  FUTPREP_BANK_DETAILS,
   normalizeProgramSlug,
   programTimeRange,
 } from "../config";
@@ -92,10 +92,27 @@ function longDate(iso: string): string {
 //
 // `offers` come from the page (every public open program-in-a-term, plus
 // the one a direct link names); `initialOfferKey` is that link's choice.
+// The bank transfer details from Futprep's payment settings, or a line to
+// ask for them when none are set. Never typed into the code.
+function BankLines({ howToPay }: { howToPay: QuickHowToPay | null }) {
+  if (!howToPay || !howToPay.bankName.trim()) return <span>Bank details come with your confirmation; message Futprep on WhatsApp if you need them sooner.</span>;
+  return (
+    <>
+      <span>{howToPay.bankName}</span>
+      {howToPay.accountName.trim() && <span>{howToPay.accountName}</span>}
+      {howToPay.accountNumberLast4 && <span>Account ending {howToPay.accountNumberLast4}</span>}
+      {howToPay.transferInstructions.trim() && <span style={{ whiteSpace: "pre-line" }}>{howToPay.transferInstructions}</span>}
+    </>
+  );
+}
+
 export function RegistrationForm({
   attribution = EMPTY_ATTRIBUTION, offers, initialOfferKey = null,
-  mode = "standard", prefill = null, returnToken = null, trialSessions = {}, joinQuote = null, intro = null, trialHref = null, trialLabel = null, closedNotice = null,
+  mode = "standard", prefill = null, returnToken = null, trialSessions = {}, joinQuote = null, intro = null, trialHref = null, trialLabel = null, closedNotice = null, howToPay = null,
 }: {
+  // Futprep's bank details, from its payment settings (db/futprepHowToPay.ts):
+  // the same lines as the quick form and the "registration received" email.
+  howToPay?: QuickHowToPay | null;
   attribution?: Attribution; offers: Offer[]; initialOfferKey?: string | null;
   mode?: "standard" | "trial"; prefill?: FormPrefill | null; returnToken?: string | null;
   trialSessions?: Record<string, TrialSession[]>; joinQuote?: JoinQuote | null; intro?: RegistrationIntro | null;
@@ -317,10 +334,7 @@ export function RegistrationForm({
                 ? "Send this from your own bank's online or mobile banking app."
                 : "Visit your bank and transfer to the account below."} Use your registration code as the transfer reference — <strong>{result.referenceCode}</strong> — so Futprep can match the payment automatically.</p>
               <div className="bank-details compact">
-                <span>{FUTPREP_BANK_DETAILS.bankName}</span>
-                <span>{FUTPREP_BANK_DETAILS.accountName}</span>
-                <span>{FUTPREP_BANK_DETAILS.accountNumber}</span>
-                <span>SWIFT {FUTPREP_BANK_DETAILS.swiftCode}</span>
+                <BankLines howToPay={howToPay} />
               </div>
             </>
           )}
@@ -510,10 +524,16 @@ export function RegistrationForm({
                     : "Visit your bank and transfer to the account below."} You'll get a registration code after you submit — use it as the transfer reference so Futprep can match your payment.</p>
                 </div>
                 <dl className="bank-details">
-                  <div><dt>Bank</dt><dd>{FUTPREP_BANK_DETAILS.bankName}</dd></div>
-                  <div><dt>Account name</dt><dd>{FUTPREP_BANK_DETAILS.accountName}</dd></div>
-                  <div><dt>Account number</dt><dd>{FUTPREP_BANK_DETAILS.accountNumber}</dd></div>
-                  <div><dt>SWIFT code</dt><dd>{FUTPREP_BANK_DETAILS.swiftCode}</dd></div>
+                  {howToPay && howToPay.bankName.trim() ? (
+                    <>
+                      <div><dt>Bank</dt><dd>{howToPay.bankName}</dd></div>
+                      {howToPay.accountName.trim() && <div><dt>Account name</dt><dd>{howToPay.accountName}</dd></div>}
+                      {howToPay.accountNumberLast4 && <div><dt>Account</dt><dd>ending {howToPay.accountNumberLast4}</dd></div>}
+                      {howToPay.transferInstructions.trim() && <div><dt>How</dt><dd style={{ whiteSpace: "pre-line" }}>{howToPay.transferInstructions}</dd></div>}
+                    </>
+                  ) : (
+                    <div><dt>Bank details</dt><dd>They come with your confirmation; message Futprep on WhatsApp if you need them sooner.</dd></div>
+                  )}
                 </dl>
               </div>
             )}

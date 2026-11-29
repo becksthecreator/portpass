@@ -5,6 +5,7 @@ import { RegistrationForm } from "../../RegistrationForm";
 import { openReturnLink } from "@/db/registrations";
 import { EMPTY_ATTRIBUTION } from "@/lib/attribution";
 import { FUTPREP_SITE } from "@/lib/futprepOffSite";
+import { loadFutprepHowToPay } from "@/db/futprepHowToPay";
 
 // A returning family's early-access link (brief 06 v2, Part C). Staff send
 // it by hand on WhatsApp, one family at a time. It fills in the parent,
@@ -69,6 +70,7 @@ export default async function FutprepReturnPage({ params }: { params: Params }) 
           offers={view.offers}
           initialOfferKey={view.preselect ? `${view.preselect.programId}:${view.preselect.termId}` : null}
           returnToken={token}
+          howToPay={(await loadFutprepHowToPay()).howToPay}
           prefill={{
             parentName: view.prefill.parentName, parentEmail: view.prefill.parentEmail, parentPhone: view.prefill.parentPhone, relationship: view.prefill.relationship,
             childName: view.prefill.childName, childDob: view.prefill.childDob, gender: view.prefill.gender,

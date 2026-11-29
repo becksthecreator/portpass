@@ -29,3 +29,13 @@ None.
 
 ## Screenshots
 No screen changes. The email's look is covered by the test.
+
+## Second commit: F2, bank details only from the payment settings
+- The older five-step form (`/futprep/register?flow=classic`) and the early-access return link now show Futprep's bank details from its payment settings, the same as the quick form and the email:
+  - bank and account name;
+  - the account's last four digits;
+  - Futprep's own transfer instructions.
+- With no settings, they tell the parent to ask.
+- The private-session "accepted" email does the same.
+- `FUTPREP_BANK_DETAILS` (a bank account typed into `app/futprep/config.ts`) is removed, so Futprep can change its details without a code change, and the two forms can't drift apart.
+- Unit tests: 1211 passed. `lib/imageProcess.test.ts` can't load `sharp` on this machine; CI runs it. `npx tsc --noEmit` is clean.
