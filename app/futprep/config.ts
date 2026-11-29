@@ -52,13 +52,8 @@ export function programTimeRange(program: { time: string; endTime: string }) {
   return `${program.time}–${program.endTime}`;
 }
 
-export const FUTPREP_BANK_DETAILS = {
-  status: "confirmed",
-  bankName: "First Caribbean International Bank (Bahamas) Limited",
-  swiftCode: "FCIBBSNS",
-  accountName: "Futprep Athletics",
-  accountNumber: "07046-2017344879",
-} as const;
+// Futprep's bank details are not kept in the code: they come from its
+// payment settings (db/futprepHowToPay.ts), where Futprep can change them.
 
 export const CONSENT_VERSION = "futprep-lil-kickers-term1-v1";
 

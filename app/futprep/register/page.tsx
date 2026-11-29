@@ -8,7 +8,7 @@ import "./contrast.css";
 import "../tap-steps.css";
 import { futprepOrganization } from "@/db/growth";
 import { memberEarlyAccess } from "@/db/memberPerks";
-import { getPaymentSettings } from "@/db/paymentRequests";
+import { loadFutprepHowToPay } from "@/db/futprepHowToPay";
 import type { QuickHowToPay } from "@/lib/quickRegistration";
 import { futprepTokenStyle } from "@/db/futprepTheme";
 import type { CSSProperties } from "react";
@@ -26,23 +26,10 @@ export const dynamic = "force-dynamic";
 
 type SearchParams = Promise<{ program?: string; term?: string; join?: string; flow?: string } & Record<string, string | string[] | undefined>>;
 
-// How parents pay Futprep (brief 17 settings): bank details show the last
-// four digits only; cash is paid at the field. No settings yet means the
-// Done screen says to ask for the details.
+// How parents pay Futprep: shared with the "registration received" email
+// (db/futprepHowToPay.ts), so the screen and the email say the same thing.
 async function loadHowToPay(): Promise<{ howToPay: QuickHowToPay | null; methods: QuickPaymentMethod[] }> {
-  const fallback: QuickPaymentMethod[] = ["bank_transfer", "cash"];
-  try {
-    const organization = await futprepOrganization();
-    const settings = organization ? await getPaymentSettings(organization.id) : null;
-    if (!settings) return { howToPay: null, methods: fallback };
-    const methods = (settings.acceptedMethods ?? []).filter((m): m is QuickPaymentMethod => m === "bank_transfer" || m === "cash");
-    return {
-      howToPay: { bankName: settings.bankName, accountName: settings.accountName, accountNumberLast4: settings.accountNumberLast4, transferInstructions: settings.transferInstructions, cashNote: settings.cashNote },
-      methods: methods.length > 0 ? methods : fallback,
-    };
-  } catch {
-    return { howToPay: null, methods: fallback };
-  }
+  return loadFutprepHowToPay();
 }
 
 // "Join the rest of the term" after a free trial (brief 06 v2, Part C):
@@ -137,7 +124,7 @@ export default async function FutprepRegisterPage({ searchParams }: { searchPara
   // a taster, for anyone who asks for it (?flow=classic), and for the
   // waitlist when a class is full.
   const classic = params.flow === "classic" || Boolean(joinQuote);
-  const pay = classic ? null : await loadHowToPay();
+  const pay = await loadHowToPay();
   // Brief 12: the free taster Saturday, when one is coming up.
   const taster = upcomingTaster(offers, nassauToday());
   const programDetailsHref = requested?.programType === "camp" ? "/futprep/camps" : FUTPREP_SITE;
@@ -167,6 +154,7 @@ export default async function FutprepRegisterPage({ searchParams }: { searchPara
           trialHref={taster && !joinQuote ? "/futprep/trial" : null}
           trialLabel={taster ? `Free taster Saturday, ${shortDate(taster.date)}` : null}
           closedNotice={closed}
+          howToPay={pay.howToPay}
           intro={!joinQuote && offers.some((offer) => offer.earlyAccessOnly) ? { eyebrow: "Futprep · PortPass member early access", title: "You're in early.", lead: "As a PortPass member you can register before it opens to everyone." } : joinQuote ? { eyebrow: "Futprep · after the free taster", title: `Join the rest of the term.`, lead: `Keep ${joinQuote.childName.split(" ")[0]} playing for the ${joinQuote.remainingSessions} Saturdays left in the term. You pay only for those.` } : null}
         />
       </Suspense>}

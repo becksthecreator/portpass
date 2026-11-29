@@ -14,7 +14,8 @@ import { getSession } from "@/lib/auth/session";
 import { sendFutprepRegistrationReceivedEmail } from "@/lib/email";
 import { nassauToday } from "@/lib/futprepTerms";
 import { normalizePhoneE164 } from "@/lib/phone";
-import { ageWords, dobFromAgeMonths, quickChildDob } from "@/lib/quickRegistration";
+import { ageWords, dobFromAgeMonths, howToPayLines, quickChildDob } from "@/lib/quickRegistration";
+import { loadFutprepHowToPay } from "@/db/futprepHowToPay";
 
 // The consent wording of the three-tap form (brief 27, C), recorded on the
 // registration so staff can tell which words a parent agreed to.
@@ -245,6 +246,13 @@ export async function POST(request: Request) {
       amountDueCents: registration.amountDueCents,
       referenceCode: registration.referenceCode,
       statusUrl: `${origin}/futprep/my/${registration.referenceCode}`,
+      // The same "How to pay" the Done screen shows. Online banking is a
+      // bank transfer from the parent's own app.
+      howToPay: await (async () => {
+        const method = paymentMethod === "cash" ? "cash" : "bank_transfer";
+        const { howToPay } = await loadFutprepHowToPay();
+        return { title: method === "cash" ? "How to pay: cash" : "How to pay: bank transfer", lines: howToPayLines(method, howToPay, registration.referenceCode) };
+      })(),
     }));
     return NextResponse.json({ registration }, { status: 201 });
   } catch (error) {
