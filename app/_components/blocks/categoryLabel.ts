@@ -7,6 +7,7 @@ const CATEGORY_LABELS: Record<string, string> = {
   tours: "Tours",
   events: "Events",
   entertainment: "Entertainment",
+  services: "Services",
   shop: "Shop Bahamian",
 };
 
