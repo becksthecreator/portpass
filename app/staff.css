@@ -16,7 +16,7 @@
 .staff-workspace-header>div{align-items:center;display:flex;gap:24px}
 .staff-workspace-header .brand-mark{background:var(--sky);color:var(--bg)}
 .staff-workspace-label{border-left:1px solid rgba(255,255,255,.2);color:rgba(255,255,255,.7);font-size:.7rem;padding-left:24px}
-.staff-workspace-header nav{display:flex;gap:22px}
+.staff-workspace-header nav{display:flex;flex-wrap:wrap;gap:8px 22px;justify-content:flex-end;min-width:0}
 .staff-workspace-header nav a{color:rgba(255,255,255,.85);font-size:.72rem;font-weight:800}
 .staff-workspace-content{margin:0 auto;max-width:1220px;padding:54px 24px 90px}
 .staff-page-intro{align-items:end;display:grid;gap:50px;grid-template-columns:1.3fr .7fr;margin-bottom:38px}
@@ -116,8 +116,14 @@
   .coach-roster>article{align-items:flex-start;grid-template-columns:1fr}
 }
 @media(max-width:560px){
-  .staff-workspace-header{align-items:flex-start;flex-direction:column;gap:12px}
-  .staff-workspace-header nav{gap:14px}
+  /* Not sticky on a phone: a wrapped menu would otherwise cover a third
+     of the screen while the coach scrolls the roster. */
+  .staff-workspace-header{align-items:flex-start;flex-direction:column;gap:12px;position:static}
+  /* On a phone the menu wraps onto as many lines as it needs, inside the
+     bar: nothing runs off the screen (no sideways scroll), and each link
+     stays whole and big enough to tap. */
+  .staff-workspace-header nav{align-items:center;flex-wrap:wrap;gap:4px 16px;justify-content:flex-start;max-width:100%;width:100%}
+  .staff-workspace-header nav a,.staff-workspace-header nav button{align-items:center;display:inline-flex;min-height:40px;white-space:nowrap}
   .staff-role-choice,.staff-summary,.medical-details dl{grid-template-columns:1fr}
   .staff-info-grid{grid-template-columns:1fr}
   .staff-info-grid>div{border-left:0;border-top:1px solid var(--line);padding:12px 0}
