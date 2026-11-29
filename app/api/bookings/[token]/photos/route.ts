@@ -4,7 +4,7 @@ import { addBookingPhoto, countBookingPhotos } from "@/db/bookingPhotos";
 import { getBookingByToken, isBookingToken } from "@/db/bookingRequests";
 import { clientIp, createRateLimiter } from "@/lib/auth/rateLimit";
 import { BOOKING_PHOTO_UPLOAD_BYTES, canAddPhotos, MAX_BOOKING_PHOTOS } from "@/lib/bookings/quote";
-import { processUpload } from "@/lib/imageProcess";
+import { CUSTOMER_MAX_PIXELS, processUpload } from "@/lib/imageProcess";
 
 // A customer adds a photo of the job to their booking request (29 Nov
 // 2026): one photo per call, up to 5, while the business hasn't answered.
@@ -14,17 +14,20 @@ import { processUpload } from "@/lib/imageProcess";
 
 type Ctx = { params: Promise<{ token: string }> };
 
-// Five photos and a few retries, per network address and link.
+// Five photos and a few retries, per network address and link; and a cap
+// per address alone, so trying other links (or guessing them) doesn't get
+// round it. In memory, per server instance.
 const limited = createRateLimiter(12, 10 * 60_000);
+const perAddress = createRateLimiter(20, 10 * 60_000);
 
 const refuse = (error: string, status = 400) => NextResponse.json({ error }, { status });
 
 export async function POST(request: Request, ctx: Ctx) {
   const { token } = await ctx.params;
+  const ip = clientIp(request);
+  if (perAddress(ip)) return refuse("Too many photos in a short time. Wait a few minutes and try again.", 429);
   if (!isBookingToken(token)) return refuse("This link isn't valid.", 404);
-  if (limited(`${clientIp(request)}|${token}`)) return refuse("Too many photos in a short time. Wait a few minutes and try again.", 429);
-  const length = Number(request.headers.get("content-length") ?? "0");
-  if (length > BOOKING_PHOTO_UPLOAD_BYTES + 64_000) return refuse("That photo is too big. Choose a smaller one.", 413);
+  if (limited(`${ip}|${token}`)) return refuse("Too many photos in a short time. Wait a few minutes and try again.", 429);
 
   const booking = await getBookingByToken(token).catch(() => null);
   if (!booking) return refuse("This link isn't valid.", 404);
@@ -34,6 +37,12 @@ export async function POST(request: Request, ctx: Ctx) {
     return refuse(count >= MAX_BOOKING_PHOTOS ? `You can add up to ${MAX_BOOKING_PHOTOS} photos.` : "This request has been answered, so photos can't be added now.", 409);
   }
 
+  // The size is known before the body is read; an upload that doesn't say
+  // how big it is isn't read at all.
+  const length = Number(request.headers.get("content-length") ?? "");
+  if (!Number.isFinite(length) || length <= 0) return refuse("Choose a photo.", 411);
+  if (length > BOOKING_PHOTO_UPLOAD_BYTES + 64_000) return refuse("That photo is too big. Choose a smaller one.", 413);
+
   const form = await request.formData().catch(() => null);
   const file = form?.get("photo");
   if (!(file instanceof File) || file.size === 0) return refuse("Choose a photo.");
@@ -41,7 +50,7 @@ export async function POST(request: Request, ctx: Ctx) {
 
   let image;
   try {
-    image = await processUpload(Buffer.from(await file.arrayBuffer()), "photo");
+    image = await processUpload(Buffer.from(await file.arrayBuffer()), "photo", { maxPixels: CUSTOMER_MAX_PIXELS });
   } catch {
     return refuse("That photo couldn't be read. Try another one.");
   }

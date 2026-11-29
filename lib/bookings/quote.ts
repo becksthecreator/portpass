@@ -29,6 +29,8 @@ export const BOOKING_PHOTO_UPLOAD_BYTES = 3_500_000;
 export const PHOTO_LINK_SECONDS = 600;
 // Removed 90 days after the request is done, declined or cancelled.
 export const PHOTO_RETENTION_DAYS = 90;
+// And in any case 180 days after upload, whatever the request's state.
+export const PHOTO_MAX_AGE_DAYS = 180;
 
 export function bookingPhotoPath(organizationId: number, bookingId: number, random: string): string {
   if (!/^[a-f0-9]{32}$/.test(random)) throw new Error("BAD_PHOTO_NAME");

@@ -28,7 +28,7 @@
   - No WhatsApp sending.
 
 ## Changed files
-- **Migration:** `supabase/migrations/202610280012_booking_photos_and_quotes.sql`
+- **Migration:** `supabase/migrations/202610280016_booking_photos_and_quotes.sql`
   - The `request-photos` bucket: private, 5 MB, JPEG only.
   - The `booking_request_photos` table: RLS on, no browser grants.
   - A guard trigger: at most 5 photos, only while the request is new, only under the request's own business and folder. Photos can't be updated.
@@ -65,3 +65,18 @@ I couldn't take 375px screenshots on this machine. They come from the CI screens
 ## Not done, follow-ups
 - Photos of a request whose business is deleted outright stay in the bucket. The rows go by cascade, but the files don't.
 - There's no "remove a photo" button for the customer yet.
+
+## After review (29 Nov)
+- The migration is renumbered to `202610280016` (0012-0015 stay reserved for PortPass Payments).
+- HQ's two Lows are fixed:
+  - **Backstop purge:** any photo is removed 180 days after upload, whatever the state of its request.
+  - **Caching:** `Cache-Control: private, no-store` on `/booking/<token>`.
+- From Engineering's own security review:
+  - **Deny policy:** the new table gets the browser-roles deny policy, like every owner-only table, so the Admin health check stays green.
+  - **The public photo route:**
+    - It refuses a HEIC whose header claims more than 48 million pixels, before any pixels are decoded (`heic-decode`'s `all`).
+    - Customer photos are capped at 48 million pixels.
+    - A per-address limit sits in front of the per-link one.
+    - An upload with no `Content-Length` is refused (411).
+  - **Rules in the database:** the trigger refuses photos on under-18s requests (`BOOKING_PHOTO_CHILD`) and once a quote has been sent.
+  - **Confirm or Decline:** when the business answers a request whose quote is still waiting, the quote is cleared, so the customer's page no longer offers it.

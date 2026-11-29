@@ -51,7 +51,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pa
   // The customer's own photos, through links that work for 10 minutes.
   // Never on a request for an under-18s offering.
   const photos = b.forChildren ? [] : ((await listBookingPhotos(view.internal.organizationId, [view.internal.bookingId]).catch(() => null))?.get(view.internal.bookingId) ?? []);
-  const quote = quoteState(b.quote) === "waiting" ? b.quote : null;
+  const quote = b.status === "new" && quoteState(b.quote) === "waiting" ? b.quote : null;
   const photoRoom = canAddPhotos({ status: b.status, forChildren: b.forChildren, photoCount: photos.length, quoteSent: b.quote !== null }) ? MAX_BOOKING_PHOTOS - photos.length : 0;
 
   const statusBox =

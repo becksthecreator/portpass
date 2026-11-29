@@ -142,6 +142,15 @@ describe("the business's quote", () => {
     await expect(sendQuote(orgId, id, quote(), ACTOR)).rejects.toThrow("CONFLICT");
   });
 
+  it("a business Confirm or Decline while a quote waits takes the quote away", async () => {
+    const { token, id } = await ask();
+    const sent = await sendQuote(orgId, id, quote(), ACTOR);
+    const confirmed = await changeBookingStatus(orgId, id, "confirm", ACTOR);
+    expect(confirmed.quote).toBeNull();
+    expect(confirmed.priceCents).toBe(15000);
+    expect((await answerQuoteByCustomer(token, "accept", sent.booking.quote!.sentAt)).outcome).toBe("closed");
+  });
+
   it("re-opening a request clears its old quote", async () => {
     const { token, id } = await ask();
     const sent = await sendQuote(orgId, id, quote(), ACTOR);
@@ -173,6 +182,14 @@ describe("photos on a request", () => {
 
     await changeBookingStatus(orgId, other.id, "confirm", ACTOR);
     expect((await db.from("booking_request_photos").insert(photoRow(other.id))).error?.message).toContain("BOOKING_PHOTO_CLOSED");
+  });
+
+  it("the database itself refuses photos on an under-18s request, or once a quote is sent", async () => {
+    const kids = await ask({ offeringSlug: KIDS, childFirstName: "TEST", guardianConfirmed: true });
+    expect((await db.from("booking_request_photos").insert(photoRow(kids.id))).error?.message).toContain("BOOKING_PHOTO_CHILD");
+    const { id } = await ask();
+    await sendQuote(orgId, id, quote(), ACTOR);
+    expect((await db.from("booking_request_photos").insert(photoRow(id))).error?.message).toContain("BOOKING_PHOTO_CLOSED");
   });
 
   it("a photo is never moved or rewritten", async () => {

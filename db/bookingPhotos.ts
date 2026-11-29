@@ -1,7 +1,7 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
 import type { ProcessedImage } from "@/lib/imageProcess";
-import { bookingPhotoPath, PHOTO_LINK_SECONDS, PHOTO_RETENTION_DAYS, REQUEST_PHOTOS_BUCKET } from "@/lib/bookings/quote";
+import { bookingPhotoPath, PHOTO_LINK_SECONDS, PHOTO_MAX_AGE_DAYS, PHOTO_RETENTION_DAYS, REQUEST_PHOTOS_BUCKET } from "@/lib/bookings/quote";
 import { getSupabaseAdmin, throwIfSupabaseError } from "./supabase";
 
 // The photos a customer adds to a booking request (29 Nov 2026). They're
@@ -35,7 +35,7 @@ export async function addBookingPhoto(booking: { id: number; organizationId: num
   if (error || !data) {
     await bucket().remove([path]).catch(() => undefined);
     const message = error?.message ?? "";
-    for (const code of ["BOOKING_PHOTOS_FULL", "BOOKING_PHOTO_CLOSED", "BOOKING_PHOTO_WRONG_REQUEST"]) if (message.includes(code)) throw new Error(code);
+    for (const code of ["BOOKING_PHOTOS_FULL", "BOOKING_PHOTO_CLOSED", "BOOKING_PHOTO_CHILD", "BOOKING_PHOTO_WRONG_REQUEST"]) if (message.includes(code)) throw new Error(code);
     throw new Error("BOOKING_PHOTO_SAVE_FAILED");
   }
   return { id: Number(data.id) };
@@ -90,7 +90,14 @@ export async function pruneBookingPhotos(now: Date = new Date()): Promise<number
     .lt("booking_requests.updated_at", cutoff)
     .limit(500);
   throwIfSupabaseError(photoError, "Could not list old request photos");
-  const rows = (photos ?? []) as Row[];
+  // The backstop: any photo 180 days after upload, whatever its request's
+  // state (a request left new or confirmed for good still loses them).
+  const backstop = new Date(now.getTime() - PHOTO_MAX_AGE_DAYS * 86_400_000).toISOString();
+  const { data: aged, error: agedError } = await db.from("booking_request_photos").select("id,storage_path").lt("created_at", backstop).limit(500);
+  throwIfSupabaseError(agedError, "Could not list aged request photos");
+  const byId = new Map<number, Row>();
+  for (const row of [...((photos ?? []) as Row[]), ...((aged ?? []) as Row[])]) byId.set(Number(row.id), row);
+  const rows = [...byId.values()];
   if (rows.length === 0) return 0;
   const { error: removeError } = await bucket().remove(rows.map((row) => String(row.storage_path)));
   if (removeError) throw new Error(`Could not remove old request photos: ${removeError.message.slice(0, 80)}`);

@@ -265,6 +265,10 @@ export async function changeBookingStatus(organizationId: number, id: number, ac
   if (next === "declined" && !reason) throw new Error("NEEDS_REASON");
   const now = new Date().toISOString();
   const patch: Row = { status: next, updated_at: now, handled_by_name: actor.name.slice(0, 120) };
+  // A quote still waiting for the customer goes when the business answers
+  // the request itself: the customer's page then shows the booking as it
+  // stands, not a quote that can no longer be accepted.
+  if ((next === "confirmed" || next === "declined") && current.quote && current.quote.answer === null) Object.assign(patch, NO_QUOTE);
   if (next === "confirmed") Object.assign(patch, { confirmed_at: now });
   if (next === "done") Object.assign(patch, { done_at: now });
   if (next === "declined") Object.assign(patch, { declined_at: now, declined_reason: reason });

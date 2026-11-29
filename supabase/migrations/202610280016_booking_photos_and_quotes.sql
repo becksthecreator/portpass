@@ -15,7 +15,8 @@
 -- is re-made on the server before it is stored (lib/imageProcess.ts): a
 -- JPEG of at most 2048 px, with nothing the phone wrote into the file
 -- (where it was taken, when, on which device). They're removed 90 days
--- after the request is closed (the daily job).
+-- after the request is closed, and in any case 180 days after upload,
+-- whatever the request's state (the daily job).
 --
 -- An offering for under-18s never takes photos: the form doesn't offer
 -- them, and the route refuses them.
@@ -52,11 +53,17 @@ create table if not exists public.booking_request_photos (
 create index if not exists booking_request_photos_request_idx on public.booking_request_photos (booking_request_id, id);
 alter table public.booking_request_photos enable row level security;
 revoke all on public.booking_request_photos from anon, authenticated;
+-- Like every owner-only table (202610180001): an explicit deny for the
+-- browser roles, so the guarantee doesn't rest on the revoke alone.
+drop policy if exists booking_request_photos_browser_roles_denied on public.booking_request_photos;
+create policy booking_request_photos_browser_roles_denied on public.booking_request_photos
+  as restrictive for all to anon, authenticated using (false) with check (false);
 
 -- A photo belongs to its request's business and sits under that request's
--- own folder; a request takes photos only while it's new, and at most 5.
--- The request's row is locked first, so two uploads at once can't both be
--- the fifth.
+-- own folder; a request takes photos only while it's new and not yet
+-- quoted, at most 5, and never one for an offering for under-18s (the
+-- adult said they were the child's guardian). The request's row is locked
+-- first, so two uploads at once can't both be the fifth.
 create or replace function public.booking_request_photo_guard()
 returns trigger
 language plpgsql
@@ -65,9 +72,11 @@ as $$
 declare
   v_org bigint;
   v_status text;
+  v_quoted timestamptz;
+  v_child boolean;
   v_count integer;
 begin
-  select organization_id, status into v_org, v_status
+  select organization_id, status, quote_sent_at, guardian_confirmed into v_org, v_status, v_quoted, v_child
   from public.booking_requests
   where id = new.booking_request_id
   for no key update;
@@ -78,7 +87,10 @@ begin
      or new.storage_path not like 'org/' || v_org || '/requests/' || new.booking_request_id || '/%' then
     raise exception 'BOOKING_PHOTO_WRONG_REQUEST';
   end if;
-  if v_status <> 'new' then
+  if v_child then
+    raise exception 'BOOKING_PHOTO_CHILD';
+  end if;
+  if v_status <> 'new' or v_quoted is not null then
     raise exception 'BOOKING_PHOTO_CLOSED';
   end if;
   select count(*) into v_count from public.booking_request_photos where booking_request_id = new.booking_request_id;
