@@ -25,3 +25,14 @@ None.
 
 ## Screenshots
 - To see it on the real pages, run "Futprep shareholder pack (TEST data)" once #309 is on `main`. The coach roster and CEO shots show the menu.
+
+## Second commit: the CEO overview menu at 1440px (asked by HQ, 29 Nov)
+- **The problem:** the CEO's menu has 14 links. On a laptop it squeezed into three ragged lines beside the brand.
+- **The fix:** the menu now takes the room it needs beside the brand (at least 720px), and its links never break in the middle.
+- **Checked** with the same markup at 1440px:
+  - the CEO menu is 2 even rows, in an 83px header;
+  - the coach menu stays 1 row, in a 68px header.
+- **Checked** at 375px:
+  - the CEO menu is 5 compact rows, in a 296px header that isn't sticky;
+  - the coach menu is 2 rows;
+  - the page stays 375px wide.

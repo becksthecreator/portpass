@@ -12,11 +12,16 @@
 .staff-login-form label span{font-size:.72rem;font-weight:800}
 
 .staff-workspace{background:var(--deck);min-height:100vh}
-.staff-workspace-header{align-items:center;background:var(--ink);color:white;display:flex;justify-content:space-between;padding:18px 4vw;position:sticky;top:0;z-index:10}
-.staff-workspace-header>div{align-items:center;display:flex;gap:24px}
+.staff-workspace-header{align-items:center;background:var(--ink);color:white;display:flex;flex-wrap:wrap;gap:12px 32px;justify-content:space-between;padding:18px 4vw;position:sticky;top:0;z-index:10}
+.staff-workspace-header>div{align-items:center;display:flex;flex:0 0 auto;gap:24px}
 .staff-workspace-header .brand-mark{background:var(--sky);color:var(--bg)}
 .staff-workspace-label{border-left:1px solid rgba(255,255,255,.2);color:rgba(255,255,255,.7);font-size:.7rem;padding-left:24px}
-.staff-workspace-header nav{display:flex;flex-wrap:wrap;gap:8px 22px;justify-content:flex-end;min-width:0}
+/* A short menu sits beside the brand on the right. A long one (the CEO's
+   has 14 links) is too wide for that, so it drops to a full-width row of its
+   own under the brand and wraps neatly there, instead of squeezing into
+   three ragged lines beside it. */
+.staff-workspace-header nav{display:flex;flex:1 1 720px;flex-wrap:wrap;gap:10px 20px;justify-content:flex-end;min-width:0}
+.staff-workspace-header nav a{white-space:nowrap}
 .staff-workspace-header nav a{color:rgba(255,255,255,.85);font-size:.72rem;font-weight:800}
 .staff-workspace-content{margin:0 auto;max-width:1220px;padding:54px 24px 90px}
 .staff-page-intro{align-items:end;display:grid;gap:50px;grid-template-columns:1.3fr .7fr;margin-bottom:38px}
@@ -122,7 +127,7 @@
   /* On a phone the menu wraps onto as many lines as it needs, inside the
      bar: nothing runs off the screen (no sideways scroll), and each link
      stays whole and big enough to tap. */
-  .staff-workspace-header nav{align-items:center;flex-wrap:wrap;gap:4px 16px;justify-content:flex-start;max-width:100%;width:100%}
+  .staff-workspace-header nav{align-content:flex-start;align-items:center;flex:0 0 auto;flex-wrap:wrap;gap:4px 16px;justify-content:flex-start;max-width:100%;width:100%}
   .staff-workspace-header nav a,.staff-workspace-header nav button{align-items:center;display:inline-flex;min-height:40px;white-space:nowrap}
   .staff-role-choice,.staff-summary,.medical-details dl{grid-template-columns:1fr}
   .staff-info-grid{grid-template-columns:1fr}
