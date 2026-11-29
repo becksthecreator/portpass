@@ -7,6 +7,8 @@ import { PARENT_MESSAGE_LABELS, parentMessage, smsHref, whatsappHref, type Paren
 // registration desk (texting parents, phase 1). Picks a ready-made message,
 // lets the staff member edit it, and opens THEIR phone's WhatsApp or
 // Messages with it filled in. PortPass sends nothing; they press send.
+// Callers key it by registration, so a re-used row never keeps another
+// child's text.
 export function ParentContact({ phone, context, defaultKind = "reminder" }: { phone: string | null; context: ParentMessageContext; defaultKind?: ParentMessageKind }) {
   const [kind, setKind] = useState<ParentMessageKind>(defaultKind);
   const [text, setText] = useState(() => parentMessage(defaultKind, context));

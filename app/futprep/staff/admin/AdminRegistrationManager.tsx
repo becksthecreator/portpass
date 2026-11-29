@@ -176,7 +176,7 @@ export function AdminRegistrationManager({ initialRegistrations }: { initialRegi
             )}
 
             <div className="staff-info-grid staff-info-grid-three">
-              <div><span>Parent / guardian</span><strong>{item.parent_name ?? "Not on file yet"}</strong><small>{item.parent_email ?? ""}<br/>{item.parent_phone ?? ""}</small>{item.parent_phone && <ParentContact phone={item.parent_phone} context={{ parentName: item.parent_name, childName: item.child_name, className: item.program_name }} defaultKind={item.amount_due_cents - item.paid_cents > 0 ? "payment" : "blank"} />}</div>
+              <div><span>Parent / guardian</span><strong>{item.parent_name ?? "Not on file yet"}</strong><small>{item.parent_email ?? ""}<br/>{item.parent_phone ?? ""}</small>{item.parent_phone && <ParentContact key={item.id} phone={item.parent_phone} context={{ parentName: item.parent_name, childName: item.child_name, className: item.program_name }} defaultKind={item.amount_due_cents - item.paid_cents > 0 ? "payment" : "blank"} />}</div>
               <div><span>Payment</span><strong>{item.payment_frequency==="term" ? "Full term" : "Weekly"} · {paymentMethodLabel(item.payment_method)}</strong><small>Due {money(item.amount_due_cents)} · Recorded {money(item.paid_cents)} · <span className={item.amount_due_cents-item.paid_cents>0 ? "money-outstanding" : "money-settled"}>Balance {money(Math.max(0,item.amount_due_cents-item.paid_cents))}</span></small></div>
               <div><span>Photo / video</span><strong>{item.photo_consent === "yes" ? "Allowed" : item.photo_consent === "no" ? "Not allowed" : "No information on file yet"}</strong></div>
             </div>

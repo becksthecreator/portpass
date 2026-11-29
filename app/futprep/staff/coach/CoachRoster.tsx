@@ -411,7 +411,7 @@ export function CoachRoster({
                   <>
                     <span>{row.parent_name ?? "Parent not on file yet"} · {row.parent_phone ?? ""}</span>
                     <span className={`coach-payment-badge payment-${payment?.payment_status ?? "pending"}`}>Payment: {payment?.payment_status ?? "pending"}</span>
-                    {!readOnly && row.parent_phone && <ParentContact phone={row.parent_phone} context={{ parentName: row.parent_name, childName: row.child_name, className: session.program_name, date: session.session_date, time: session.start_time, place: session.location }} />}
+                    {!readOnly && row.parent_phone && <ParentContact key={row.registration_id} phone={row.parent_phone} context={{ parentName: row.parent_name, childName: row.child_name, className: session.program_name, date: session.session_date, time: session.start_time, place: session.location }} />}
                   </>
                 )}
               </div>
