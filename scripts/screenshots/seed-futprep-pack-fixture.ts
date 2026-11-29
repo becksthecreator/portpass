@@ -98,10 +98,11 @@ async function main() {
   check((await db.from("sessions").delete().eq("term_id", fixture.termId).gt("session_date", term1End)).error, "trim Kickers' Term 1");
 
   // Lil Kickers: the base seed's class, the same Term 1 (closed for
-  // registration), its own times.
+  // registration), its own times and production's ages (1½–3, as
+  // app/futprep/config.ts has them).
   const { data: lil, error: lilError } = await db.from("programs").select("id").eq("organization_id", org.id).eq("slug", "lil-kickers").single();
   if (lilError || !lil) throw new Error(`Could not find Lil Kickers: ${lilError?.message}`);
-  check((await db.from("programs").update({ location: PLACE, start_time: "9:00 AM", end_time: "9:30 AM" }).eq("id", lil.id)).error, "tidy Lil Kickers");
+  check((await db.from("programs").update({ location: PLACE, start_time: "9:00 AM", end_time: "9:30 AM", age_min: 1, age_max: 3, age_min_months: 18, age_max_months: 47 }).eq("id", lil.id)).error, "tidy Lil Kickers");
   const { data: lilTerm1, error: lilTermError } = await db.from("program_terms").select("id").eq("program_id", lil.id).eq("name", "Term 1").single();
   if (lilTermError || !lilTerm1) throw new Error(`Could not find Lil Kickers' Term 1: ${lilTermError?.message}`);
   check((await db.from("program_terms").update({ start_date: term1Start, end_date: term1End, weekly_fee_cents: LIL_KICKERS_WEEKLY_FEE_CENTS, term_fee_cents: LIL_KICKERS_TERM_FEE_CENTS, registration_closes_at: closed }).eq("id", lilTerm1.id)).error, "set Lil Kickers' Term 1");

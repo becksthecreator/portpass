@@ -34,13 +34,17 @@ const field = (page, label) => page.locator(`label:has-text("${label}")`).first(
 function registerTestChild(n) {
   const letter = String.fromCharCode(65 + n);
   return async (page) => {
-    await page.locator(".tap-card").first().click();
+    // Lil Kickers ($340 a term), by name, not by position.
+    await page.locator(".tap-card").filter({ hasText: "Futprep Lil Kickers" }).first().click();
     await page.locator(".tap-form").waitFor();
     await field(page, "Your name *").fill(`Parent ${letter} Demo`);
     await field(page, "Phone *").fill(`24255501${30 + n}`);
     await field(page, "Email").fill(`demo-parent-${letter.toLowerCase()}@example.com`);
     await field(page, "Child’s name *").fill(`Player ${letter} Demo`);
-    await field(page, "Age *").selectOption("4");
+    await field(page, "Age *").selectOption("2");
+    // Lil Kickers counts months too: 2 years and 0 months.
+    const months = page.locator('label:has-text("and months") select');
+    if (await months.count()) await months.selectOption("0");
     await page.locator("fieldset").filter({ hasText: "Pay *" }).locator("label").last().click(); // the whole term
     await page.locator("fieldset").filter({ hasText: "How *" }).locator("label").filter({ hasText: "Bank transfer" }).click();
     await page.locator("fieldset").filter({ hasText: "Photos and video" }).locator("label").last().click(); // no photos
