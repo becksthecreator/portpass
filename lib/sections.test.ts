@@ -3,7 +3,7 @@ import { categoryLabel } from "@/app/_components/blocks/categoryLabel";
 import { isReservedSlug, isValidSlug } from "@/lib/reservedSlugs";
 import { SECTIONS, isSectionSlug, sectionName } from "./sections";
 
-// The compiled mirror (migration 202610280013 adds the rows; the
+// The compiled mirror (migration 202610280017 adds the rows; the
 // integration test checks the two match). These are the checks that need
 // no database.
 describe("sections: a home for every kind of business", () => {

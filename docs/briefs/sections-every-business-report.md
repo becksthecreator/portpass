@@ -16,7 +16,7 @@ Three new businesses need a home: a tutor, Pro Green & Clean (pressure washing a
 
 ## What changed
 
-* Migration `supabase/migrations/202610280013_services_entertainment_subsections.sql` (rows only, safe to re-run): Services → Tutoring (`tutoring`), Cleaning & Pressure Washing (`cleaning-pressure-washing`); Entertainment → Performing Arts (`performing-arts`, template `program`, so its offerings are classes by the term). It does not change any section's visibility.
+* Migration `supabase/migrations/202610280017_services_entertainment_subsections.sql` (rows only, safe to re-run): Services → Tutoring (`tutoring`), Cleaning & Pressure Washing (`cleaning-pressure-washing`); Entertainment → Performing Arts (`performing-arts`, template `program`, so its offerings are classes by the term). It does not change any section's visibility.
 * `lib/sections.ts`: the three subsections, and plain section lines ("Tutors, cleaners, photographers and repairs you can book."; "Performing arts classes, events, DJs and party rentals.").
 * `app/_components/blocks/categoryLabel.ts`: Services had no label (a card would have shown "services"); now "Services".
 * `app/_components/CategoryPage.tsx`: "Run a tutoring business?", "Run a cleaning or pressure-washing business?", "Run a performing arts school?" on the coming-soon pages.
@@ -24,7 +24,7 @@ Three new businesses need a home: a tutor, Pro Green & Clean (pressure washing a
 * Tests: `lib/sections.test.ts` (new), `lib/seo/seo.test.ts`, `db/accounts.integration.test.ts` (Entertainment's list).
 * Not touched: booking request code, Futprep, `lib/businessKinds.ts` (the /apply "School, tutoring or a camp" kind still has no section; mapping it is a follow-up).
 
-## To switch the sections on (a founder, after 0013 is applied and this merges)
+## To switch the sections on (a founder, after 0017 is applied and this merges)
 
 1. Admin → Sections (`/admin/sections`).
 2. Press **Show** on Services, then on Entertainment. Each new subsection is already shown inside its section.
