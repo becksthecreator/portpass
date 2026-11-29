@@ -64,6 +64,21 @@ describe("Futprep registration emails", () => {
     }
   });
 
+  it("says how to pay Futprep, cash or bank transfer, in the received email", async () => {
+    await sendFutprepRegistrationReceivedEmail({
+      parentEmail: "parent@family.test", parentName: "TEST Parent", childName: "TEST Child", programName: "Lil Kickers · Term 2",
+      day: "Saturday", time: "9:00 AM", endTime: "9:45 AM", location: "TEST field", amountDueCents: 34000,
+      referenceCode: "FP-2026-AB12CD34", statusUrl: "https://portpassbahamas.com/futprep/my/FP-2026-AB12CD34",
+      howToPay: { title: "How to pay: bank transfer", lines: ["TEST Bank · TEST Account · account ending 0000", `Transfer to ${HOSTILE}`, "Use FP-2026-AB12CD34 as the transfer reference."] },
+    });
+    const [email] = sent.slice(-1);
+    expect(email.html).toContain("How to pay: bank transfer");
+    expect(email.html).toContain("account ending 0000");
+    expect(email.html).toContain("PortPass never holds your money");
+    expect(email.html).not.toContain("<img");
+    expect(email.html).not.toMatch(/\bcard\b/i);
+  });
+
   it("sends a key and sender pasted with quotes or a trailing newline", async () => {
     let auth = "";
     vi.stubGlobal("fetch", vi.fn(async (_url: string, init: { body: string; headers: Record<string, string> }) => {

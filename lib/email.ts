@@ -248,8 +248,15 @@ export async function sendFutprepRegistrationReceivedEmail(input: {
   amountDueCents: number;
   referenceCode: string;
   statusUrl: string;
+  // How to pay Futprep for the method the parent chose (cash or bank
+  // transfer), from Futprep's payment settings: the same lines as the
+  // register page's Done screen (lib/quickRegistration.howToPayLines).
+  howToPay?: { title: string; lines: string[] } | null;
 }) {
   const money = new Intl.NumberFormat("en-BS", { style: "currency", currency: "BSD", minimumFractionDigits: 0 }).format(input.amountDueCents / 100);
+  const howToPay = input.howToPay && input.howToPay.lines.length > 0
+    ? `<div style="background:#f3f5f9;border-radius:10px;padding:12px 14px;margin:16px 0"><p style="margin:0 0 6px;font-weight:700">${escapeHtml(input.howToPay.title)}</p>${input.howToPay.lines.map((line) => `<p style="margin:4px 0;white-space:pre-line">${escapeHtml(line)}</p>`).join("")}<p style="margin:8px 0 0;color:#647069;font-size:13px">You pay Futprep directly. PortPass never holds your money.</p></div>`
+    : "";
   await sendEmail({
     to: input.parentEmail,
     log: { template: "futprep_registration_received", organizationId: input.organizationId ?? null },
@@ -264,6 +271,7 @@ export async function sendFutprepRegistrationReceivedEmail(input: {
         <tr><td style="padding:6px 0;color:#647069">Amount due</td><td style="padding:6px 0;text-align:right">${money}</td></tr>
       </table>
       <p>Registration code: <strong>${escapeHtml(input.referenceCode)}</strong> — use this as your payment reference.</p>
+      ${howToPay}
       ${futprepEmailButton(input.statusUrl, "Check your registration status →")}
     `),
   });
