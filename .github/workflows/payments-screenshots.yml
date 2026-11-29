@@ -42,7 +42,9 @@ jobs:
         with:
           version: latest
       - name: Start local Supabase
-        run: supabase start
+        # Pull fallback, cleanup of a half-finished start, one retry
+        # (scripts/ci/supabase-start.sh).
+        run: bash scripts/ci/supabase-start.sh
       - name: Export local Supabase credentials
         run: |
           supabase status -o env > supabase-status.env
