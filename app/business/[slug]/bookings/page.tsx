@@ -5,7 +5,8 @@ import { SiteHeader } from "@/app/_components/SiteHeader";
 import { bookingPayments, listBookings } from "@/db/bookingRequests";
 import { getBusinessBySlug } from "@/db/business";
 import { requireOrgRole } from "@/lib/auth/guards";
-import { isBookingTab } from "@/lib/bookings/rules";
+import { listBookingPhotos } from "@/db/bookingPhotos";
+import { isBookingTab, tabOf } from "@/lib/bookings/rules";
 import { handlesPayments } from "@/lib/paymentRequests/access";
 
 export const dynamic = "force-dynamic";
@@ -27,7 +28,15 @@ export default async function BusinessBookingsPage({ params, searchParams }: { p
   const query = await searchParams;
   const tab = isBookingTab(query.tab) ? query.tab : "new";
   const [bookings, payments] = await Promise.all([listBookings(business.id), handlesPayments(access)]);
-  const linked = await bookingPayments(business.id, bookings);
+  // Photos for the list on screen only, each through a 10-minute link.
+  const onScreen = bookings.filter((b) => tabOf(b.status) === tab).map((b) => b.id);
+  const [linked, photos] = await Promise.all([
+    bookingPayments(business.id, bookings),
+    listBookingPhotos(business.id, onScreen).catch((error) => {
+      console.error("bookings: photos", error instanceof Error ? error.message.slice(0, 80) : "");
+      return new Map();
+    }),
+  ]);
 
   return (
     <main className="form-page auth-page theme-night">
@@ -37,6 +46,7 @@ export default async function BusinessBookingsPage({ params, searchParams }: { p
           business={{ name: business.name, isPublished: business.isPublished }}
           bookings={bookings}
           payments={linked}
+          photos={photos}
           tab={tab}
           basePath={`/business/${slug}/bookings`}
           homeHref={`/business/${slug}`}

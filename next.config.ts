@@ -7,7 +7,14 @@ const nextConfig: NextConfig = {
   // lib/securityHeaders.ts says what and why; lib/securityHeaders.test.ts
   // and scripts/security/headers-check.mjs keep them there.
   async headers() {
-    return [{ source: "/(.*)", headers: securityHeaders() }];
+    return [
+      { source: "/(.*)", headers: securityHeaders() },
+      // A customer's request page is opened by its link alone and shows
+      // their photos through signed links: never kept by a shared cache or
+      // the browser's back/forward store. The page is force-dynamic too, so
+      // Next.js itself serves it no-store.
+      { source: "/booking/:token", headers: [{ key: "Cache-Control", value: "private, no-store, max-age=0" }] },
+    ];
   },
   // Photos are converted and resized on the server (lib/imageProcess.ts,
   // brief 19 part E): sharp is native code and the HEIC decoder is one

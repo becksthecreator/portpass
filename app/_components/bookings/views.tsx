@@ -1,10 +1,16 @@
 import Link from "next/link";
 import { formatPrice } from "@/app/_components/blocks/format";
+import type { BookingPhoto } from "@/db/bookingPhotos";
 import type { BookingPayment, BookingRequest } from "@/db/bookingRequests";
+import { nassauToday } from "@/lib/futprepTerms";
+import { canSendQuote, quoteState, type QuoteState } from "@/lib/bookings/quote";
 import { BOOKING_STATUS_LABEL, BOOKING_TAB_LABEL, BOOKING_TABS, bookingWhatsAppText, formatWhen, sortForTab, tabOf, whatsAppLink, type BookingTab } from "@/lib/bookings/rules";
 import { money } from "@/lib/paymentRequests/rules";
 import { formatPhoneDisplay } from "@/lib/phone";
 import { BookingActions } from "./BookingActions";
+import { SendQuote } from "./SendQuote";
+
+const QUOTE_STATE_LABEL: Record<QuoteState, string> = { none: "", waiting: "waiting for the customer", accepted: "accepted", declined: "declined by the customer" };
 import "./bookings.css";
 
 // A business's Bookings screen (brief 19, A4): the requests customers have
@@ -25,6 +31,7 @@ export function BookingsList({
   business,
   bookings,
   payments,
+  photos,
   tab,
   basePath,
   homeHref,
@@ -35,6 +42,8 @@ export function BookingsList({
   business: { name: string; isPublished: boolean };
   bookings: BookingRequest[];
   payments: Map<number, BookingPayment>;
+  // The customers' photos of the job, by request, through short-lived links.
+  photos: Map<number, BookingPhoto[]>;
   tab: BookingTab;
   // This screen: `${basePath}?tab=confirmed`.
   basePath: string;
@@ -49,6 +58,7 @@ export function BookingsList({
   const counts = new Map<BookingTab, number>();
   for (const booking of bookings) counts.set(tabOf(booking.status), (counts.get(tabOf(booking.status)) ?? 0) + 1);
   const shown = sortForTab(tab, bookings);
+  const today = nassauToday();
 
   return (
     <>
@@ -98,10 +108,21 @@ export function BookingsList({
                   {b.locationText && <div><dt>Where</dt><dd>{b.locationText}</dd></div>}
                   {b.notes && <div><dt>Notes</dt><dd className="bkg-notes">{b.notes}</dd></div>}
                   {b.priceCents !== null && <div><dt>Price</dt><dd>{formatPrice(b.priceCents, b.priceUnit)} when asked</dd></div>}
+                  {b.quote && <div><dt>Quote</dt><dd>{money(b.quote.cents)} for {formatWhen(b.quote.date, b.quote.time)} · {QUOTE_STATE_LABEL[quoteState(b.quote)]}{b.quoteSentByName ? `, sent by ${b.quoteSentByName}` : ""}</dd></div>}
                   {b.status === "declined" && b.declinedReason && <div><dt>Reason</dt><dd>{b.declinedReason}</dd></div>}
                   <div><dt>Asked</dt><dd>{asked(b.createdAt)}{b.handledByName && b.status !== "new" && b.status !== "cancelled" ? ` · ${BOOKING_STATUS_LABEL[b.status].toLowerCase()} by ${b.handledByName}` : ""}</dd></div>
                 </dl>
+                {(photos.get(b.id) ?? []).length > 0 && (
+                  <ul className="bkg-photo-grid" aria-label={`${first || "The customer"}'s photos`}>
+                    {(photos.get(b.id) ?? []).map((photo, index) => (
+                      // Signed links to the private bucket: no image optimiser in between.
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <li key={photo.id}><a href={photo.url} target="_blank" rel="noopener noreferrer"><img src={photo.url} alt={`Photo ${index + 1} from ${first || "the customer"}`} width={photo.width} height={photo.height} loading="lazy" /></a></li>
+                    ))}
+                  </ul>
+                )}
                 {payment && <PaymentLine payment={payment} paymentsPath={paymentsPath} />}
+                {canSendQuote(b.status, b.quote) && <SendQuote endpoint={`${apiBase}/${b.id}/quote`} customerFirstName={first} replacing={b.quote !== null} minDate={today} />}
                 <BookingActions endpoint={`${apiBase}/${b.id}`} status={b.status} customerFirstName={first} />
                 <div className="bkg-links">
                   {(b.status === "confirmed" || b.status === "done") && paymentsPath && !openPayment && (

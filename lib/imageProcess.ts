@@ -16,24 +16,37 @@ export type ProcessedImage = { bytes: Buffer; mime: "image/jpeg" | "image/png"; 
 // More pixels than any phone camera saves (a 48 MP photo is 48 million).
 const MAX_PIXELS = 80_000_000;
 
-async function decodeHeic(bytes: Buffer): Promise<ReturnType<typeof sharp>> {
+// A customer's photo of a job (a public route, no sign-in) is held to less:
+// 48 million pixels is a 48 MP phone camera, the largest in common use.
+export const CUSTOMER_MAX_PIXELS = 48_000_000;
+
+async function decodeHeic(bytes: Buffer, maxPixels: number): Promise<ReturnType<typeof sharp>> {
   // Loaded only when a HEIC arrives: the decoder is large, and most
   // uploads never need it.
   const { default: decode } = await import("heic-decode");
-  const { width, height, data } = await decode({ buffer: bytes });
-  if (!width || !height || width * height > MAX_PIXELS) throw new Error("IMAGE_TOO_LARGE");
-  // The decoder has already applied the photo's rotation.
-  return sharp(Buffer.from(data.buffer, data.byteOffset, data.byteLength), { raw: { width, height, channels: 4 } });
+  // The size is read from the file's header first; a picture that claims
+  // to be too big is refused before any pixels are decoded.
+  const images = await decode.all({ buffer: bytes });
+  try {
+    const first = images[0];
+    if (!first || !first.width || !first.height || first.width * first.height > maxPixels) throw new Error("IMAGE_TOO_LARGE");
+    const { width, height, data } = await first.decode();
+    // The decoder has already applied the photo's rotation.
+    return sharp(Buffer.from(data.buffer, data.byteOffset, data.byteLength), { raw: { width, height, channels: 4 } });
+  } finally {
+    images.dispose();
+  }
 }
 
 // null: not a PNG, JPEG, WebP or HEIC at all. Throws when it claims to be
-// one and can't be read.
-export async function processUpload(bytes: Buffer, kind: "photo" | "logo"): Promise<ProcessedImage | null> {
+// one and can't be read. `maxPixels` lowers the cap for public uploads.
+export async function processUpload(bytes: Buffer, kind: "photo" | "logo", options: { maxPixels?: number } = {}): Promise<ProcessedImage | null> {
   const from = sniffUpload(bytes);
   if (!from) return null;
+  const maxPixels = Math.min(options.maxPixels ?? MAX_PIXELS, MAX_PIXELS);
   // rotate() with no angle turns the picture by its orientation tag, so a
   // portrait photo isn't stored on its side once the tag is gone.
-  const image = from === "heic" ? await decodeHeic(bytes) : sharp(bytes, { failOn: "error", limitInputPixels: MAX_PIXELS }).rotate();
+  const image = from === "heic" ? await decodeHeic(bytes, maxPixels) : sharp(bytes, { failOn: "error", limitInputPixels: maxPixels }).rotate();
   const edge = kind === "logo" ? LOGO_MAX_EDGE : PHOTO_MAX_EDGE;
   const sized = image.resize({ width: edge, height: edge, fit: "inside", withoutEnlargement: true });
   if (kind === "logo") {

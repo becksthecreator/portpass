@@ -8,6 +8,7 @@
 // The owners' emails carry the customer's name and what was asked for, and
 // a link to the Bookings screen; the customer's phone, email and notes
 // stay behind the business's sign-in. A child is named by first name only.
+import { money as formatPriceCents } from "@/lib/paymentRequests/rules";
 import { businessTheme } from "@/lib/businessTheme";
 import { escapeHtml } from "@/lib/email";
 import { formatWhen } from "./rules";
@@ -101,6 +102,29 @@ export function bookingDeclinedEmail(input: BookingEmailFacts & { reason: string
   };
 }
 
+// The business's quote: a price and a day, with Accept and Decline on the
+// customer's own page. The price is in Bahamian dollars and nothing is paid
+// here: once accepted, the business says how to pay it (cash or transfer).
+export type QuoteEmailFacts = BookingEmailFacts & { quoteCents: number; quoteDate: string; quoteTime: string | null; quoteNote: string; replaced: boolean };
+
+export function bookingQuoteEmail(input: QuoteEmailFacts): { subject: string; html: string } {
+  const business = escapeHtml(input.business.name);
+  return {
+    subject: `${input.business.name}: ${input.replaced ? "a new quote" : "your quote"} for ${input.offeringName}, ${formatPriceCents(input.quoteCents)}`,
+    html: customerFrame(input.business, input.replaced ? "A new quote for your request" : "Your quote", `
+      <p>Hi ${escapeHtml(first(input.customerName))},</p>
+      <p>${business} has ${input.replaced ? "sent a new quote" : "looked at your request"} for <strong>${escapeHtml(input.offeringName)}</strong>.</p>
+      <table style="width:100%;border-collapse:collapse;margin:16px 0;font-size:15px">
+        ${row("Price", `${formatPriceCents(input.quoteCents)} (BSD)`)}
+        ${row("Day", formatWhen(input.quoteDate, input.quoteTime))}
+      </table>
+      ${input.quoteNote ? `<p style="background:#f3f5f9;border-radius:10px;padding:12px 14px;white-space:pre-line">${escapeHtml(input.quoteNote)}</p>` : ""}
+      <p>Accept it and your booking is confirmed for that day. Nothing is paid now: ${business} will tell you how to pay them directly.</p>
+      <p>Reference: <strong>${escapeHtml(input.referenceCode)}</strong></p>
+      ${link(input.bookingUrl, "Accept or decline the quote")}`),
+  };
+}
+
 // ---- to the business ---------------------------------------------------------------
 
 function ownerFrame(title: string, body: string): string {
@@ -123,6 +147,17 @@ export function bookingNewForBusinessEmail(input: OwnerBookingEmail): { subject:
       <p>Reference: <strong>${escapeHtml(input.referenceCode)}</strong></p>
       <p>They have been told you will confirm within a day. Their phone, email and notes are on your Bookings screen.</p>
       ${link(input.bookingsUrl, "Confirm or decline it")}`),
+  };
+}
+
+export function bookingQuoteAnsweredForBusinessEmail(input: OwnerBookingEmail & { accepted: boolean; quoteCents: number; quoteDate: string; quoteTime: string | null }): { subject: string; html: string } {
+  const when = formatWhen(input.quoteDate, input.quoteTime);
+  return {
+    subject: `${input.accepted ? "Quote accepted" : "Quote declined"}: booking request ${input.referenceCode}`,
+    html: ownerFrame(input.accepted ? "Your quote was accepted" : "Your quote was declined", `
+      <p><strong>${escapeHtml(input.customerName)}</strong> ${input.accepted ? "accepted" : "declined"} your quote of <strong>${escapeHtml(formatPriceCents(input.quoteCents))}</strong> for <strong>${escapeHtml(input.offeringName)}</strong> on ${escapeHtml(when)}.</p>
+      <p>Reference: <strong>${escapeHtml(input.referenceCode)}</strong>. ${input.accepted ? "The booking is confirmed for that day. When you're ready, send a payment request from your Bookings screen." : "The request is closed. There is nothing to do."}</p>
+      ${link(input.bookingsUrl, "Open your bookings")}`),
   };
 }
 
