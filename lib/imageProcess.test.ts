@@ -6,17 +6,24 @@ vi.mock("server-only", () => ({}));
 // (.github/workflows/photos-e2e.yml) with a HEIC made in that job. Here it
 // is replaced by one that hands back a small red picture, to check what
 // is done with the pixels it returns.
-vi.mock("heic-decode", () => ({
-  default: vi.fn(async () => {
-    const width = 6;
-    const height = 4;
+// `all` gives each picture's size from the header and decodes its pixels
+// only when asked; `heicState` sets the size the header claims.
+const heicState = vi.hoisted(() => ({ width: 6, height: 4, decoded: 0, disposed: 0 }));
+vi.mock("heic-decode", () => {
+  const pixels = async () => {
+    heicState.decoded += 1;
+    const { width, height } = heicState;
     const data = new Uint8ClampedArray(width * height * 4);
     for (let i = 0; i < data.length; i += 4) data.set([200, 30, 30, 255], i);
     return { width, height, data };
-  }),
-}));
+  };
+  const decode = Object.assign(vi.fn(pixels), {
+    all: vi.fn(async () => Object.assign([{ width: heicState.width, height: heicState.height, decode: pixels }], { dispose: () => { heicState.disposed += 1; } })),
+  });
+  return { default: decode };
+});
 
-import { processUpload } from "./imageProcess";
+import { CUSTOMER_MAX_PIXELS, processUpload } from "./imageProcess";
 
 const noise = (width: number, height: number) => sharp({ create: { width, height, channels: 3, background: { r: 128, g: 128, b: 128 }, noise: { type: "gaussian", mean: 128, sigma: 60 } } });
 
@@ -85,6 +92,20 @@ describe("processUpload", () => {
     // Still red.
     expect(data[0]).toBeGreaterThan(150);
     expect(data[1]).toBeLessThan(90);
+  });
+
+  it("refuses a customer's HEIC whose header claims too many pixels, before decoding it", async () => {
+    const file = new Uint8Array(64);
+    file[3] = 24;
+    [..."ftypheic"].forEach((c, i) => { file[4 + i] = c.charCodeAt(0); });
+    Object.assign(heicState, { width: 9000, height: 6000, decoded: 0, disposed: 0 });
+    try {
+      await expect(processUpload(Buffer.from(file), "photo", { maxPixels: CUSTOMER_MAX_PIXELS })).rejects.toThrow("IMAGE_TOO_LARGE");
+      expect(heicState.decoded).toBe(0);
+      expect(heicState.disposed).toBe(1);
+    } finally {
+      Object.assign(heicState, { width: 6, height: 4 });
+    }
   });
 
   it("refuses what isn't a picture, and says so when a picture can't be read", async () => {
