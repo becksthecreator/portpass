@@ -12,11 +12,13 @@ import { mkdirSync, readFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
 import { assertLocalSupabase } from "../../lib/localStackOnly.mjs";
 import { chromium } from "playwright";
+import { assertPackLocalOnly } from "../../lib/packLocalOnly.mjs";
 
 const BASE = process.env.SCREENSHOT_BASE_URL ?? "http://localhost:3000";
 // A secret key issues the sign-in codes here, so this only ever runs
 // against a local Supabase stack and the app on localhost.
 assertLocalSupabase();
+assertPackLocalOnly();
 if (!["localhost", "127.0.0.1"].includes(new URL(BASE).hostname)) throw new Error("Refusing to run against anything but the app on localhost.");
 const PIN = process.env.SCREENSHOT_PIN;
 if (!PIN) throw new Error("SCREENSHOT_PIN is not set.");
@@ -34,10 +36,10 @@ function registerTestChild(n) {
   return async (page) => {
     await page.locator(".tap-card").first().click();
     await page.locator(".tap-form").waitFor();
-    await field(page, "Your name *").fill(`Demo Parent ${letter}`);
+    await field(page, "Your name *").fill(`Parent ${letter} Demo`);
     await field(page, "Phone *").fill(`24255501${30 + n}`);
     await field(page, "Email").fill(`demo-parent-${letter.toLowerCase()}@example.com`);
-    await field(page, "Child’s name *").fill(`Demo Player ${letter}`);
+    await field(page, "Child’s name *").fill(`Player ${letter} Demo`);
     await field(page, "Age *").selectOption("4");
     await page.locator("fieldset").filter({ hasText: "Pay *" }).locator("label").last().click(); // the whole term
     await page.locator("fieldset").filter({ hasText: "How *" }).locator("label").filter({ hasText: "Bank transfer" }).click();

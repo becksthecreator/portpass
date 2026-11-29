@@ -7,8 +7,8 @@
 // seeds are left as they are: everything here happens after them.
 //
 // What it does, on the local stack only:
-// - gives the rows a shot can show neutral demo labels ("Demo Player A",
-//   "Demo Parent A", "Demo Coach", "Lyford field (demo)", "FP-DEMO-0001"),
+// - gives the rows a shot can show neutral demo labels ("Player A Demo",
+//   "Parent A Demo", "Coach Demo", "Lyford field (demo)", "FP-DEMO-0001"),
 //   still plainly not real people: @example.com emails, 242-555-01xx phones;
 // - makes the staff fixture's class Futprep Kickers with a short Term 1
 //   running now, and the base seed's Lil Kickers the same Term 1, so the
@@ -27,6 +27,12 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
 import { assertLocalSupabase } from "../../lib/localStackOnly.mjs";
 import { FUTPREP_TERM } from "../../app/futprep/config";
+import { assertPackLocalOnly } from "../../lib/packLocalOnly.mjs";
+
+// Before anything else: the local stack or nothing (Security on #309). It
+// checks the address, the hosted-project and Vercel variables and the keys,
+// and names the failed check without printing a URL or a key.
+assertPackLocalOnly();
 
 // Term prices, in cents. Production's Term 2 prices (checked 29 Nov 2026):
 // Lil Kickers $340 a term or $34 a week, Kickers $420 a term or $42 a week.
@@ -114,25 +120,25 @@ async function main() {
   check((await db.from("sessions").update({ location: PLACE }).in("program_id", [lil.id, fixture.programId])).error, "rename Term 2's place");
 
   // Staff and coaches.
-  const staffNames: Record<string, string> = { "test-ceo": "Demo Head Coach", "test-coach": "Demo Coach", "test-desk": "Demo Desk" };
+  const staffNames: Record<string, string> = { "test-ceo": "Head Coach Demo", "test-coach": "Coach Demo", "test-desk": "Desk Demo" };
   for (const [account, name] of Object.entries(staffNames)) check((await db.from("staff_members").update({ name }).eq("account_key", account)).error, "rename a staff login");
-  check((await db.from("staff_members").update({ name: "Demo Assistant Coach" }).like("name", "TEST%Coach Zed")).error, "rename the assistant");
-  check((await db.from("coach_profiles").update({ display_name: "Demo Coach", nickname: "Demo Coach" }).eq("slug", "test-delete-coach-bex")).error, "rename the coach");
-  check((await db.from("coach_profiles").update({ display_name: "Demo Assistant Coach", nickname: null }).eq("slug", "test-delete-coach-dre")).error, "rename the assistant coach");
-  check((await db.from("people").update({ name: "Demo Owner" }).like("name", "TEST%Owner")).error, "rename the owner");
+  check((await db.from("staff_members").update({ name: "Assistant Coach Demo" }).like("name", "TEST%Coach Zed")).error, "rename the assistant");
+  check((await db.from("coach_profiles").update({ display_name: "Coach Demo", nickname: "Coach Demo" }).eq("slug", "test-delete-coach-bex")).error, "rename the coach");
+  check((await db.from("coach_profiles").update({ display_name: "Assistant Coach Demo", nickname: null }).eq("slug", "test-delete-coach-dre")).error, "rename the assistant coach");
+  check((await db.from("people").update({ name: "Owner Demo" }).like("name", "TEST%Owner")).error, "rename the owner");
 
-  // Children and parents, in reference order: Demo Player A, Demo Parent A…
+  // Children and parents, in reference order: Player Demo A, Parent Demo A…
   const { data: regs, error: regsError } = await db.from("registrations").select("id,reference_code").eq("organization_id", org.id).order("reference_code");
   if (regsError || !regs) throw new Error(`Could not read the registrations: ${regsError?.message}`);
   for (const [i, reg] of regs.entries()) {
-    const parent = `Demo Parent ${letter(i)}`;
+    const parent = `Parent ${letter(i)} Demo`;
     check((await db.from("registrations").update({
       reference_code: `FP-DEMO-${String(i + 1).padStart(4, "0")}`,
-      child_name: `Demo Player ${letter(i)}`, parent_name: parent, parent_email: parentEmail(i), parent_phone: phone(i),
-      authorized_pickup: parent, signature_name: parent, emergency_contact_name: "Demo Emergency Contact", emergency_contact_phone: phone(99),
+      child_name: `Player ${letter(i)} Demo`, parent_name: parent, parent_email: parentEmail(i), parent_phone: phone(i),
+      authorized_pickup: parent, signature_name: parent, emergency_contact_name: "Emergency Contact Demo", emergency_contact_phone: phone(99),
     }).eq("id", reg.id)).error, "rename a registration");
   }
-  check((await db.from("private_session_requests").update({ parent_name: "Demo Parent", child_name: "Demo Player" }).eq("organization_id", org.id)).error, "rename the private sessions");
+  check((await db.from("private_session_requests").update({ parent_name: "Parent Demo", child_name: "Player Demo" }).eq("organization_id", org.id)).error, "rename the private sessions");
 
   // Class updates: the coach's name and neutral wording.
   const { data: posts } = await db.from("class_posts").select("id").eq("organization_id", org.id).order("created_at");
@@ -140,16 +146,16 @@ async function main() {
     "Welcome to the term!\n\nBring water and shin pads. We start at 10:00 on the field by the gate.",
     "Great effort on Saturday, everyone. This week we work on dribbling with both feet.",
   ];
-  for (const [i, post] of (posts ?? []).entries()) check((await db.from("class_posts").update({ author_name: "Demo Coach", body: bodies[i] ?? bodies[1] }).eq("id", post.id)).error, "reword a class update");
+  for (const [i, post] of (posts ?? []).entries()) check((await db.from("class_posts").update({ author_name: "Coach Demo", body: bodies[i] ?? bodies[1] }).eq("id", post.id)).error, "reword a class update");
 
   // Coaching hours and plans on the Saturdays already played (the CEO
   // overview adds up staff_work_logs), and a plan for the next one.
   const { data: kickersSessions } = await db.from("sessions").select("id,session_date").eq("term_id", fixture.termId).lte("session_date", fixture.sessionDate).order("session_date");
   const played = (kickersSessions ?? []).filter((s) => String(s.session_date) < fixture.sessionDate);
-  const logs = played.flatMap((s) => ["Demo Coach", "Demo Assistant Coach"].map((staff_name) => ({ session_id: s.id, staff_name, work_date: s.session_date, start_time: "9:30 AM", end_time: "11:00 AM", hours: 1.5, notes: "Set-up, session and pack-down." })));
+  const logs = played.flatMap((s) => ["Coach Demo", "Assistant Coach Demo"].map((staff_name) => ({ session_id: s.id, staff_name, work_date: s.session_date, start_time: "9:30 AM", end_time: "11:00 AM", hours: 1.5, notes: "Set-up, session and pack-down." })));
   if (logs.length) check((await db.from("staff_work_logs").insert(logs)).error, "log coaching hours");
   const { data: term1Sessions } = await db.from("sessions").select("id").in("term_id", [fixture.termId, lilTerm1.id]).lte("session_date", fixture.sessionDate);
-  const plans = (term1Sessions ?? []).map((s) => ({ session_id: s.id, title: "Passing and first touch", plan_text: "Warm-up, passing pairs, small-sided games, cool-down.", parent_note: "Bring water and shin pads, and arrive ten minutes early.", updated_by: "Demo Coach" }));
+  const plans = (term1Sessions ?? []).map((s) => ({ session_id: s.id, title: "Passing and first touch", plan_text: "Warm-up, passing pairs, small-sided games, cool-down.", parent_note: "Bring water and shin pads, and arrive ten minutes early.", updated_by: "Coach Demo" }));
   if (plans.length) check((await db.from("session_plans").upsert(plans, { onConflict: "session_id" })).error, "add session plans");
 
   // How to pay: demo bank details on the local Futprep.
@@ -162,7 +168,7 @@ async function main() {
   // Term 1, payment still due. No health notes (rule 3).
   const n = regs.length;
   const email = parentEmail(n);
-  const parent = `Demo Parent ${letter(n)}`;
+  const parent = `Parent ${letter(n)} Demo`;
   const { data: created, error: createError } = await db.auth.admin.createUser({ email, email_confirm: true });
   if (createError || !created.user) throw new Error(`Could not add the demo parent's sign-in: ${createError?.message}`);
   // Their name on the account, so /account greets them rather than asking.
@@ -171,8 +177,8 @@ async function main() {
   check((await db.from("registrations").insert({
     reference_code: "FP-DEMO-0101", organization_id: org.id, program_id: fixture.programId, term_id: fixture.termId,
     parent_name: parent, parent_email: email, parent_phone: phone(30), relationship: "Parent",
-    child_name: `Demo Player ${letter(n)}`, child_dob: "2021-06-01", gender: "Prefer not to say",
-    emergency_contact_name: "Demo Emergency Contact", emergency_contact_phone: phone(99),
+    child_name: `Player ${letter(n)} Demo`, child_dob: "2021-06-01", gender: "Prefer not to say",
+    emergency_contact_name: "Emergency Contact Demo", emergency_contact_phone: phone(99),
     allergies: "", medical_conditions: "", medications: "", special_needs: "",
     authorized_pickup: parent, additional_notes: "", photo_consent: "no",
     payment_frequency: "term", payment_method: "bank_transfer", amount_due_cents: KICKERS_TERM_FEE_CENTS,

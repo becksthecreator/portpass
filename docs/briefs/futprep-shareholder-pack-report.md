@@ -21,13 +21,22 @@ Eight screens, each at 375px and at 1440px. Each one is saved as a full page (`�
 
 - `scripts/seed-test-data.ts` and `scripts/screenshots/seed-staff-fixture.ts` are reused as they are. Between them they create the local Futprep, the TEST class with eleven TEST children (no health notes), the TEST coach, CEO and desk logins, two TEST class updates and the growth numbers.
 - `scripts/screenshots/seed-futprep-pack-fixture.ts` is new. It runs after those two seeds and changes nothing in them. On the local stack only, it:
-  - gives everything a shot can show neutral demo labels: "Demo Player A…", "Demo Parent A…" (`demo-parent-a@example.com`, 242-555-01xx), "Demo Coach", "Demo Head Coach", "Lyford field (demo)", references `FP-DEMO-0001…`, and "Demo Bank" / "Futprep Athletics (demo)", account ending 0000;
+  - gives everything a shot can show neutral demo labels: "Player A Demo…", "Parent A Demo…" (`demo-parent-a@example.com`, 242-555-01xx), "Coach Demo", "Head Coach Demo", "Desk Demo", "Assistant Coach Demo" (the first word is never "Demo"; screens that show only a first name take the first word, so they read "Player: Futprep Kickers" and "Hi, Parent."), "Lyford field (demo)", references `FP-DEMO-0001…`, and "Demo Bank" / "Futprep Athletics (demo)", account ending 0000;
   - makes the staff fixture's class Futprep Kickers (two coaches by default), with a short Term 1 running now that Lil Kickers shares, and removes the base seed's two test-only classes;
   - opens Term 2 on both classes (dates from `app/futprep/config.ts`). The prices are constants at the top of the seed and match production: Lil Kickers $340 a term or $34 a week, Kickers $420 or $42. HQ asked for $400 for Kickers; production says $420, and the mismatch is with HQ;
   - logs coaching hours (`staff_work_logs`, 1.5 hours for each of two coaches on every Saturday played) and session plans, so the CEO overview shows real figures;
   - adds a demo parent with a child confirmed in Kickers, for "Coming up" and the class updates. The capture script registers two more demo families on the form, one at each width.
 - About the growth report's term: the report covers the term running today, and today (29 Nov) falls before Term 2 starts (9 Jan). The nearest honest option is to make the term now running a short Term 1 (from the fixture's start to the Saturday after next). The report then shows Term 1 as "This term" and Term 2 (9 Jan – 13 Mar) under "Next term: sign-ups so far". No date is faked in app code.
 - The staff PIN is generated for each run by the workflow and masked in the log. Only a hash is stored. The parent signs in with a one-time code that the local stack issues.
+- The pack seed and the capture script also run `lib/packLocalOnly.mjs` (Security on #309) before any client is created. It refuses, naming the failed check and never printing a URL or a key, when any of these is true:
+  - `SUPABASE_URL` is not http(s) on `localhost`, `127.0.0.1` or `::1`;
+  - `SUPABASE_URL` contains `supabase.co` or production's project ref;
+  - `NEXT_PUBLIC_SUPABASE_URL` is set to an address that is not local;
+  - `SUPABASE_PROJECT_REF` is set;
+  - `VERCEL_ENV` is `production`, or `VERCEL` is `1`;
+  - a key names production's ref, or is a JWT that names a project or was not issued by the local stack (`supabase-demo`).
+
+  An opaque `sb_…` key can't be told apart by its shape, so for those keys the address checks are the guard. Its unit test is `lib/packLocalOnly.test.ts`.
 - Every script refuses to start unless `SUPABASE_URL` is a local stack (`lib/localStackOnly.mjs`), and the capture script also refuses any app address other than localhost. Every address is `@example.com` or `@test.portpass.local`, so nothing is ever emailed (`lib/email.ts`).
 
 ## How to run it and get the pictures
