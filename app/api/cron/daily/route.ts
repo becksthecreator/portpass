@@ -3,6 +3,7 @@ import { pruneHealthRecords } from "@/db/adminHealth";
 import { prunePassChecks } from "@/db/memberPerks";
 import { listOwnerEmails } from "@/db/business";
 import { pruneExports } from "@/db/businessExport";
+import { pruneBookingPhotos } from "@/db/bookingPhotos";
 import { resetDemoBusiness } from "@/db/demo";
 import { runMarketFees } from "@/db/marketOrders";
 import { expirePoints } from "@/db/points";
@@ -112,6 +113,12 @@ export async function GET(request: Request) {
     await pruneExports(now);
   } catch (error) {
     console.error("daily job: exports retention", error instanceof Error ? error.message : "");
+  }
+  // Photos on a booking request are kept 90 days after it's closed (29 Nov 2026).
+  try {
+    await pruneBookingPhotos(now);
+  } catch (error) {
+    console.error("daily job: request photos retention", error instanceof Error ? error.message : "");
   }
   // Member Pass checks are kept 30 days (brief 10; the Privacy Policy says so).
   try {

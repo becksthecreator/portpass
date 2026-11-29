@@ -6,9 +6,12 @@ import {
   bookingConfirmedEmail,
   bookingDeclinedEmail,
   bookingNewForBusinessEmail,
+  bookingQuoteAnsweredForBusinessEmail,
+  bookingQuoteEmail,
   bookingReceivedEmail,
   type BookingEmailFacts,
   type OwnerBookingEmail,
+  type QuoteEmailFacts,
 } from "./email";
 
 // Who sends the booking emails (brief 19, part A). Each is recorded in the
@@ -35,6 +38,16 @@ export async function sendBookingDeclined(organizationId: number, to: string, in
 export async function sendBookingNewToOwners(organizationId: number, owners: string[], input: OwnerBookingEmail): Promise<void> {
   const { subject, html } = bookingNewForBusinessEmail(input);
   for (const to of owners) await sendEmail({ to, subject, html, from: portpassFrom(), log: { template: "booking_request_new_for_business", organizationId } });
+}
+
+export async function sendBookingQuote(organizationId: number, to: string, input: QuoteEmailFacts): Promise<EmailOutcome> {
+  const { subject, html } = bookingQuoteEmail(input);
+  return sendEmail({ to, subject, html, from: viaPortpassFrom(input.business.name), log: { template: "booking_request_quote", organizationId } });
+}
+
+export async function sendQuoteAnsweredToOwners(organizationId: number, owners: string[], input: Parameters<typeof bookingQuoteAnsweredForBusinessEmail>[0]): Promise<void> {
+  const { subject, html } = bookingQuoteAnsweredForBusinessEmail(input);
+  for (const to of owners) await sendEmail({ to, subject, html, from: portpassFrom(), log: { template: input.accepted ? "booking_request_quote_accepted_for_business" : "booking_request_quote_declined_for_business", organizationId } });
 }
 
 export async function sendBookingCancelledToOwners(organizationId: number, owners: string[], input: OwnerBookingEmail): Promise<void> {

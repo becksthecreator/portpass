@@ -4,6 +4,8 @@ import { FormEvent, useState } from "react";
 import { PhoneInput } from "@/app/_components/PhoneInput";
 import { PrivacyNote } from "@/app/_components/PrivacyNote";
 import type { Attribution } from "@/lib/attribution";
+import { MAX_BOOKING_PHOTOS } from "@/lib/bookings/quote";
+import { PhotoPicker, uploadRequestPhotos } from "./RequestPhotos";
 
 // "Request to book" (brief 19, part A): one screen. When, the details,
 // and who is asking. For an offering for under-18s it adds the guardian
@@ -38,6 +40,8 @@ export function BookingRequestForm({
   const [customerEmail, setCustomerEmail] = useState("");
   const [childFirstName, setChildFirstName] = useState("");
   const [guardianConfirmed, setGuardianConfirmed] = useState(false);
+  const [photos, setPhotos] = useState<File[]>([]);
+  const [sendingPhoto, setSendingPhoto] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<{ text: string; field?: Field } | null>(null);
 
@@ -72,9 +76,18 @@ export function BookingRequestForm({
         setBusy(false);
         return;
       }
+      // The request is saved; now its photos, one at a time. A photo that
+      // doesn't arrive can be added again from the request's own page.
+      let photosFailed = false;
+      if (photos.length > 0 && !offering.forChildren) {
+        const token = data.bookingUrl.split("/").pop() ?? "";
+        setSendingPhoto(1);
+        const result = await uploadRequestPhotos(token, photos, (done) => setSendingPhoto(Math.min(done + 1, photos.length)));
+        photosFailed = result.error !== null;
+      }
       // The customer's own page for this request: the reference, where it
       // stands, and Cancel while nobody has answered.
-      window.location.assign(`${data.bookingUrl}?sent=1`);
+      window.location.assign(`${data.bookingUrl}?sent=1${photosFailed ? "&photos=failed" : ""}`);
     } catch {
       setError({ text: "We couldn't reach PortPass. Check your connection and try again." });
       setBusy(false);
@@ -114,6 +127,9 @@ export function BookingRequestForm({
           <span>Anything {business.name} should know</span>
           <textarea rows={3} maxLength={1000} value={notes} onChange={(e) => setNotes(e.target.value)} />
         </label>
+        {/* Photos of the job help the business quote. Never on an offering
+            for under-18s: no photos of children. */}
+        {!offering.forChildren && <PhotoPicker files={photos} onChange={setPhotos} max={MAX_BOOKING_PHOTOS} disabled={busy} />}
       </fieldset>
 
       <fieldset>
@@ -149,7 +165,7 @@ export function BookingRequestForm({
       {error && <p className="form-error" id="bkg-error" role="alert">{error.text}</p>}
 
       <div className="bkg-submit">
-        <button className="primary-button" type="submit" disabled={busy}>{busy ? "Sending…" : "Send request →"}</button>
+        <button className="primary-button" type="submit" disabled={busy}>{busy ? (sendingPhoto > 0 ? `Sending photo ${sendingPhoto} of ${photos.length}…` : "Sending…") : "Send request →"}</button>
         <p>Sending this books nothing and charges nothing. {business.name} replies by email, and you pay them directly once it&rsquo;s confirmed. <a href={business.pageHref}>Back to {business.name}</a></p>
         <PrivacyNote about="booking request" childDetails={offering.forChildren} />
       </div>

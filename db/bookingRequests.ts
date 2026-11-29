@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { resolveAttribution } from "@/lib/attribution";
 import type { BookingInput } from "@/lib/bookings/input";
+import { canAnswerQuote, canSendQuote, type Quote, type QuoteAnswer, type QuoteInput } from "@/lib/bookings/quote";
 import { BOOKING_EXCLUDED_SLUGS, customerCanCancel, isBookable, isBookingStatus, isForChildren, nextStatus, quantityFrom, type BookingAction, type BookingStatus } from "@/lib/bookings/rules";
 import { findPersonByEmail } from "./accounts";
 import { logAudit } from "./audit";
@@ -143,10 +144,19 @@ export type BookingRequest = {
   source: string;
   createdAt: string;
   handledByName: string | null;
+  // The business's newest quote, if it has sent one (lib/bookings/quote.ts).
+  quote: Quote | null;
+  quoteSentByName: string | null;
 };
 
 const COLUMNS =
-  "id,organization_id,offering_id,offering_name,reference_code,public_token,customer_name,customer_email,customer_phone,guardian_confirmed,child_first_name,requested_date,requested_time,duration_or_qty,location_text,notes,status,declined_reason,price_cents,price_unit,payment_request_id,source,created_at,handled_by_name";
+  "id,organization_id,offering_id,offering_name,reference_code,public_token,customer_name,customer_email,customer_phone,guardian_confirmed,child_first_name,requested_date,requested_time,duration_or_qty,location_text,notes,status,declined_reason,price_cents,price_unit,payment_request_id,source,created_at,handled_by_name,quote_cents,quote_date,quote_time,quote_note,quote_sent_at,quote_sent_by_name,quote_answer";
+
+function toQuote(row: Row): Quote | null {
+  if (row.quote_sent_at === null || row.quote_sent_at === undefined || row.quote_cents === null || row.quote_cents === undefined || !row.quote_date) return null;
+  const answer = row.quote_answer === "accepted" || row.quote_answer === "declined" ? row.quote_answer : null;
+  return { cents: Number(row.quote_cents), date: String(row.quote_date), time: (row.quote_time as string | null) ?? null, note: String(row.quote_note ?? ""), sentAt: String(row.quote_sent_at), answer };
+}
 
 function toBooking(row: Row): BookingRequest {
   return {
@@ -174,6 +184,8 @@ function toBooking(row: Row): BookingRequest {
     source: String(row.source ?? "unknown"),
     createdAt: String(row.created_at ?? ""),
     handledByName: (row.handled_by_name as string | null) ?? null,
+    quote: toQuote(row),
+    quoteSentByName: (row.quote_sent_by_name as string | null) ?? null,
   };
 }
 
@@ -256,13 +268,73 @@ export async function changeBookingStatus(organizationId: number, id: number, ac
   if (next === "confirmed") Object.assign(patch, { confirmed_at: now });
   if (next === "done") Object.assign(patch, { done_at: now });
   if (next === "declined") Object.assign(patch, { declined_at: now, declined_reason: reason });
-  if (next === "new") Object.assign(patch, { declined_at: null, declined_reason: null, done_at: null, confirmed_at: null });
+  // Re-opened, a request starts over: any old quote goes with its answer.
+  if (next === "new") Object.assign(patch, { declined_at: null, declined_reason: null, done_at: null, confirmed_at: null, ...NO_QUOTE });
   const { data, error } = await getSupabaseAdmin().from("booking_requests").update(patch).eq("organization_id", organizationId).eq("id", id).eq("status", current.status).select(COLUMNS).maybeSingle();
   throwIfSupabaseError(error, "Could not update the booking request");
   if (!data) throw new Error("CONFLICT");
   const updated = toBooking(data as Row);
   await logAudit({ actorUserId: actor.userId, organizationId, action: `booking_request.${action}`, targetTable: "booking_requests", targetId: id, before: { status: current.status }, after: { reference: updated.referenceCode, status: updated.status, by: actor.name } });
   return updated;
+}
+
+const NO_QUOTE = { quote_cents: null, quote_date: null, quote_time: null, quote_note: "", quote_sent_at: null, quote_sent_by_name: null, quote_answer: null, quote_answered_at: null };
+
+// The business sends a quote (a price, a day, a note) on a new request, or
+// a new one in place of a quote the customer hasn't answered. The update
+// names what it expects (still new, still unanswered), so a quote can't
+// land on a request the customer has just accepted or cancelled.
+export async function sendQuote(organizationId: number, id: number, input: QuoteInput, actor: BookingActor): Promise<{ booking: BookingRequest; replaced: boolean }> {
+  const current = await getBooking(organizationId, id);
+  if (!current) throw new Error("NOT_FOUND");
+  if (!canSendQuote(current.status, current.quote)) throw new Error("CONFLICT");
+  const now = new Date().toISOString();
+  const { data, error } = await getSupabaseAdmin()
+    .from("booking_requests")
+    .update({ quote_cents: input.cents, quote_date: input.date, quote_time: input.time, quote_note: input.note, quote_sent_at: now, quote_sent_by_name: actor.name.slice(0, 120), quote_answer: null, quote_answered_at: null, updated_at: now })
+    .eq("organization_id", organizationId)
+    .eq("id", id)
+    .eq("status", "new")
+    .is("quote_answer", null)
+    .select(COLUMNS)
+    .maybeSingle();
+  throwIfSupabaseError(error, "Could not save the quote");
+  if (!data) throw new Error("CONFLICT");
+  const updated = toBooking(data as Row);
+  await logAudit({ actorUserId: actor.userId, organizationId, action: current.quote ? "booking_request.quote_replaced" : "booking_request.quote_sent", targetTable: "booking_requests", targetId: id, before: current.quote ? { cents: current.quote.cents, date: current.quote.date } : null, after: { reference: updated.referenceCode, cents: input.cents, date: input.date, by: actor.name } });
+  return { booking: updated, replaced: current.quote !== null };
+}
+
+// The customer accepts or declines the quote they saw (`seenSentAt`, from
+// their page). Accepting confirms the booking at the quoted price and day;
+// declining closes the request as cancelled by the customer. A newer quote,
+// or an answer already given, is CONFLICT: the page is reloaded.
+export async function answerQuoteByCustomer(token: string, answer: QuoteAnswer, seenSentAt: string): Promise<{ outcome: "answered"; booking: BookingRequest } | { outcome: "not_found" | "closed" }> {
+  if (!isBookingToken(token)) return { outcome: "not_found" };
+  const db = getSupabaseAdmin();
+  const { data, error } = await db.from("booking_requests").select(COLUMNS).eq("public_token", token).maybeSingle();
+  throwIfSupabaseError(error, "Could not load the booking request");
+  if (!data) return { outcome: "not_found" };
+  const current = toBooking(data as Row);
+  if (!canAnswerQuote(current.status, current.quote) || !current.quote || Date.parse(current.quote.sentAt) !== Date.parse(seenSentAt)) return { outcome: "closed" };
+  const now = new Date().toISOString();
+  const patch: Row =
+    answer === "accept"
+      ? { status: "confirmed", confirmed_at: now, quote_answer: "accepted", quote_answered_at: now, price_cents: current.quote.cents, price_unit: null, requested_date: current.quote.date, requested_time: current.quote.time, updated_at: now }
+      : { status: "cancelled", cancelled_at: now, quote_answer: "declined", quote_answered_at: now, updated_at: now };
+  const { data: updated, error: updateError } = await db
+    .from("booking_requests")
+    .update(patch)
+    .eq("id", current.id)
+    .eq("status", "new")
+    .eq("quote_sent_at", current.quote.sentAt)
+    .is("quote_answer", null)
+    .select(COLUMNS)
+    .maybeSingle();
+  throwIfSupabaseError(updateError, "Could not save the answer");
+  if (!updated) return { outcome: "closed" };
+  await logAudit({ organizationId: current.organizationId, action: answer === "accept" ? "booking_request.quote_accepted" : "booking_request.quote_declined", targetTable: "booking_requests", targetId: current.id, before: { status: "new", requestedDate: current.requestedDate, requestedTime: current.requestedTime, priceCents: current.priceCents }, after: { reference: current.referenceCode, status: answer === "accept" ? "confirmed" : "cancelled", cents: current.quote.cents, date: current.quote.date } });
+  return { outcome: "answered", booking: toBooking(updated as Row) };
 }
 
 // A payment request made from a booking (brief 17's "Request payment",
@@ -307,7 +379,8 @@ export async function prefillFromBooking(organizationId: number, bookingId: numb
   const unit = booking.priceCents ?? 0;
   return {
     customer: { name: booking.customerName, email: booking.customerEmail || null, phone: booking.customerPhone || null },
-    line: owing && unit > 0 ? { label: `${booking.offeringName} (${booking.referenceCode})`.slice(0, 160), qty: quantityFrom(booking.durationOrQty), unitCents: unit } : null,
+    // An accepted quote is the whole price: one line, quantity 1.
+    line: owing && unit > 0 ? { label: `${booking.offeringName} (${booking.referenceCode})`.slice(0, 160), qty: booking.quote?.answer === "accepted" ? 1 : quantityFrom(booking.durationOrQty), unitCents: unit } : null,
     offeringId: booking.offeringId,
     referenceCode: booking.referenceCode,
     open: payment && ["draft", "sent", "part_paid"].includes(payment.status) ? payment : null,
@@ -333,7 +406,14 @@ export type PublicBooking = {
     priceCents: number | null;
     priceUnit: string | null;
     createdAt: string;
+    quote: Quote | null;
+    // An offering for under-18s (the adult said they're the guardian):
+    // no photos are taken on it.
+    forChildren: boolean;
   };
+  // For the photos on this request (db/bookingPhotos.ts). Server-side only:
+  // the page never sends these to the browser.
+  internal: { bookingId: number; organizationId: number };
   business: {
     id: number;
     name: string;
@@ -384,7 +464,10 @@ export async function getPublicBooking(token: string): Promise<PublicBooking | n
       priceCents: booking.priceCents,
       priceUnit: booking.priceUnit,
       createdAt: booking.createdAt,
+      quote: booking.quote,
+      forChildren: booking.guardianConfirmed,
     },
+    internal: { bookingId: booking.id, organizationId: booking.organizationId },
     business: {
       id: Number(org!.id),
       name: String(org!.name),
@@ -399,6 +482,15 @@ export async function getPublicBooking(token: string): Promise<PublicBooking | n
     },
     payment: shown ? { referenceCode: shown.referenceCode, status: shown.status, balanceCents: Math.max(0, shown.totalCents - shown.paidCents), totalCents: shown.totalCents, payPath: `/pay/${shown.token}` } : null,
   };
+}
+
+// The whole request behind a customer's link, for the server's own checks
+// (the photo route). Never handed to the page as it is.
+export async function getBookingByToken(token: string): Promise<BookingRequest | null> {
+  if (!isBookingToken(token)) return null;
+  const { data, error } = await getSupabaseAdmin().from("booking_requests").select(COLUMNS).eq("public_token", token).maybeSingle();
+  throwIfSupabaseError(error, "Could not load the booking request");
+  return data ? toBooking(data as Row) : null;
 }
 
 // The customer cancels a request nobody has answered yet. Once the

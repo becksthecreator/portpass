@@ -2,9 +2,14 @@ import { formatPrice } from "@/app/_components/blocks/format";
 import { lookupAllowed, PAY_PAGE_METADATA } from "@/app/pay/lookup";
 import { ContactBusiness, PayFrame } from "@/app/pay/PayFrame";
 import "@/app/pay/pay.css";
+import { AddRequestPhotos } from "@/app/_components/bookings/RequestPhotos";
+import "@/app/_components/bookings/bookings.css";
+import { listBookingPhotos } from "@/db/bookingPhotos";
 import { getPublicBooking } from "@/db/bookingRequests";
+import { canAddPhotos, MAX_BOOKING_PHOTOS, quoteState } from "@/lib/bookings/quote";
 import { customerCanCancel, CUSTOMER_STATUS_LABEL, formatWhen } from "@/lib/bookings/rules";
 import { money } from "@/lib/paymentRequests/rules";
+import { AnswerQuote } from "./AnswerQuote";
 import { CancelBooking } from "./CancelBooking";
 
 export const dynamic = "force-dynamic";
@@ -39,12 +44,21 @@ export default async function BookingPage({ params, searchParams }: { params: Pa
   const view = await getPublicBooking(token);
   if (!view) return <Unavailable title="This link isn't valid" detail="Check you have the whole link from your confirmation email." />;
   const { booking: b, business, payment } = view;
-  const justSent = (await searchParams).sent === "1" && b.status === "new";
+  const query = await searchParams;
+  const justSent = query.sent === "1" && b.status === "new";
+  const photosFailed = query.photos === "failed" && b.status === "new";
   const pageHref = business.slug && business.primaryCategory ? `/${business.primaryCategory}/${business.slug}` : null;
+  // The customer's own photos, through links that work for 10 minutes.
+  // Never on a request for an under-18s offering.
+  const photos = b.forChildren ? [] : ((await listBookingPhotos(view.internal.organizationId, [view.internal.bookingId]).catch(() => null))?.get(view.internal.bookingId) ?? []);
+  const quote = quoteState(b.quote) === "waiting" ? b.quote : null;
+  const photoRoom = canAddPhotos({ status: b.status, forChildren: b.forChildren, photoCount: photos.length, quoteSent: b.quote !== null }) ? MAX_BOOKING_PHOTOS - photos.length : 0;
 
   const statusBox =
-    b.status === "new"
-      ? { cls: "", title: justSent ? "Request sent" : CUSTOMER_STATUS_LABEL.new, text: `${business.name} will confirm within a day. Nothing is booked, and nothing is owed, until they do.` }
+    b.status === "new" && quote
+      ? { cls: "", title: "Your quote is ready", text: `${business.name} has sent a price and a day. Accept it to confirm the booking, or decline it.` }
+      : b.status === "new"
+      ? { cls: "", title: justSent ? "Request sent" : CUSTOMER_STATUS_LABEL.new, text: `${business.name} will reply within a day. Nothing is booked, and nothing is owed, until they confirm.` }
       : b.status === "confirmed"
         ? { cls: "is-paid", title: "Confirmed", text: `${business.name} has confirmed your booking for ${formatWhen(b.requestedDate, b.requestedTime)}.` }
         : b.status === "done"
@@ -74,6 +88,19 @@ export default async function BookingPage({ params, searchParams }: { params: Pa
         </section>
       )}
 
+      {quote && (
+        <section className="paypage-card paypage-noprint" aria-labelledby="booking-quote">
+          <h2 id="booking-quote">{business.name}&rsquo;s quote</h2>
+          <dl className="paypage-receipt-meta">
+            <div><dt>Price</dt><dd>{money(quote.cents)}</dd></div>
+            <div><dt>Day</dt><dd>{formatWhen(quote.date, quote.time)}</dd></div>
+          </dl>
+          {quote.note && <p className="paypage-muted" style={{ whiteSpace: "pre-line" }}>{quote.note}</p>}
+          <p className="paypage-muted">Accepting confirms the booking for that day. Nothing is paid now: {business.name} tells you how to pay them directly, by cash or bank transfer.</p>
+          <AnswerQuote token={b.token} quoteSentAt={quote.sentAt} businessName={business.name} />
+        </section>
+      )}
+
       <section className="paypage-card" aria-labelledby="booking-what">
         <h2 id="booking-what">What you asked for</h2>
         <dl className="paypage-receipt-meta">
@@ -87,6 +114,30 @@ export default async function BookingPage({ params, searchParams }: { params: Pa
         {b.notes && <p className="paypage-muted" style={{ whiteSpace: "pre-line" }}>Your note: {b.notes}</p>}
         <p className="paypage-muted">Prices in Bahamian dollars (BSD). {business.name} confirms the final amount.</p>
       </section>
+
+      {(photos.length > 0 || photoRoom > 0) && (
+        <section className="paypage-card paypage-noprint" aria-labelledby="booking-photos">
+          <h2 id="booking-photos">Your photos</h2>
+          {photosFailed && <p className="paypage-error" role="alert">Not every photo arrived. Add them again here.</p>}
+          {photos.length > 0 && (
+            <ul className="bkg-photo-grid" aria-label="Photos on this request">
+              {photos.map((photo, index) => (
+                // Signed links to the private bucket: no image optimiser in between.
+                // eslint-disable-next-line @next/next/no-img-element
+                <li key={photo.id}><a href={photo.url} target="_blank" rel="noopener noreferrer"><img src={photo.url} alt={`Your photo ${index + 1}`} width={photo.width} height={photo.height} loading="lazy" /></a></li>
+              ))}
+            </ul>
+          )}
+          {photoRoom > 0 ? (
+            <>
+              <p className="paypage-muted">Photos of the job help {business.name} quote. Only {business.name} sees them, and they&rsquo;re removed 90 days after the request is closed.</p>
+              <AddRequestPhotos token={b.token} room={photoRoom} />
+            </>
+          ) : (
+            <p className="paypage-muted">Only {business.name} sees these. They&rsquo;re removed 90 days after the request is closed.</p>
+          )}
+        </section>
+      )}
 
       {payment && (
         <section className="paypage-card" aria-labelledby="booking-payment">
