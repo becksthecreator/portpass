@@ -57,6 +57,39 @@ describe("POST /api/futprep/registrations/lookup", () => {
     expect(response.status).toBe(200);
   });
 
+  // The quick form (/futprep/register's default) used to send an age, so the
+  // stored birthday was the 1st of a month and the parent's real birthday
+  // never matched. It sends the birthday now; the lookup must find it.
+  it("finds a quick-form registration by the birthday the parent typed", async () => {
+    const date = new Date();
+    date.setUTCFullYear(date.getUTCFullYear() - 5);
+    date.setUTCDate(date.getUTCDate() === 1 ? 2 : date.getUTCDate());
+    const childDob = date.toISOString().slice(0, 10);
+    const response = await registerPOST(
+      new Request("https://portpass.test/api/futprep/registrations", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          mode: "quick",
+          parentName: "Test Parent",
+          parentPhone: "242-555-0123",
+          parentEmail: "",
+          childName: `Test Quick Lookup ${crypto.randomUUID().slice(0, 8)}`,
+          childDob,
+          healthNotes: "",
+          programSlug: "lil-kickers",
+          paymentFrequency: "weekly",
+          paymentMethod: "cash",
+          photoConsent: "no",
+          consentAccepted: true,
+        }),
+      }),
+    );
+    expect(response.status).toBe(201);
+    const { registration } = (await response.json()) as { registration: { referenceCode: string } };
+    expect((await lookup(registration.referenceCode, childDob, "203.0.113.14")).status).toBe(200);
+  });
+
   it("never returns medical, allergy, medication, special-needs or emergency-contact fields", async () => {
     const { referenceCode, childDob } = await registerChild();
     const response = await lookup(referenceCode, childDob, "203.0.113.11");

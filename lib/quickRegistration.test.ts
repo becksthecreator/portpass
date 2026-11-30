@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ageMonthsAtTermStart, ageProblem, ageWords, asksMonths, dobFromAgeMonths, howToPayLines, mapsUrl, nextSessionDate, type QuickOffer } from "./quickRegistration";
+import { ageWords, birthdayProblem, dobFromAgeMonths, howToPayLines, mapsUrl, nextSessionDate, type QuickOffer } from "./quickRegistration";
 
 // Booking in three taps (brief 27, C). Today is Wednesday 14 Oct 2026.
 const today = "2026-10-14";
@@ -25,27 +25,23 @@ describe("the next session", () => {
 });
 
 describe("age", () => {
-  it("asks for months only for the youngest group", () => {
-    expect(asksMonths(lilKickers)).toBe(true);
-    expect(asksMonths(kickers)).toBe(false);
+  it("checks the birthday against the class's ages on the day the term starts, ahead or behind", () => {
+    // Born 14 Apr 2024: 32 months on 9 Jan 2027, so Lil Kickers fits.
+    expect(birthdayProblem(lilKickers, "2024-04-14", today)).toBeNull();
+    // Born 1 Dec 2023: 37 months on 9 Jan 2027, too old for Lil Kickers.
+    expect(birthdayProblem(lilKickers, "2023-12-01", today)).toBe("Futprep Lil Kickers is for ages 1½–3, counted on the day the term starts.");
+    // Born 14 Apr 2024: 28 months on 5 Sept 2026, too young for Kickers.
+    expect(birthdayProblem(kickers, "2024-04-14", today)).toBe("Futprep Kickers is for ages 3–6, counted on the day the term started.");
+    // 6 years 11 months on the day still fits "3–6"; 3 on the day fits.
+    expect(birthdayProblem(kickers, "2019-09-06", today)).toBeNull();
+    expect(birthdayProblem({ ...kickers, termStartDate: today }, "2023-10-14", today)).toBeNull();
   });
-  it("counts the age on the day the term starts, ahead or behind, from the stored date of birth", () => {
-    // Born 1 Apr 2024 (2 years 6 months today): 33 months on 9 Jan 2027,
-    // 29 months on 5 Sept 2026, the day Term 1 started.
-    expect(ageMonthsAtTermStart(30, today, "2027-01-09")).toBe(33);
-    expect(ageMonthsAtTermStart(30, today, "2026-09-05")).toBe(29);
-    expect(ageMonthsAtTermStart(36, today, today)).toBe(36);
+  it("asks again for a missing, future or impossible birthday", () => {
+    expect(birthdayProblem(kickers, "", today)).toBe("Enter your child's birthday.");
+    expect(birthdayProblem(kickers, "2026-10-15", today)).toBe("Enter your child's birthday.");
+    expect(birthdayProblem(kickers, "2022-02-30", today)).toBe("Enter your child's birthday.");
   });
-  it("tells the parent early when the class won't fit, in the class's own words", () => {
-    expect(ageProblem(lilKickers, 30, today)).toBeNull();
-    // 2 years 11 months today is 3 years 1 month on 9 Jan: too old for Lil Kickers.
-    expect(ageProblem(lilKickers, 35, today)).toBe("Futprep Lil Kickers is for ages 1½–3, counted on the day the term starts.");
-    expect(ageProblem(kickers, 30, today)).toBe("Futprep Kickers is for ages 3–6, counted on the day the term started.");
-    expect(ageProblem(kickers, 6 * 12 + 11, today)).toBeNull();
-    expect(ageProblem({ ...kickers, termStartDate: today }, 3 * 12, today)).toBeNull();
-    expect(ageProblem(kickers, Number.NaN, today)).toBe("Enter the child's age.");
-  });
-  it("stores an age as a first-of-the-month date of birth and says it in words", () => {
+  it("stores an age from an older page as a first-of-the-month date of birth and says it in words", () => {
     expect(dobFromAgeMonths(30, today)).toBe("2024-04-01");
     expect(dobFromAgeMonths(0, "2026-01-31")).toBe("2026-01-01");
     expect(dobFromAgeMonths(36, "2026-10-02")).toBe("2023-10-01");
