@@ -10,7 +10,7 @@ import { track } from "@/lib/analytics";
 import { EMPTY_ATTRIBUTION, type Attribution } from "@/lib/attribution";
 import { classDaysLine } from "@/lib/classDays";
 import { formatDateRange } from "@/lib/futprepTerms";
-import { ageProblem, asksMonths, howToPayLines, mapsUrl, nextSessionDate, type QuickHowToPay } from "@/lib/quickRegistration";
+import { birthdayProblem, howToPayLines, mapsUrl, nextSessionDate, type QuickHowToPay } from "@/lib/quickRegistration";
 import { programTimeRange } from "../config";
 import { TapProgress } from "../TapProgress";
 import { FUTPREP_SITE } from "@/lib/futprepOffSite";
@@ -30,8 +30,6 @@ export type QuickPaymentMethod = "bank_transfer" | "cash";
 const offerKey = (o: Pick<Offer, "programId" | "termId">) => `${o.programId}:${o.termId}`;
 const LONG = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
 const longDate = (iso: string) => LONG.format(new Date(`${iso}T12:00:00Z`));
-const YEARS = Array.from({ length: 13 }, (_, i) => i);
-const MONTHS = Array.from({ length: 12 }, (_, i) => i);
 
 type Result = {
   referenceCode: string;
@@ -44,12 +42,12 @@ type Result = {
 
 type Form = {
   parentName: string; parentPhone: string; parentEmail: string;
-  childName: string; ageYears: string; ageMonths: string; healthNotes: string;
+  childName: string; childDob: string; healthNotes: string;
   paymentFrequency: "weekly" | "term"; paymentMethod: QuickPaymentMethod | "";
   photoConsent: "yes" | "no" | ""; consent: boolean;
 };
 
-const EMPTY: Form = { parentName: "", parentPhone: "", parentEmail: "", childName: "", ageYears: "", ageMonths: "0", healthNotes: "", paymentFrequency: "weekly", paymentMethod: "", photoConsent: "", consent: false };
+const EMPTY: Form = { parentName: "", parentPhone: "", parentEmail: "", childName: "", childDob: "", healthNotes: "", paymentFrequency: "weekly", paymentMethod: "", photoConsent: "", consent: false };
 const METHOD_LABEL: Record<QuickPaymentMethod, string> = { bank_transfer: "Bank transfer", cash: "Cash at the field" };
 
 function schedule(o: Offer): string {
@@ -78,8 +76,6 @@ export function QuickRegistration({ offers, attribution = EMPTY_ATTRIBUTION, ini
   const started = useRef(false);
   const offer = offers.find((o) => offerKey(o) === chosen) ?? null;
   const set = <K extends keyof Form>(field: K, value: Form[K]) => setForm((f) => ({ ...f, [field]: value }));
-  const withMonths = offer ? asksMonths(offer) : false;
-  const ageMonths = form.ageYears === "" ? Number.NaN : Number(form.ageYears) * 12 + (withMonths ? Number(form.ageMonths) : 0);
 
   function pick(o: Offer) {
     setChosen(offerKey(o));
@@ -99,7 +95,7 @@ export function QuickRegistration({ offers, attribution = EMPTY_ATTRIBUTION, ini
     if (!form.parentName.trim() || !form.parentPhone.trim()) return "Add your name and phone number.";
     if (form.parentEmail.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.parentEmail.trim())) return "That email address doesn't look right. Leave it blank if you'd rather not give one.";
     if (!form.childName.trim()) return "Add your child's name.";
-    const age = ageProblem(offer, ageMonths, today);
+    const age = birthdayProblem(offer, form.childDob, today);
     if (age) return age;
     if (!form.paymentMethod) return "Choose how you'll pay.";
     if (!form.photoConsent) return "Choose Yes or No for photos and video.";
@@ -123,7 +119,7 @@ export function QuickRegistration({ offers, attribution = EMPTY_ATTRIBUTION, ini
           parentPhone: form.parentPhone,
           parentEmail: form.parentEmail.trim(),
           childName: form.childName.trim(),
-          childAgeMonths: ageMonths,
+          childDob: form.childDob,
           healthNotes: form.healthNotes.trim(),
           programSlug: offer.slug,
           termId: offer.termId,
@@ -219,21 +215,9 @@ export function QuickRegistration({ offers, attribution = EMPTY_ATTRIBUTION, ini
 
           <h2 className="tap-step"><span>Kid</span>Your child</h2>
           <label><span>Child&rsquo;s name *</span><input value={form.childName} onChange={(e) => set("childName", e.target.value)} /></label>
-          <div className="tap-age">
-            <label><span>Age *</span>
-              <select value={form.ageYears} onChange={(e) => set("ageYears", e.target.value)}>
-                <option value="">Years</option>
-                {YEARS.map((y) => <option key={y} value={y}>{y} {y === 1 ? "year" : "years"}</option>)}
-              </select>
-            </label>
-            {withMonths && (
-              <label><span>and months</span>
-                <select value={form.ageMonths} onChange={(e) => set("ageMonths", e.target.value)}>
-                  {MONTHS.map((m) => <option key={m} value={m}>{m} {m === 1 ? "month" : "months"}</option>)}
-                </select>
-              </label>
-            )}
-          </div>
+          {/* The exact birthday, not an age: it is what the parent types to
+              look up this registration later (/futprep/my). */}
+          <label><span>Child&rsquo;s birthday *</span><input type="date" value={form.childDob} max={today} onChange={(e) => set("childDob", e.target.value)} /></label>
           <p className="tap-note">{offer.name} is for ages {offer.ageLabel}{offer.termStartDate !== today ? `, counted on ${longDate(offer.termStartDate)}, the day the term ${offer.termStartDate > today ? "starts" : "started"}` : ""}.</p>
           <label><span>Health notes <small>(allergies, medical conditions, medication, anything the coaches should know; leave blank if none)</small></span><textarea value={form.healthNotes} rows={3} maxLength={1000} onChange={(e) => set("healthNotes", e.target.value)} /></label>
 

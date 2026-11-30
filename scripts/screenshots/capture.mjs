@@ -62,6 +62,8 @@ function classicTo(step) {
 }
 // The three-tap form: Pick is the page; Who is one tap; Done is the TEST
 // registration itself, on the throwaway database.
+// A TEST child about four and a quarter: inside the seeded class ages.
+const TEST_BIRTHDAY = (() => { const d = new Date(); d.setUTCMonth(d.getUTCMonth() - 51); return d.toISOString().slice(0, 10); })();
 async function quickWho(page) {
   await page.locator(".tap-card").first().click();
   await page.locator(".tap-form").waitFor();
@@ -71,7 +73,7 @@ async function quickDone(page) {
   await field(page, "Your name *").fill(TEST_PARENT.name);
   await field(page, "Phone *").fill(TEST_PARENT.phone);
   await field(page, "Child’s name *").fill("TEST Child (delete)");
-  await field(page, "Age *").selectOption("4");
+  await field(page, "Child’s birthday *").fill(TEST_BIRTHDAY);
   for (const legend of ["Pay *", "How *", "Photos and video"]) await page.locator("fieldset").filter({ hasText: legend }).locator("label").last().click();
   await page.locator(".tap-consent input").check();
   await page.locator(".tap-submit").click();
@@ -86,7 +88,7 @@ async function quickDoneWithEmail(page) {
   await field(page, "Your name *").fill(TEST_PARENT.name);
   await field(page, "Phone *").fill(TEST_PARENT.phone);
   await field(page, "Child’s name *").fill("TEST Child (delete)");
-  await field(page, "Age *").selectOption("4");
+  await field(page, "Child’s birthday *").fill(TEST_BIRTHDAY);
   for (const legend of ["Pay *", "How *", "Photos and video"]) await page.locator("fieldset").filter({ hasText: legend }).locator("label").last().click();
   await page.locator(".tap-consent input").check();
   await page.locator(".tap-submit").click();
