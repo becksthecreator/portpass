@@ -93,6 +93,7 @@ export default async function BusinessHomePage({ params, searchParams }: { param
             </Link>
           )}
           {(canEdit || access.membership?.role === "org_staff") && <Link className="chooser-card" href={`/business/${slug}/registrations`}><strong>Registrations</strong><span>Classes and camps, who has registered</span><b>Open →</b></Link>}
+          {(canEdit || access.membership?.role === "org_staff") && <Link className="chooser-card" href={`/business/${slug}/updates`}><strong>Class updates</strong><span>Write to everyone in a class, by email</span><b>Open →</b></Link>}
           {(canEdit || access.membership?.role === "org_staff") && <Link className="chooser-card" href={`/business/${slug}/attendance`}><strong>Attendance</strong><span>Mark who came to each session</span><b>Open →</b></Link>}
           {payments && <Link className="chooser-card" href={`/business/${slug}/payments`}><strong>Payments</strong><span>Request payment, mark paid, chase</span><b>Open →</b></Link>}
           <Link className="chooser-card" href={`/business/${slug}/preview`}><strong>Preview page</strong><span>Exactly what customers will see</span><b>Open →</b></Link>

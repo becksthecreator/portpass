@@ -3,8 +3,11 @@ import { nassauToday } from "@/lib/futprepTerms";
 import { futprepOrganizationId } from "./programs";
 import { getSupabaseAdmin, throwIfSupabaseError } from "./supabase";
 
-// The class feed (Nov 2026): posts by Futprep's coaches and admins to one
-// class in one term, read by that class's parents.
+// The class feed (Nov 2026): posts by a business's staff to one class in
+// one term, read by that class's families. Futprep's coaches came first;
+// any business with classes has it since Dec 2026. Every function takes
+// the business's id, and without one means Futprep (its own screens and
+// /api/futprep/staff/class-posts call them that way).
 //
 // What is read of a registration here is the class, the parent's email and
 // the child's first name. Never a health, allergy, medication, emergency
@@ -68,12 +71,14 @@ function toPost(row: Row): ClassPost {
 
 const POST_COLUMNS = "id,program_id,term_id,body,author_account,author_name,emailed_count,created_at";
 
-// Every Futprep class staff can post to: active programmes, and their
-// active terms that haven't been over for more than two weeks (the last
-// "thanks for a great term" still goes to the right families).
-export async function listFeedClasses(today = nassauToday()): Promise<FeedClass[]> {
+const orgOf = async (organizationId?: number): Promise<number> => organizationId ?? (await futprepOrganizationId());
+
+// Every class of the business staff can post to: active programmes, and
+// their active terms that haven't been over for more than two weeks (the
+// last "thanks for a great term" still goes to the right families).
+export async function listFeedClasses(today = nassauToday(), organizationId?: number): Promise<FeedClass[]> {
   const db = getSupabaseAdmin();
-  const org = await futprepOrganizationId();
+  const org = await orgOf(organizationId);
   const cutoff = new Date(`${today}T12:00:00Z`);
   cutoff.setUTCDate(cutoff.getUTCDate() - 14);
 
@@ -123,12 +128,12 @@ export async function listFeedClasses(today = nassauToday()): Promise<FeedClass[
     .sort((a, b) => a.programName.localeCompare(b.programName) || a.startDate.localeCompare(b.startDate));
 }
 
-// The class and term, if both are Futprep's and belong together; null
-// otherwise, so a post can never land on another business's class.
-export async function findFeedClass(programId: number, termId: number): Promise<{ organizationId: number; programName: string; termName: string } | null> {
+// The class and term, if both are this business's and belong together;
+// null otherwise, so a post can never land on another business's class.
+export async function findFeedClass(programId: number, termId: number, organizationId?: number): Promise<{ organizationId: number; programName: string; termName: string } | null> {
   if (!Number.isInteger(programId) || !Number.isInteger(termId)) return null;
   const db = getSupabaseAdmin();
-  const org = await futprepOrganizationId();
+  const org = await orgOf(organizationId);
   const [program, term] = await Promise.all([
     db.from("programs").select("id,name").eq("id", programId).eq("organization_id", org).maybeSingle(),
     db.from("program_terms").select("id,name").eq("id", termId).eq("program_id", programId).maybeSingle(),
@@ -139,8 +144,8 @@ export async function findFeedClass(programId: number, termId: number): Promise<
   return { organizationId: org, programName: text(program.data.name), termName: text(term.data.name) };
 }
 
-export async function listClassPosts(programId: number, termId: number, limit = 30): Promise<ClassPost[]> {
-  const org = await futprepOrganizationId();
+export async function listClassPosts(programId: number, termId: number, limit = 30, organizationId?: number): Promise<ClassPost[]> {
+  const org = await orgOf(organizationId);
   const { data, error } = await getSupabaseAdmin()
     .from("class_posts")
     .select(POST_COLUMNS)
@@ -154,8 +159,8 @@ export async function listClassPosts(programId: number, termId: number, limit = 
   return ((data ?? []) as Row[]).map(toPost);
 }
 
-export async function createClassPost(input: { programId: number; termId: number; body: string; authorAccount: string; authorName: string; notify?: boolean }): Promise<ClassPost> {
-  const found = await findFeedClass(input.programId, input.termId);
+export async function createClassPost(input: { programId: number; termId: number; body: string; authorAccount: string; authorName: string; notify?: boolean; organizationId?: number }): Promise<ClassPost> {
+  const found = await findFeedClass(input.programId, input.termId, input.organizationId);
   if (!found) throw new Error("CLASS_NOT_FOUND");
   const { data, error } = await getSupabaseAdmin()
     .from("class_posts")
@@ -176,8 +181,8 @@ export async function createClassPost(input: { programId: number; termId: number
 
 // One address per family, lower-cased: two children in one class are one
 // email, not two.
-export async function classRecipients(programId: number, termId: number): Promise<string[]> {
-  const org = await futprepOrganizationId();
+export async function classRecipients(programId: number, termId: number, organizationId?: number): Promise<string[]> {
+  const org = await orgOf(organizationId);
   const { data, error } = await getSupabaseAdmin()
     .from("registrations")
     .select("parent_email")
@@ -201,8 +206,8 @@ export async function recordEmailed(postId: number, count: number): Promise<void
 
 // How many updates were emailed to this class in the last hour, removed
 // ones included, so removing and posting again doesn't get round the cap.
-export async function emailedPostsLastHour(programId: number, termId: number, now: Date = new Date()): Promise<number> {
-  const org = await futprepOrganizationId();
+export async function emailedPostsLastHour(programId: number, termId: number, now: Date = new Date(), organizationId?: number): Promise<number> {
+  const org = await orgOf(organizationId);
   const since = new Date(now.getTime() - 60 * 60_000).toISOString();
   const { count, error } = await getSupabaseAdmin()
     .from("class_posts")
@@ -216,11 +221,12 @@ export async function emailedPostsLastHour(programId: number, termId: number, no
   return Number(count ?? 0);
 }
 
-// Hides a post from the feed. A coach hides only their own; an admin or the
-// CEO any (lib/classFeed.ts canRemovePost).
-export async function removeClassPost(postId: number, by: { account: string; role: string }): Promise<"removed" | "missing" | "not_yours"> {
+// Hides a post from the feed. A coach or staff member hides only their
+// own; an admin, the CEO or the business's owner any (lib/classFeed.ts
+// canRemovePost).
+export async function removeClassPost(postId: number, by: { account: string; role: string }, organizationId?: number): Promise<"removed" | "missing" | "not_yours"> {
   if (!Number.isInteger(postId)) return "missing";
-  const org = await futprepOrganizationId();
+  const org = await orgOf(organizationId);
   const db = getSupabaseAdmin();
   const { data: post, error: readError } = await db.from("class_posts").select("author_account").eq("id", postId).eq("organization_id", org).is("deleted_at", null).maybeSingle();
   throwIfSupabaseError(readError, "Could not load the update");
@@ -237,13 +243,14 @@ export async function removeClassPost(postId: number, by: { account: string; rol
   return ((data ?? []) as Row[]).length > 0 ? "removed" : "missing";
 }
 
-// What a signed-in parent sees on /futprep/feed: each class a child of
-// theirs is in (by the email the registration was made with, as /account
-// does), and the updates posted to those classes, newest first.
-export async function listParentFeed(email: string | null, limit = 50): Promise<ParentFeed> {
+// What a signed-in parent sees on /futprep/feed (or a student on another
+// business's updates page): each of the business's classes they or their
+// children are in (by the email the registration was made with, as
+// /account does), and the updates posted to those classes, newest first.
+export async function listParentFeed(email: string | null, limit = 50, organizationId?: number): Promise<ParentFeed> {
   if (!email || !email.includes("@") || /[*\s]/.test(email.trim())) return { classes: [], posts: [] };
   const db = getSupabaseAdmin();
-  const org = await futprepOrganizationId();
+  const org = await orgOf(organizationId);
   const { data: regs, error } = await db
     .from("registrations")
     .select("program_id,term_id,child_name")

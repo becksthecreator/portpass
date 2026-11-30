@@ -69,4 +69,34 @@ describe("who is in the class, who removes, how often (Security & QA, 23 Nov)", 
   it("caps emailed updates per class per hour", () => {
     expect(EMAILED_POSTS_PER_CLASS_PER_HOUR).toBe(3);
   });
+
+  it("lets a business's staff remove only their own update; its owner or an admin any", () => {
+    expect(canRemovePost("org_staff", "user:a", "user:a")).toBe(true);
+    expect(canRemovePost("org_staff", "user:a", "user:b")).toBe(false);
+    expect(canRemovePost("org_admin", "user:a", "user:b")).toBe(true);
+    expect(canRemovePost("org_owner", "user:a", "user:b")).toBe(true);
+  });
+});
+
+describe("a business's class update email (any business but Futprep)", () => {
+  const base = { programName: "BGCSE Biology prep", termName: "Spring 2027", authorName: "Tyra", body: "Today's Zoom link is below.\n\n<b>See you at 4</b>", feedUrl: "https://portpassbahamas.com/education/tyras-tutoring/updates", businessName: "Tyra's <Tutoring>" };
+
+  it("names the business, links to its updates page, and is PortPass's plain email, not Futprep's", () => {
+    const { subject, html } = classPostEmail(base);
+    expect(subject).toBe("BGCSE Biology prep: Today's Zoom link is below.");
+    expect(html).toContain("PORTPASS");
+    expect(html).toContain("From Tyra, Tyra&#39;s &lt;Tutoring&gt;");
+    expect(html).toContain('href="https://portpassbahamas.com/education/tyras-tutoring/updates"');
+    expect(html).not.toMatch(/futprep/i);
+  });
+
+  it("escapes what was typed", () => {
+    const { html } = classPostEmail(base);
+    expect(html).toContain("&lt;b&gt;See you at 4&lt;/b&gt;");
+    expect(html).not.toContain("<b>See you");
+  });
+
+  it("stays Futprep's email when no business name is given", () => {
+    expect(classPostEmail({ ...base, businessName: undefined }).html).toMatch(/Futprep/);
+  });
 });
