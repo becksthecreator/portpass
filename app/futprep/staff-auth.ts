@@ -268,12 +268,14 @@ export async function hasAnyStaffAccount(): Promise<boolean> {
   return Number(count ?? 0) > 0;
 }
 
-// One-time bootstrap: creates the very first admin account. Re-checks
-// hasAnyStaffAccount() itself so this can't be used to create a second,
-// rogue admin later once real accounts exist.
+// One-time bootstrap: creates the very first login, as Futprep's CEO
+// (Alex, 1 Dec 2026). Only a CEO login can make or change a CEO login
+// (api/futprep/staff/accounts), so a first login made as admin could never
+// lead to one. Re-checks hasAnyStaffAccount() itself so this can't be used
+// to create a second, rogue login later once real accounts exist.
 export async function createBootstrapAdmin(input: { name: string; accountKey: string; pin: string }) {
   if (await hasAnyStaffAccount()) throw new Error("ALREADY_BOOTSTRAPPED");
-  return createStaffAccount({ ...input, role: "admin" });
+  return createStaffAccount({ ...input, role: "ceo" });
 }
 
 export async function createStaffAccount(input: {
