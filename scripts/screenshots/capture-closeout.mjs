@@ -123,6 +123,9 @@ try {
   await shoot(page, "brief19-a-bookings-declined-375", `${base}/bookings?tab=declined`);
   // "Request payment" on a confirmed booking: prefilled from the offering.
   await shoot(page, "brief19-a-request-payment-prefilled-375", `${base}/payments/new?booking=${fixture.confirmed2.id}`);
+  // Class updates for any business (Dec 2026): the screen, and its card on the home.
+  await shoot(page, "class-updates-business-375", `${base}/updates`);
+  await shoot(page, "class-updates-business-card-375", base, { focus: `a[href="${base}/updates"]` });
   await context.close();
 } finally {
   await browser.close();

@@ -11,9 +11,10 @@ const keyOf = (c: { programId: number; termId: number }) => `${c.programId}:${c.
 const when = (iso: string) =>
   new Date(iso).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "America/Nassau" });
 
-// Pick a class, write, post. The server checks the class is Futprep's and
-// takes the author from the login.
-export function ClassFeedManager({ classes, initialKey, initialPosts, viewer }: { classes: FeedClass[]; initialKey: string; initialPosts: Post[]; viewer: { role: string; account: string } }) {
+// Pick a class, write, post. The server checks the class is the business's
+// and takes the author from the login. Futprep's staff screen uses its own
+// API; any other business passes /api/business/orgs/<id>/class-posts.
+export function ClassFeedManager({ classes, initialKey, initialPosts, viewer, api = "/api/futprep/staff/class-posts" }: { classes: FeedClass[]; initialKey: string; initialPosts: Post[]; viewer: { role: string; account: string }; api?: string }) {
   const [key, setKey] = useState(initialKey);
   const [posts, setPosts] = useState(initialPosts);
   const [body, setBody] = useState("");
@@ -29,7 +30,7 @@ export function ClassFeedManager({ classes, initialKey, initialPosts, viewer }: 
     setMessage("");
     const chosen = classes.find((c) => keyOf(c) === next);
     if (!chosen) return;
-    const response = await fetch(`/api/futprep/staff/class-posts?programId=${chosen.programId}&termId=${chosen.termId}`).catch(() => null);
+    const response = await fetch(`${api}?programId=${chosen.programId}&termId=${chosen.termId}`).catch(() => null);
     const data = response ? ((await response.json().catch(() => ({}))) as { posts?: Post[]; error?: string }) : { error: "No connection. Try again." };
     if (!response?.ok || !data.posts) return setError(data.error ?? "Could not load the updates.");
     setPosts(data.posts);
@@ -40,7 +41,7 @@ export function ClassFeedManager({ classes, initialKey, initialPosts, viewer }: 
     setError("");
     setMessage("");
     setBusy(true);
-    const response = await fetch("/api/futprep/staff/class-posts", {
+    const response = await fetch(api, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ programId: current.programId, termId: current.termId, body, notify }),
@@ -57,7 +58,7 @@ export function ClassFeedManager({ classes, initialKey, initialPosts, viewer }: 
   async function remove(id: number) {
     if (!window.confirm("Remove this update? Parents won't see it on their page any more. Emails already sent can't be taken back.")) return;
     setError("");
-    const response = await fetch("/api/futprep/staff/class-posts", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ postId: id }) }).catch(() => null);
+    const response = await fetch(api, { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ postId: id }) }).catch(() => null);
     if (!response?.ok) return setError("Could not remove it. Try again.");
     setPosts((list) => list.filter((p) => p.id !== id));
   }

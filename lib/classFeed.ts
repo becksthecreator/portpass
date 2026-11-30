@@ -17,9 +17,10 @@ export const FEED_STATUSES = ["confirmed", "trial"] as const;
 // mistaken or misused login can't flood the families (Security & QA).
 export const EMAILED_POSTS_PER_CLASS_PER_HOUR = 3;
 
-// A coach removes only their own update; an admin or the CEO any.
+// A coach (or a business's staff member) removes only their own update;
+// Futprep's admin or CEO, or a business's owner or admin, any.
 export function canRemovePost(role: string, account: string, authorAccount: string): boolean {
-  return role === "admin" || role === "ceo" || account === authorAccount;
+  return role === "admin" || role === "ceo" || role === "org_owner" || role === "org_admin" || account === authorAccount;
 }
 
 export type PostCheck = { ok: true; body: string } | { ok: false; error: string };
@@ -55,7 +56,26 @@ export type ClassPostEmailInput = {
   authorName: string;
   body: string;
   feedUrl: string;
+  // Any business but Futprep: its name, and the email is PortPass's plain
+  // one rather than Futprep's. Without it, the email is Futprep's.
+  businessName?: string;
 };
+
+// The plain PortPass email for a business's class update (no server
+// imports here: the staff screen's browser code reads this file).
+function businessEmail(input: ClassPostEmailInput & { businessName: string }, label: string, paragraphs: string): string {
+  const business = escape(input.businessName.trim());
+  const who = input.authorName.trim() ? escape(input.authorName.trim()) : business;
+  return `<div style="font-family:Arial,Helvetica,sans-serif;max-width:520px;margin:0 auto;color:#0D1B3D">
+    <p style="font-size:12px;font-weight:800;letter-spacing:3px;margin:0 0 18px;color:#0D1B3D">PORTPASS</p>
+    <h1 style="font-size:22px;margin:0 0 16px">Update for ${escape(label)}</h1>
+    <p style="margin:0 0 14px;color:#647069;font-size:13px">From ${who}, ${business}</p>
+    ${paragraphs}
+    <p><a href="${escape(input.feedUrl)}" style="color:#2463AE;font-weight:700">See all class updates →</a></p>
+    <p style="font-size:13px;color:#647069">You get this because you, or your child, are registered in ${escape(label)} with ${business}. Questions? Ask ${business} directly.</p>
+    <p style="color:#647069;font-size:12px;margin-top:32px">PortPass Bahamas Technologies · portpassbahamas.com</p>
+  </div>`;
+}
 
 // One email per parent, never a shared "To" line: parents don't see each
 // other's addresses, which a WhatsApp group shows to everyone.
@@ -66,6 +86,7 @@ export function classPostEmail(input: ClassPostEmailInput): { subject: string; h
     .split(/\n{2,}/)
     .map((p) => `<p style="margin:0 0 12px;line-height:1.5">${escape(p).replace(/\n/g, "<br>")}</p>`)
     .join("");
+  if (input.businessName?.trim()) return { subject, html: businessEmail({ ...input, businessName: input.businessName }, label, paragraphs) };
   const who = input.authorName.trim() ? escape(input.authorName.trim()) : "Futprep";
   const html = futprepEmailShell(`Update for ${label}`, `
       <p style="margin:0 0 14px;color:#647069;font-size:13px">From ${who}</p>
