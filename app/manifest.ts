@@ -19,7 +19,11 @@ export default function manifest(): MetadataRoute.Manifest {
     lang: "en",
     categories: ["sports", "travel", "lifestyle"],
     // Long-press the home-screen icon: straight to the Member Pass (brief 10).
-    shortcuts: [{ name: "Member Pass", short_name: "Pass", url: "/pass?source=pwa", description: "Show your PortPass Member Pass at the counter" }],
+    // Futprep staff: straight to the coaching workspace (sign-in first if needed).
+    shortcuts: [
+      { name: "Member Pass", short_name: "Pass", url: "/pass?source=pwa", description: "Show your PortPass Member Pass at the counter" },
+      { name: "Futprep staff", short_name: "Futprep staff", url: "/futprep/staff/coach?source=pwa", description: "Open your Futprep sessions and class lists" },
+    ],
     icons: [
       { src: "/brand/icons/app-icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
       { src: "/brand/icons/app-icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
