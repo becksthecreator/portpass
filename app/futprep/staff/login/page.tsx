@@ -48,8 +48,8 @@ export default async function StaffLoginPage({
         ) : (
           <>
             <div className="eyebrow"><span className="eyebrow-dot" />Futprep staff · first-time setup</div>
-            <h1>Create the admin account.</h1>
-            <p>No staff account exists yet. Set up the first admin account below — once signed in, you can create accounts for coaches and everyone else.</p>
+            <h1>Create the CEO account.</h1>
+            <p>No staff account exists yet. The first account is Futprep&rsquo;s CEO, with every part of the staff area. Once signed in, the CEO creates accounts for admins, coaches and everyone else.</p>
             <BootstrapAdminForm />
           </>
         )}

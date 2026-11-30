@@ -38,7 +38,7 @@ export function BootstrapAdminForm() {
       <label><span>PIN (6+ digits)</span><input inputMode="numeric" type="password" autoComplete="new-password" value={pin} onChange={(e)=>setPin(e.target.value)} required /></label>
       <label><span>Confirm PIN</span><input inputMode="numeric" type="password" autoComplete="new-password" value={confirmPin} onChange={(e)=>setConfirmPin(e.target.value)} required /></label>
       {error && <p className="form-error">{error}</p>}
-      <button className="primary-button" disabled={busy} type="submit">{busy ? "Creating…" : "Create admin account →"}</button>
+      <button className="primary-button" disabled={busy} type="submit">{busy ? "Creating…" : "Create CEO account →"}</button>
     </form>
   );
 }
