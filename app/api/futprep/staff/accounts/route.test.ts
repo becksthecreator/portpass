@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 // fakes. The CEO login opens coach pay, which is for Alex and platform
 // owners only, so the registration desk (admin) must not be able to make
 // itself a CEO login or switch Alex's off.
-const auth = vi.hoisted(() => ({ role: null as string | null }));
+const auth = vi.hoisted(() => ({ role: null as string | null, owner: false }));
 const db = vi.hoisted(() => ({
   accounts: [
     { id: 1, name: "TEST Alex", accountKey: "test-ceo", role: "ceo", active: true, pinChangedAt: null },
@@ -28,6 +28,8 @@ const db = vi.hoisted(() => ({
 vi.mock("@/app/futprep/staff-auth", () => ({
   FUTPREP_STAFF_ROLES: ["admin", "coach", "ceo", "helper"],
   currentFutprepStaffRole: vi.fn(async () => auth.role),
+  // The PortPass owner acting as CEO (no PIN session): role "ceo" as well.
+  isFutprepOwnerSession: vi.fn(async () => auth.owner),
   currentFutprepStaffName: vi.fn(async () => (auth.role ? `TEST ${auth.role}` : null)),
   listStaffWithoutLogin: vi.fn(async () => db.withoutLogin),
   assignStaffLogin: vi.fn(async (input: { id: number; role: string; actorName: string }) => {
@@ -73,6 +75,7 @@ const NEW = { name: "TEST New", accountKey: "test-new", pin: "000000" };
 
 beforeEach(() => {
   auth.role = null;
+  auth.owner = false;
   db.created = [];
   db.toggled = [];
   db.emails = [];
@@ -205,5 +208,46 @@ describe("owner access follows the login (brief 31, A4 after review)", () => {
     auth.role = "ceo";
     expect((await PATCH(send("PATCH", { id: 3, active: true }))).status).toBe(200);
     expect(db.revoked).toEqual([]);
+  });
+});
+
+// The PortPass owner acts as the CEO but never hands out logins, PINs or
+// the medical view (Security & QA, condition 3).
+describe("the PortPass owner acting as CEO", () => {
+  beforeEach(() => {
+    auth.role = "ceo";
+    auth.owner = true;
+  });
+
+  it("can't switch a login's medical view", async () => {
+    const res = await PATCH(send("PATCH", { id: 2, canViewMedical: true }));
+    expect(res.status).toBe(403);
+    expect(db.medical).toEqual([]);
+  });
+
+  it("can't create a CEO login, or any login with a starting PIN", async () => {
+    expect((await POST(send("POST", { ...NEW, role: "ceo" }))).status).toBe(403);
+    expect((await POST(send("POST", { ...NEW, role: "coach" }))).status).toBe(403);
+    expect(db.created).toEqual([]);
+  });
+
+  it("can't give a login (and so a PIN) to someone on the team, as CEO or otherwise", async () => {
+    expect((await POST(send("POST", { action: "login", id: 21, accountKey: "test-old-ceo", role: "ceo", pin: "000000" }))).status).toBe(403);
+    expect((await POST(send("POST", { action: "login", id: 20, accountKey: "test-quill", role: "coach", pin: "000000" }))).status).toBe(403);
+    expect(db.logins).toEqual([]);
+  });
+
+  // A login's email feeds the owner bridge: changing it would take back, or
+  // redirect, Futprep's ownership on PortPass (Security & QA on #323).
+  it("can't change a login's email", async () => {
+    const res = await PATCH(send("PATCH", { id: 4, email: "test-helper2@example.com" }));
+    expect(res.status).toBe(403);
+    expect(db.emails).toEqual([]);
+  });
+
+  it("can still switch a login off", async () => {
+    const res = await PATCH(send("PATCH", { id: 4, active: false }));
+    expect(res.status).toBe(200);
+    expect(db.toggled).toHaveLength(1);
   });
 });

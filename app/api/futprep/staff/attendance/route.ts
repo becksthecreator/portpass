@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { currentFutprepStaffRole, currentFutprepStaffAccount } from "@/app/futprep/staff-auth";
+import { currentFutprepActor, currentFutprepStaffRole } from "@/app/futprep/staff-auth";
 import { clearFutprepAttendance, markFutprepAttendance } from "@/db/staff";
 import { ensureDefaultLead } from "@/db/coachPay";
 
@@ -22,8 +22,9 @@ export async function POST(request: Request) {
 
   // account_key, not display name: names change, the login identity
   // doesn't, and this is the column that becomes a real FK to auth.users
-  // once the auth foundation (block C) lands.
-  const markedBy = (await currentFutprepStaffAccount()) ?? role;
+  // once the auth foundation (block C) lands. The PortPass owner is
+  // "owner:<user id>".
+  const markedBy = (await currentFutprepActor())?.key ?? role;
 
   try {
     await markFutprepAttendance({

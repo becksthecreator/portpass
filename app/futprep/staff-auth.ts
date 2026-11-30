@@ -3,6 +3,8 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { logAudit } from "@/db/audit";
 import { getSupabaseAdmin, throwIfSupabaseError } from "@/db/supabase";
+import { ADMIN_WINDOW_COOKIE, adminStepUp, adminWindowStartedAt, currentApiCall } from "@/lib/auth/admin";
+import { getSession } from "@/lib/auth/session";
 import { canSeeMedical } from "@/lib/futprepRoles";
 import { burnPinCheck, hashPin, verifyPin } from "@/lib/pinHash";
 import { issueStaffToken, readStaffToken, staffTokenValid } from "@/lib/staffSession";
@@ -158,11 +160,96 @@ export async function currentFutprepStaffAccount(): Promise<string | null> {
   return current && staffTokenValid("futprep", parts, { role: current.role, pinHash: current.pinHash }) ? parts.accountKey : null;
 }
 
+// The PortPass owner in the staff area: a founder signed in to PortPass
+// with the authenticator, with no Futprep PIN session open. They act as the
+// CEO, except that they never hand out medical access or logins, and never
+// see health details here (only through the logged reveal in /admin).
+// Checked again on every request: signing out of PortPass, or the 12-hour
+// admin window closing, ends it at once. A PIN session always wins.
+export type FutprepOwner = { userId: string; name: string };
+
+async function resolveFutprepOwner(): Promise<FutprepOwner | null> {
+  const session = await getSession().catch(() => null);
+  if (session?.platformRole !== "platform_owner") return null;
+  const step = await adminStepUp();
+  if (!step.aal2 || !step.windowOpen) return null;
+  const who = session.profile?.fullName?.trim() || session.email || "no name";
+  return { userId: session.userId, name: `PortPass owner (${who})` };
+}
+
+export async function currentFutprepOwner(): Promise<FutprepOwner | null> {
+  if (await currentFutprepStaffAccount()) return null;
+  const owner = await resolveFutprepOwner();
+  if (owner) {
+    await noteOwnerEntered(owner);
+    await auditOwnerCall(owner);
+  }
+  return owner;
+}
+
+// Every change the owner makes here has a line with their PortPass user
+// id (as /admin's calls do, lib/auth/admin.ts): the method and path. The
+// change itself records "PortPass owner (<name>)" as who made it.
+async function auditOwnerCall(owner: FutprepOwner) {
+  const call = await currentApiCall();
+  if (!call || call.method === "GET" || call.method === "HEAD" || call.method === "OPTIONS") return;
+  try {
+    await logAudit({ actorUserId: owner.userId, organizationId: FUTPREP_ORG_ID, action: "futprep.owner_api", after: { method: call.method, path: call.path, by: owner.name } });
+  } catch (error) {
+    console.error("futprep.owner_api audit", error instanceof Error ? error.message : "");
+  }
+}
+
+// One audit row per admin window (not per request), the first time the
+// owner uses the staff area in it; listed on /admin/security. Never blocks.
+async function noteOwnerEntered(owner: FutprepOwner) {
+  try {
+    const startedAt = adminWindowStartedAt((await cookies()).get(ADMIN_WINDOW_COOKIE)?.value);
+    if (startedAt === null) return;
+    const { count, error } = await getSupabaseAdmin()
+      .from("audit_log")
+      .select("id", { count: "exact", head: true })
+      .eq("action", "futprep.owner_entered")
+      .eq("actor_user_id", owner.userId)
+      .gte("created_at", new Date(startedAt).toISOString());
+    if (error || Number(count ?? 0) > 0) return;
+    await logAudit({ actorUserId: owner.userId, organizationId: FUTPREP_ORG_ID, action: "futprep.owner_entered", after: { name: owner.name } });
+  } catch (error) {
+    console.error("futprep.owner_entered audit", error instanceof Error ? error.message : "");
+  }
+}
+
+// Who to record as having made a change: the PIN login, or the PortPass
+// owner. `key` goes where a login's account name was written (attendance,
+// class posts, return links): "owner:<user id>" can never match a real
+// account name (lowercase letters, digits, - and _ only), so it is never
+// looked up as a login. Null when nobody is signed in.
+export type FutprepActor = { name: string; key: string; userId: string | null };
+export async function currentFutprepActor(): Promise<FutprepActor | null> {
+  const accountKey = await currentFutprepStaffAccount();
+  if (accountKey) {
+    const account = await accountByKey(accountKey);
+    return account ? { name: account.name, key: accountKey, userId: null } : null;
+  }
+  const owner = await resolveFutprepOwner();
+  return owner ? { name: owner.name, key: `owner:${owner.userId}`, userId: owner.userId } : null;
+}
+
+export async function currentFutprepActorKey(): Promise<string | null> {
+  return (await currentFutprepActor())?.key ?? null;
+}
+
 export async function currentFutprepStaffRole(): Promise<FutprepStaffRole | null> {
   const accountKey = await currentFutprepStaffAccount();
-  if (!accountKey) return null;
-  const account = await accountByKey(accountKey);
-  return account?.role ?? null;
+  if (accountKey) {
+    const account = await accountByKey(accountKey);
+    return account?.role ?? null;
+  }
+  return (await currentFutprepOwner()) ? "ceo" : null;
+}
+
+export async function isFutprepOwnerSession(): Promise<boolean> {
+  return (await resolveFutprepOwner()) !== null && !(await currentFutprepStaffAccount());
 }
 
 // The signed-in account's staff_members id: ties a coach's login to their
@@ -177,16 +264,14 @@ export async function currentFutprepStaffId(): Promise<number | null> {
 // Real name for the signed-in account, for display/attribution (e.g. "who
 // recorded this payment") instead of a hardcoded per-role label.
 export async function currentFutprepStaffName(): Promise<string | null> {
-  const accountKey = await currentFutprepStaffAccount();
-  if (!accountKey) return null;
-  const account = await accountByKey(accountKey);
-  return account?.name ?? null;
+  return (await currentFutprepActor())?.name ?? null;
 }
 
 // Brief 31 (A): whether the signed-in login may see a child's medical
 // details (lib/futprepRoles.ts canSeeMedical). The switch is read from the
 // database every time, not from the 30-second account cache, so turning it
-// off takes effect at once on every server.
+// off takes effect at once on every server. PIN logins only: the PortPass
+// owner acting as CEO has no login, so always gets false here.
 export async function currentFutprepStaffCanViewMedical(): Promise<boolean> {
   const accountKey = await currentFutprepStaffAccount();
   if (!accountKey) return false;

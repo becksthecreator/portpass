@@ -2,7 +2,7 @@ import { BrandLogo } from "@/app/_components/BrandLogo";
 import Link from "next/link";
 import { futprepOwnerStaffState } from "@/db/futprepOwner";
 import { canSetMedicalSwitch } from "@/lib/futprepRoles";
-import { requireFutprepStaff, currentFutprepStaffAccount, listStaffAccounts, listStaffWithoutLogin } from "../../staff-auth";
+import { requireFutprepStaff, currentFutprepStaffAccount, isFutprepOwnerSession, listStaffAccounts, listStaffWithoutLogin } from "../../staff-auth";
 import { AccountsManager } from "./AccountsManager";
 import { StaffLogoutButton } from "../StaffLogoutButton";
 import "../coaches.css";
@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 
 export default async function FutprepStaffAccountsPage() {
   const role = await requireFutprepStaff(["admin", "ceo"], "/futprep/staff/accounts");
-  const [accounts, withoutLogin, currentAccountKey, owner] = await Promise.all([
+  const [accounts, withoutLogin, currentAccountKey, owner, portpassOwner] = await Promise.all([
     listStaffAccounts(),
     listStaffWithoutLogin(),
     currentFutprepStaffAccount(),
@@ -20,6 +20,7 @@ export default async function FutprepStaffAccountsPage() {
       console.error("Futprep owner mark could not be read", error instanceof Error ? error.message : "");
       return null;
     }),
+    isFutprepOwnerSession(),
   ]);
 
   return (
@@ -41,7 +42,7 @@ export default async function FutprepStaffAccountsPage() {
           <div><span className="section-kicker">Access control</span><h1>Staff accounts.</h1></div>
           <p>One login per person, with the role from Futprep&rsquo;s roles list: CEO (everything), admin (registrations, payments, team, schedules), coach (their own sessions, inbox, days and pay) and helper (the roster, read-only). Deactivating a login blocks sign-in at once and keeps its history.</p>
         </div>
-        <AccountsManager initialAccounts={accounts} initialWithoutLogin={withoutLogin} currentAccountKey={currentAccountKey ?? ""} canManageCeo={role === "ceo"} canSetMedical={canSetMedicalSwitch(role)} initialOwnerStates={owner ? { [owner.staffId]: owner.state } : {}} />
+        <AccountsManager initialAccounts={accounts} initialWithoutLogin={withoutLogin} currentAccountKey={currentAccountKey ?? ""} canManageCeo={role === "ceo"} canSetMedical={!portpassOwner && canSetMedicalSwitch(role)} canGiveLogins={!portpassOwner} initialOwnerStates={owner ? { [owner.staffId]: owner.state } : {}} />
       </section>
     </main>
   );
