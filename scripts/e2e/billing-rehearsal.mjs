@@ -5,7 +5,7 @@
 //
 //   1. A TEST founder signs in (code and authenticator step).
 //   2. A TEST business gets a billing account through Admin -> Billing's own
-//      route: monthly, $65 per month, its free 30 days ending yesterday, an
+//      route: monthly, $79 per month (Studio), its free 30 days ending yesterday, an
 //      agreement date and version, and a billing email at @example.com.
 //   3. The daily job (/api/cron/daily, with this run's own CRON_SECRET)
 //      drafts its first invoice. Run twice: still one invoice.
@@ -48,7 +48,7 @@ const BUSINESS_NAME = `TEST Billing Rehearsal ${TAG} (delete)`;
 const SLUG = `test-delete-billing-${TAG}`;
 const BILLING_EMAIL = `test-delete-billing-${TAG}@example.com`;
 const AGREEMENT_VERSION = "TEST v1.0";
-const PRICE_CENTS = 6500;
+const PRICE_CENTS = 7900;
 const BANK = { bank: "TEST Bank of Nassau", accountName: "PortPass Bahamas Technologies (TEST)", accountNumber: "000-TEST-0042", branch: "TEST Bay Street" };
 const PHONE = { viewport: { width: 375, height: 812 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
 // Today in Nassau, then whole calendar days from it. Subtracting 24-hour
@@ -166,14 +166,14 @@ try {
     expect(stepUp.status === 200, `Two-step verification answered ${stepUp.status}.`);
   });
 
-  await step("2. A TEST business and its billing account (monthly, $65, free 30 days ended yesterday)", async () => {
+  await step("2. A TEST business and its billing account (monthly, $79, free 30 days ended yesterday)", async () => {
     const { data: org, error } = await admin.from("organizations").insert({ name: BUSINESS_NAME, slug: SLUG, primary_category: "sports-fitness", status: "draft", created_by_admin: true }).select("id").single();
     expect(!error && org, `Could not make the TEST business: ${error?.message ?? ""}`);
     state.orgId = org.id;
     // Nothing is left over from another run in this stack.
     await admin.from("site_content").delete().eq("key", "billing_bank");
     const saved = await call(founder, "PUT", `/api/admin/billing/accounts/${state.orgId}`, {
-      planCode: "solo", cycle: "monthly", priceCents: PRICE_CENTS, goLiveOn: day(-31), setupFeeCents: 45000, setupStatus: "waived",
+      planCode: "studio", cycle: "monthly", priceCents: PRICE_CENTS, goLiveOn: day(-31), setupFeeCents: 45000, setupStatus: "waived",
       agreementSignedOn: day(-31), agreementVersion: AGREEMENT_VERSION, billingEmail: BILLING_EMAIL, billingWhatsappE164: "242-555-0142",
     });
     expect(saved.status === 200, `Saving the account answered ${saved.status}: ${saved.data.error ?? ""}`);
@@ -191,7 +191,7 @@ try {
     expect(invoices.length === 1, `Two runs should leave one invoice; there are ${invoices.length}.`);
     const [invoice] = invoices;
     expect(invoice.kind === "subscription" && invoice.status === "draft", `The invoice should be a subscription draft; it is ${invoice.kind}, ${invoice.status}.`);
-    expect(invoice.total_cents === PRICE_CENTS && invoice.vat_cents === 0, `The invoice should be $65.00 with no VAT; it is ${invoice.total_cents} cents, VAT ${invoice.vat_cents}.`);
+    expect(invoice.total_cents === PRICE_CENTS && invoice.vat_cents === 0, `The invoice should be $79.00 with no VAT; it is ${invoice.total_cents} cents, VAT ${invoice.vat_cents}.`);
     expect(invoice.agreement_version === AGREEMENT_VERSION, `The invoice should carry the account's agreement version (${AGREEMENT_VERSION}); it has ${invoice.agreement_version}.`);
     const { data: lines } = await admin.from("portpass_invoice_lines").select("description,amount_cents,source").eq("invoice_id", invoice.id);
     expect(lines?.length === 1 && lines[0].source === "plan", `One plan line expected (setup is waived); found ${JSON.stringify(lines)}.`);
@@ -236,7 +236,7 @@ try {
     const twice = await call(founder, "POST", `/api/admin/billing/invoices/${state.invoiceId}`, { action: "receipt", receipt: { amountCents: PRICE_CENTS + 1, method: "bank_transfer", receivedOn: TODAY } });
     expect(twice.status === 409, `An overpayment should be refused; it answered ${twice.status}.`);
     const pdf = await savePdf(founder, "sent");
-    for (const words of [state.number, "INVOICE", "65.00", BANK.accountNumber]) expect(pdf.text.includes(words), `The sent PDF does not show "${words}".`);
+    for (const words of [state.number, "INVOICE", "79.00", BANK.accountNumber]) expect(pdf.text.includes(words), `The sent PDF does not show "${words}".`);
     expect(!pdf.text.includes("DRAFT INVOICE"), "The sent PDF still says DRAFT.");
     expect(/\(Agreement\)[\s\S]*\(TEST v1\.0\)/.test(pdf.text), `The sent PDF does not show the agreement version (${AGREEMENT_VERSION}).`);
     await founder.goto(`${BASE}/admin/billing/invoices/${state.invoiceId}`, { waitUntil: "load" });
