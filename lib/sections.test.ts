@@ -9,12 +9,16 @@ import { SECTIONS, isSectionSlug, sectionName } from "./sections";
 describe("sections: a home for every kind of business", () => {
   const subsOf = (slug: string) => SECTIONS.find((s) => s.slug === slug)!.subsections.map((c) => c.slug as string);
 
-  it("Services has Tutoring and Cleaning & Pressure Washing, after its first two", () => {
-    expect(subsOf("services")).toEqual(["photography", "phone-tech-repair", "tutoring", "cleaning-pressure-washing"]);
+  it("Services has Cleaning & Pressure Washing, after its first two", () => {
+    expect(subsOf("services")).toEqual(["photography", "phone-tech-repair", "cleaning-pressure-washing"]);
   });
 
-  it("Entertainment has Performing Arts, last", () => {
-    expect(subsOf("entertainment")).toEqual(["events", "djs", "sound-equipment", "party-rentals", "photo-booths", "performing-arts"]);
+  it("Entertainment is unchanged: Performing Arts lives under Education & Tutoring", () => {
+    expect(subsOf("entertainment")).toEqual(["events", "djs", "sound-equipment", "party-rentals", "photo-booths"]);
+  });
+
+  it("Education & Tutoring has a label before it is shown, so a tutor's card never shows a raw slug", () => {
+    expect(categoryLabel("education")).toBe("Education & Tutoring");
   });
 
   it("Sports & Fitness is unchanged (Futprep's section)", () => {

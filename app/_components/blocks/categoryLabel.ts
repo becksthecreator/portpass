@@ -9,6 +9,7 @@ const CATEGORY_LABELS: Record<string, string> = {
   entertainment: "Entertainment",
   services: "Services",
   shop: "Shop Bahamian",
+  education: "Education & Tutoring",
 };
 
 export function categoryLabel(primaryCategory: string | null): string | null {
