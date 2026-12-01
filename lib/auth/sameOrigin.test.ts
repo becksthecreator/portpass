@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { describe, expect, it } from "vitest";
 import { middleware } from "@/middleware";
-import { isFutprepStaffApi, rejectCrossSite } from "./sameOrigin";
+import { isBusinessApi, isFutprepStaffApi, rejectCrossSite } from "./sameOrigin";
 
 // The Futprep staff APIs are also authorised by the PortPass sign-in now
 // (the owner acting as CEO), so a change sent from another site, riding the
@@ -46,5 +46,24 @@ describe("middleware", () => {
   it("lets a same-origin POST go on to the route", async () => {
     const res = await middleware(post("/api/futprep/staff/payments", { "sec-fetch-site": "same-origin" }));
     expect(res.status).not.toBe(403);
+  });
+
+  // Security & QA's follow-up to #322: My business's APIs ride the business
+  // team's PortPass cookies, so another site can't post a class update (or
+  // any other change) through them.
+  it("refuses a cross-site POST to a My business API, and lets its own screens through", async () => {
+    const path = "/api/business/orgs/7/class-posts";
+    expect((await middleware(post(path, { "sec-fetch-site": "cross-site", origin: "https://evil.example.com" }))).status).toBe(403);
+    expect((await middleware(post(path, { origin: "https://evil.example.com" }))).status).toBe(403);
+    expect((await middleware(post(path, { "sec-fetch-site": "same-origin" }))).status).not.toBe(403);
+  });
+});
+
+describe("isBusinessApi", () => {
+  it("covers /api/business/* and nothing else", () => {
+    expect(isBusinessApi("/api/business/orgs/7/class-posts")).toBe(true);
+    expect(isBusinessApi("/api/business/orgs")).toBe(true);
+    expect(isBusinessApi("/api/businesses")).toBe(false);
+    expect(isBusinessApi("/business/test-biz/updates")).toBe(false);
   });
 });

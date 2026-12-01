@@ -34,3 +34,11 @@ const FUTPREP_STAFF_API_PREFIXES = ["/api/futprep/staff/", "/api/futprep/program
 export function isFutprepStaffApi(pathname: string): boolean {
   return FUTPREP_STAFF_API_PREFIXES.some((prefix) => pathname.startsWith(prefix));
 }
+
+// My business's APIs (/api/business/*), which the business's own signed-in
+// owner, admin or staff call from its screens. A change from another site,
+// riding their PortPass cookies, is refused the same way (Security & QA's
+// follow-up to #322).
+export function isBusinessApi(pathname: string): boolean {
+  return pathname.startsWith("/api/business/");
+}
