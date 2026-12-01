@@ -46,13 +46,13 @@ export function ClassFeedManager({ classes, initialKey, initialPosts, viewer, ap
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ programId: current.programId, termId: current.termId, body, notify }),
     }).catch(() => null);
-    const data = response ? ((await response.json().catch(() => ({}))) as { post?: Post; emailing?: number; error?: string }) : { error: "No connection. Try again." };
+    const data = response ? ((await response.json().catch(() => ({}))) as { post?: Post; emailing?: number; demo?: boolean; error?: string }) : { error: "No connection. Try again." };
     setBusy(false);
     if (!response?.ok || !data.post) return setError(data.error ?? "Could not post the update.");
     setPosts((list) => [data.post!, ...list]);
     setBody("");
     const n = data.emailing ?? 0;
-    setMessage(n ? `Posted. Emailing ${n} ${n === 1 ? "family" : "families"} now.` : "Posted. No email sent.");
+    setMessage(data.demo ? "Posted. Demo: nothing was sent." : n ? `Posted. Emailing ${n} ${n === 1 ? "family" : "families"} now.` : "Posted. No email sent.");
   }
 
   async function remove(id: number) {

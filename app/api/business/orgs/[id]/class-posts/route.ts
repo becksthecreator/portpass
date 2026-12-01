@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getBusinessBySlug } from "@/db/business";
 import { classRecipients, createClassPost, emailedPostsLastHour, findFeedClass, listClassPosts, recordEmailed, removeClassPost } from "@/db/classFeed";
+import { demoOrganizationIdOrNull } from "@/db/demo";
 import { futprepOrganizationId } from "@/db/programs";
 import { afterResponse } from "@/lib/afterResponse";
 import { bodyOf, readJson } from "@/lib/api/body";
@@ -55,9 +56,16 @@ const pause = () => new Promise((resolve) => setTimeout(resolve, PAUSE_MS));
 export async function POST(request: Request, ctx: Ctx) {
   const who = await poster(ctx);
   if (!who.ok) return who.response;
+  // A suspended business posts nothing to its families (Security & QA on
+  // #322).
+  if (who.org.status === "suspended") return NextResponse.json({ error: "This business is suspended, so it can't post class updates." }, { status: 403 });
   const read = await readJson(request, bodyOf(["programId", "termId", "body", "notify"]));
   if (!read.ok) return read.response;
-  const { programId, termId, notify } = read.value;
+  const { programId, termId } = read.value;
+  // The demo business posts, but never emails anyone (rule 4): "Demo:
+  // nothing was sent".
+  const demo = who.orgId === (await demoOrganizationIdOrNull());
+  const notify = demo ? false : read.value.notify;
 
   const checked = checkPostBody(read.value.body);
   if (!checked.ok) return NextResponse.json({ error: checked.error }, { status: 400 });
@@ -102,7 +110,7 @@ export async function POST(request: Request, ctx: Ctx) {
     });
   }
 
-  return NextResponse.json({ post, emailing: recipients.length });
+  return NextResponse.json({ post, emailing: recipients.length, ...(demo ? { demo: true } : {}) });
 }
 
 export async function DELETE(request: Request, ctx: Ctx) {
