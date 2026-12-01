@@ -53,7 +53,9 @@ describe("Futprep roles (brief 31, Part A)", () => {
   });
 
   it("shows medical details to the owner always, an admin or coach only with the switch, never to a helper", () => {
-    expect(canSeeMedical("ceo", false)).toBe(true);
+    expect(canSeeMedical("ceo", true)).toBe(true);
+    // The PortPass owner acting as CEO: the resolved view is false.
+    expect(canSeeMedical("ceo", false)).toBe(false);
     expect(canSeeMedical("admin", false)).toBe(false);
     expect(canSeeMedical("admin", true)).toBe(true);
     expect(canSeeMedical("coach", false)).toBe(false);
@@ -119,7 +121,8 @@ describe("Futprep roles (brief 31, Part A)", () => {
 describe("who sees a child's emergency contact and pickup (brief 34)", () => {
   const day = { sessionDate: "2026-11-21", today: "2026-11-21" };
   it("the medical view always; a helper never", () => {
-    expect(rosterSafetyShown({ role: "ceo", canViewMedical: false, ...day, today: "2026-11-01" })).toBe(true);
+    expect(rosterSafetyShown({ role: "ceo", canViewMedical: true, ...day, today: "2026-11-01" })).toBe(true);
+    expect(rosterSafetyShown({ role: "ceo", canViewMedical: false, ...day })).toBe(false);
     expect(rosterSafetyShown({ role: "coach", canViewMedical: true, ...day, today: "2026-11-01" })).toBe(true);
     expect(rosterSafetyShown({ role: "helper", canViewMedical: true, ...day })).toBe(false);
   });

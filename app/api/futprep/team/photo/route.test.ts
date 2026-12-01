@@ -14,7 +14,7 @@ const store = vi.hoisted(() => ({
 const data = vi.hoisted(() => ({ previousUrl: null as string | null, fail: null as string | null, saved: [] as Array<{ coachId: number; url: string | null }> }));
 
 vi.mock("@/app/futprep/staff-auth", () => ({
-  currentFutprepStaffAccount: vi.fn(async () => auth.account),
+  currentFutprepActorKey: vi.fn(async () => auth.account),
   currentFutprepStaffRole: vi.fn(async () => auth.role),
   canManageFutprepTeam: (role: string) => role === "admin" || role === "ceo",
 }));

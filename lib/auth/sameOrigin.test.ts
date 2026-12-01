@@ -1,0 +1,50 @@
+import { NextRequest } from "next/server";
+import { describe, expect, it } from "vitest";
+import { middleware } from "@/middleware";
+import { isFutprepStaffApi, rejectCrossSite } from "./sameOrigin";
+
+// The Futprep staff APIs are also authorised by the PortPass sign-in now
+// (the owner acting as CEO), so a change sent from another site, riding the
+// owner's cookies, must be refused before any route runs.
+function post(path: string, headers: Record<string, string>) {
+  return new NextRequest(`https://portpassbahamas.com${path}`, {
+    method: "POST",
+    headers: { host: "portpassbahamas.com", cookie: "sb-test-auth-token=TEST; pp_admin_since=TEST", "content-type": "application/json", ...headers },
+    body: JSON.stringify({ registrationId: 1, amountCents: 3500, method: "cash" }),
+  });
+}
+
+describe("rejectCrossSite", () => {
+  it("refuses a change from another site, by Sec-Fetch-Site or by Origin", () => {
+    expect(rejectCrossSite(post("/api/futprep/staff/payments", { "sec-fetch-site": "cross-site" }))?.status).toBe(403);
+    expect(rejectCrossSite(post("/api/futprep/staff/payments", { "sec-fetch-site": "same-site" }))?.status).toBe(403);
+    expect(rejectCrossSite(post("/api/futprep/staff/payments", { origin: "https://evil.example.com" }))?.status).toBe(403);
+  });
+
+  it("lets the staff screens' own calls through", () => {
+    expect(rejectCrossSite(post("/api/futprep/staff/payments", { "sec-fetch-site": "same-origin" }))).toBeNull();
+    expect(rejectCrossSite(post("/api/futprep/staff/payments", { origin: "https://portpassbahamas.com" }))).toBeNull();
+    expect(rejectCrossSite(new NextRequest("https://portpassbahamas.com/api/futprep/staff/accounts", { headers: { "sec-fetch-site": "cross-site" } }))).toBeNull();
+  });
+
+  it("covers every Futprep staff API, and not the public forms", () => {
+    expect(isFutprepStaffApi("/api/futprep/staff/accounts")).toBe(true);
+    expect(isFutprepStaffApi("/api/futprep/programs")).toBe(true);
+    expect(isFutprepStaffApi("/api/futprep/team/photo")).toBe(true);
+    expect(isFutprepStaffApi("/api/futprep/registrations")).toBe(false);
+  });
+});
+
+describe("middleware", () => {
+  it("refuses a cross-site POST to a Futprep staff API carrying the owner's cookies", async () => {
+    const res = await middleware(post("/api/futprep/staff/payments", { "sec-fetch-site": "cross-site", origin: "https://evil.example.com" }));
+    expect(res.status).toBe(403);
+    const res2 = await middleware(post("/api/futprep/staff/accounts", { origin: "https://evil.example.com" }));
+    expect(res2.status).toBe(403);
+  });
+
+  it("lets a same-origin POST go on to the route", async () => {
+    const res = await middleware(post("/api/futprep/staff/payments", { "sec-fetch-site": "same-origin" }));
+    expect(res.status).not.toBe(403);
+  });
+});
