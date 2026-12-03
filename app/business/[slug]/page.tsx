@@ -118,7 +118,7 @@ export default async function BusinessHomePage({ params, searchParams }: { param
               {offerings.map((o) => (
                 <li key={o.id}>
                   <strong>{o.name}</strong>
-                  <span>{o.priceCents === null ? "Draft — no price yet" : `$${(o.priceCents / 100).toFixed(0)}${o.priceUnit ? ` · ${o.priceUnit.replace("_", " ")}` : ""}${o.isPublished ? "" : " · not published"}`}</span>
+                  <span>{o.priceCents === null ? "Draft: no price yet" : `$${(o.priceCents / 100).toFixed(0)}${o.priceUnit ? ` · ${o.priceUnit.replace("_", " ")}` : ""}${o.isPublished ? "" : " · not published"}`}</span>
                 </li>
               ))}
             </ul>

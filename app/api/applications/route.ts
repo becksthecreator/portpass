@@ -73,7 +73,7 @@ export async function POST(request: NextRequest) {
   const { section, activityType } = kind;
   const whatsappE164 = normalizePhoneE164(whatsappRaw);
   if (!whatsappE164) {
-    return NextResponse.json({ error: "Enter a WhatsApp number we can message, like 423-8161 or +1 242 423 8161." }, { status: 400 });
+    return NextResponse.json({ error: "Enter a WhatsApp number we can message, like 555-0123 or +1 242 555 0123." }, { status: 400 });
   }
   if (instagram === false) {
     return NextResponse.json({ error: "That Instagram handle looks off — just the username, like @yourbusiness." }, { status: 400 });

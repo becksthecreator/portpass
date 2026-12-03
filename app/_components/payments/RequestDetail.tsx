@@ -205,7 +205,7 @@ export function RequestDetail({ request: r, payments, businessName, basePath, ap
             <h2 id="preq-says-paid">Customer says they&rsquo;ve paid</h2>
             <span className="preq-flag">Check and confirm</span>
           </div>
-          <p className="preq-last">{sinceLabel(r.customerSaysPaidAt!)}. Check your bank account, Kanoo wallet or cash box, then mark it paid below. It stays unpaid until you do.</p>
+          <p className="preq-last">{sinceLabel(r.customerSaysPaidAt!)}. Check your bank account or cash box, then mark it paid below. It stays unpaid until you do.</p>
           {r.customerSaysPaidNote && <blockquote>{r.customerSaysPaidNote}</blockquote>}
           <button type="button" className="preq-btn is-small" onClick={() => act({ action: "clear_flag" }, "flag", "Flag cleared. The request is still open.")} disabled={busy !== null}>Not received yet</button>
         </section>

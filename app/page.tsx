@@ -153,9 +153,9 @@ export default async function Home() {
             <h3>If you&rsquo;re booking</h3>
             <div className="home-how-steps-wrap">
               <Reveal as="ol" className="home-how-steps" variant="rise" stagger>
-                <li><span className="home-how-num">1</span><span>Find what you&rsquo;re looking for — classes, camps, sessions</span></li>
-                <li><span className="home-how-num">2</span><span>Book online, no phone tag. Pay the way the business accepts, and keep one record of it</span></li>
-                <li><span className="home-how-num">3</span><span>Your confirmation and details live in one place</span></li>
+                <li><span className="home-how-num">1</span><span>Find a class, tour, table or appointment</span></li>
+                <li><span className="home-how-num">2</span><span>Book online. Pay the business directly, by cash or bank transfer</span></li>
+                <li><span className="home-how-num">3</span><span>Your confirmation comes by email, with the details you need</span></li>
               </Reveal>
               <svg className="home-how-line" viewBox="0 0 2 100" preserveAspectRatio="none" aria-hidden="true"><path d="M1 0 V100" pathLength="100" /></svg>
               <HowFerry />
@@ -180,9 +180,9 @@ export default async function Home() {
           and the words and the button arrive after it, the button last. */}
       <Reveal as="section" className="home-business" variant="rise" stagger>
         <div>
-          <span className="home-eyebrow">Run a club or a business?</span>
-          <h2>List with PortPass.</h2>
-          <p>Bring your organization onto the same system powering Futprep Athletics.</p>
+          <span className="home-eyebrow">For business</span>
+          <h2>A new set of eyes for your business.</h2>
+          <p>PortPass is a Bahamian tech company. We set up your booking page, keep your records straight and show you what&rsquo;s working. Futprep Athletics runs its bookings on PortPass. Yours can too.</p>
         </div>
         <div className="home-business-action">
           <Link className="home-button home-button-light" href="/business">Learn more →</Link>

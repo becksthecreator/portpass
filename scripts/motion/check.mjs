@@ -624,7 +624,7 @@ try {
 
   // 8. Squish Buttons, Bounce Badges and the Departure Board (brief 22, M3).
   {
-    // Squish: the front door's "Get the app" lifts 2px on hover, squashes
+    // Squish: the front door's "Add PortPass to your phone" lifts 2px on hover, squashes
     // on press and springs back; a pricing plan's button, which is about
     // money, never moves.
     const desktop = await browser.newContext({ viewport: { width: 1440, height: 900 } });
@@ -633,7 +633,7 @@ try {
     await heroSettled(wide);
     const transformOf = (locator) => locator.evaluate((node) => getComputedStyle(node).transform);
     const button = wide.locator('.fd-actions .home-button[href="/app"]').first();
-    check((await button.count()) > 0, "the front door's \"Get the app\" button is on / for the Squish checks");
+    check((await button.count()) > 0, "the front door's \"Add PortPass to your phone\" button is on / for the Squish checks");
     if ((await button.count()) > 0) {
       const box = await button.boundingBox();
       await wide.mouse.move(box.x + box.width / 2, box.y + box.height / 2);

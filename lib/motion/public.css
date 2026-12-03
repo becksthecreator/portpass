@@ -131,7 +131,7 @@ html[data-motion="off"] .pp-hero-frame img{will-change:auto}
 .home-how-num{flex:0 0 28px;width:28px;height:28px;border-radius:50%;background:var(--harbour);color:#fff;font-size:.8rem;font-weight:800;display:inline-flex;align-items:center;justify-content:center;margin-top:2px;transition:opacity var(--dur-base) var(--ease-out),transform var(--dur-base) var(--ease-out)}
 .home-how-line{position:absolute;left:13px;top:16px;height:calc(100% - 32px);width:2px;overflow:visible;z-index:0}
 .home-how-line path{fill:none;stroke:var(--tint);stroke-width:2;stroke-dasharray:100;stroke-dashoffset:0}
-html[data-motion="on"][data-motion-js] .home-how-steps:not([data-in]) .home-how-num{opacity:0;transform:scale(.6)}
+html[data-motion="on"][data-motion-js] .home-how-steps:not([data-in]) .home-how-num{opacity:.6;transform:scale(.85)}
 .home-how-steps>:nth-child(1) .home-how-num{transition-delay:calc(var(--dur-step) * 2)}
 .home-how-steps>:nth-child(2) .home-how-num{transition-delay:calc(var(--dur-step) * 3)}
 .home-how-steps>:nth-child(3) .home-how-num{transition-delay:calc(var(--dur-step) * 4)}
@@ -151,7 +151,8 @@ html[data-motion="on"][data-motion-js] .home-how-steps:not([data-in]) .home-how-
    bands of the same class on /pricing and /business keep their colour. */
 .home-theme .home-business[data-reveal]{position:relative;isolation:isolate;background:var(--deck)}
 .home-business[data-reveal]::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--ink);transition:opacity var(--dur-slow) var(--ease-in-out)}
-html[data-motion="on"][data-motion-js] .home-business[data-reveal]:not([data-in])::before{opacity:0}
+/* The ink layer is never held back (website check, 3 Dec): the band's
+   light words sit on it, so without it they would not be readable. */
 .home-business[data-reveal][data-stagger]>:nth-child(1){transition-delay:calc(var(--dur-step) * 3)}
 .home-business[data-reveal][data-stagger]>:nth-child(2){transition-delay:calc(var(--dur-step) * 6)}
 
@@ -159,8 +160,7 @@ html[data-motion="on"][data-motion-js] .home-business[data-reveal]:not([data-in]
    does (lib/motion/motion.css): if the script never takes charge, the
    numbers, the line and the ink layer take their final state at
    --dur-failsafe; reduced motion shows it at once. */
-html[data-motion="on"][data-motion-js]:not([data-motion-ready]) .home-how-steps:not([data-in]) .home-how-num,
-html[data-motion="on"][data-motion-js]:not([data-motion-ready]) .home-business[data-reveal]:not([data-in])::before{animation:motion-reveal-failsafe 0s var(--ease-linear) var(--dur-failsafe,2.5s) forwards}
+html[data-motion="on"][data-motion-js]:not([data-motion-ready]) .home-how-steps:not([data-in]) .home-how-num{animation:motion-reveal-failsafe 0s var(--ease-linear) var(--dur-failsafe,2.5s) forwards}
 @supports not (animation-timeline: view()){
   html[data-motion="on"][data-motion-js]:not([data-motion-ready]) .home-how-steps:not([data-in])+.home-how-line path{animation:home-how-failsafe 0s var(--ease-linear) var(--dur-failsafe,2.5s) forwards}
 }

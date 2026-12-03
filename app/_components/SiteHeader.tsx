@@ -82,7 +82,8 @@ export async function SiteHeader({ breadcrumb, tide = false }: { breadcrumb?: Cr
         <div className="site-shell-header-actions">
           <HeaderAccount />
           <Link className="site-shell-for-business site-shell-pricing" href="/pricing" transitionTypes={tideTypes}>Pricing</Link>
-          <Link className="site-shell-for-business" href="/apply">For business</Link>
+          {/* One door for businesses everywhere (website check, 3 Dec): /business, which ends with "Book a free First Look". */}
+          <Link className="site-shell-for-business" href="/business">For business</Link>
         </div>
       </div>
       {back && (

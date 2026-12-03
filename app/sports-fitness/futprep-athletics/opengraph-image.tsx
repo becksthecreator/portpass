@@ -30,7 +30,7 @@ export default async function Image() {
           Football starts here. Growth goes further.
         </div>
         <div style={{ display: "flex", fontSize: 28, color: "#9fc3d1", marginTop: 28, maxWidth: 780 }}>
-          Programs, coaches and player development — powered by PortPass.
+          Programs, coaches and player development, on PortPass.
         </div>
       </div>
     ),
