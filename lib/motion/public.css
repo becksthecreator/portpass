@@ -131,7 +131,7 @@ html[data-motion="off"] .pp-hero-frame img{will-change:auto}
 .home-how-num{flex:0 0 28px;width:28px;height:28px;border-radius:50%;background:var(--harbour);color:#fff;font-size:.8rem;font-weight:800;display:inline-flex;align-items:center;justify-content:center;margin-top:2px;transition:opacity var(--dur-base) var(--ease-out),transform var(--dur-base) var(--ease-out)}
 .home-how-line{position:absolute;left:13px;top:16px;height:calc(100% - 32px);width:2px;overflow:visible;z-index:0}
 .home-how-line path{fill:none;stroke:var(--tint);stroke-width:2;stroke-dasharray:100;stroke-dashoffset:0}
-html[data-motion="on"][data-motion-js] .home-how-steps:not([data-in]) .home-how-num{opacity:.6;transform:scale(.85)}
+html[data-motion="on"][data-motion-js] .home-how-steps:not([data-in]) .home-how-num{opacity:1;transform:scale(.85)}
 .home-how-steps>:nth-child(1) .home-how-num{transition-delay:calc(var(--dur-step) * 2)}
 .home-how-steps>:nth-child(2) .home-how-num{transition-delay:calc(var(--dur-step) * 3)}
 .home-how-steps>:nth-child(3) .home-how-num{transition-delay:calc(var(--dur-step) * 4)}

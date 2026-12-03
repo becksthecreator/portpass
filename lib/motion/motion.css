@@ -24,10 +24,10 @@
   transition:opacity var(--dur-slow) var(--ease-out),transform var(--dur-slow) var(--ease-out);
 }
 html[data-motion="on"][data-motion-js] [data-reveal]:not([data-stagger]):not([data-in]),
-html[data-motion="on"][data-motion-js] [data-reveal][data-stagger]:not([data-in])>*{opacity:.6}
-/* Light on purpose (website check, 3 Dec): a held element is still on
-   the page at 60%, so nothing reads as blank before it scrolls in, in a
-   full-page capture or on a slow phone.
+html[data-motion="on"][data-motion-js] [data-reveal][data-stagger]:not([data-in])>*{opacity:1}
+/* Fully visible by default (website check, 3 Dec, Bex): a held element
+   keeps full opacity and only sits 8px low, so nothing reads as blank or
+   faded before it scrolls in, in a full-page capture or on a slow phone.
    If the script that marks "in view" never runs (an error on the page, a
    very slow phone), nothing stays hidden: until the first Reveal has
    mounted and set data-motion-ready on <html>, a held element shows its
