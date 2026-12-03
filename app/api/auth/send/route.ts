@@ -3,9 +3,7 @@ import { bodyOf, readJson } from "@/lib/api/body";
 import { createAuthClient } from "@/lib/auth/server";
 import { clientIp, createRateLimiterWithRetry } from "@/lib/auth/rateLimit";
 import { appLimitFailure, supabaseSendFailure, type SendFailure } from "@/lib/auth/sendErrors";
-import { normalizePhoneE164 } from "@/lib/phone";
-import { isKnownSectionSlug } from "@/db/categories";
-import { cleanSignupSource } from "@/lib/memberPerks";
+import { readSignupDetails } from "@/lib/auth/signupDetails";
 
 // @public-route: this is how anyone starts signing in.
 const ipLimit = createRateLimiterWithRetry(10, 10 * 60_000);
@@ -24,7 +22,10 @@ function fail(f: SendFailure, reason: string) {
   return NextResponse.json({ error: f.error, code: f.code, retryAfter: f.retryAfter }, { status: f.status });
 }
 
-// Sends a 6-digit code. /signup may create the account; /login may not
+// Sends a 6-digit code. The sign-in screens use email + password now
+// (app/api/auth/password/*); this route and /api/auth/verify stay for the
+// end-to-end and screenshot scripts, which sign in with a generated code.
+// /signup may create the account; /login may not
 // (shouldCreateUser: false), so a mistyped address on the sign-in screen
 // no longer leaves a stray user behind -- the screen says there is no
 // account and links to sign-up instead. What they typed at sign-up (name,
@@ -49,26 +50,9 @@ export async function POST(request: Request) {
   if (emailHit.limited) return fail(appLimitFailure("email", emailHit.retryAfter), "email_limit");
 
   const mode: "login" | "signup" = str(body, "mode", 10) === "signup" ? "signup" : "login";
-  const fullName = str(body, "fullName", 120);
-  const phoneRaw = str(body, "phone", 40);
-  const phoneE164 = phoneRaw ? normalizePhoneE164(phoneRaw) : null;
-  if (phoneRaw && !phoneE164) return NextResponse.json({ error: "Enter a phone number we can reach, like 423-8161 or +1 242 423 8161." }, { status: 400 });
-  const intent = str(body, "intent", 20);
-  const businessName = str(body, "businessName", 150);
-  const section = str(body, "section", 40);
-  if (section && !(await isKnownSectionSlug(section))) return NextResponse.json({ error: "Choose a section." }, { status: 400 });
-
-  const data: Record<string, string> = {};
-  if (mode === "signup") {
-    if (fullName) data.full_name = fullName;
-    if (phoneE164) data.phone_e164 = phoneE164;
-    if (intent === "business" || intent === "customer") data.intent = intent;
-    if (businessName) data.business_name = businessName;
-    if (section) data.section = section;
-    // Where the sign-up link came from, as a short tag (never an identifier).
-    const source = cleanSignupSource(str(body, "source", 40));
-    if (source) data.signup_source = source;
-  }
+  const details = await readSignupDetails(body);
+  if (!details.ok) return details.response;
+  const data: Record<string, string> = mode === "signup" ? details.data : {};
 
   let client;
   try {

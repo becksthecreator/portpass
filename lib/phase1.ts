@@ -118,10 +118,10 @@ export function phase1Checks(facts: Phase1Facts, now: Date): Phase1Check[] {
       facts.signInCodeUsedAt === undefined
         ? UNREADABLE
         : !facts.signInCodeUsedAt
-          ? "No emailed sign-in code has been used since this check was added. Sign in with an email code to test it."
+          ? "No emailed sign-in link or code has been used since this check was added. Use Forgot password on the sign-in page to test it."
           : signInFresh
-            ? `Someone signed in with an emailed code ${ago(facts.signInCodeUsedAt, now)}, so the email arrived.`
-            : `The last emailed code was used ${ago(facts.signInCodeUsedAt, now)}. Sign in with an email code to check it still arrives.`,
+            ? `Someone opened an emailed sign-in link or code ${ago(facts.signInCodeUsedAt, now)}, so the email arrived.`
+            : `The last emailed sign-in link or code was used ${ago(facts.signInCodeUsedAt, now)}. Use Forgot password on the sign-in page to check the email still arrives.`,
     href: "/login",
   });
   const demoFresh = within(facts.demoResetAt, DEMO_RESET_HOURS, now);

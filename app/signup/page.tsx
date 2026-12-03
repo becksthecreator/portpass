@@ -1,9 +1,8 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { OtpForm } from "@/app/_components/auth/OtpForm";
+import { AuthForm } from "@/app/_components/auth/AuthForm";
 import { SiteHeader } from "@/app/_components/SiteHeader";
 import { SiteFooter } from "@/app/_components/SiteFooter";
-import { phoneOtpEnabled } from "@/lib/auth/env";
 import { googleSignInEnabled } from "@/lib/auth/google";
 import { safeNext } from "@/lib/auth/next";
 import { LAST_CHOICE_COOKIE, resolveDestination } from "@/lib/auth/routing";
@@ -49,12 +48,12 @@ export default async function SignupPage({ searchParams }: { searchParams: Promi
   return (
     <main className="form-page auth-page theme-night">
       <SiteHeader breadcrumb={[{ label: "Create an account", href: "/signup" }]} />
-      <OtpForm
+      <AuthForm
         mode="signup"
         next={next}
         initialIntent={initialIntent}
         source={source}
-        phoneEnabled={phoneOtpEnabled()}
+       
         sections={sections}
         google={google}
         notice={error ? NOTICES[error] ?? null : null}
