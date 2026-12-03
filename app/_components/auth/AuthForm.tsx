@@ -196,7 +196,7 @@ export function AuthForm({ mode, next, initialIntent = null, sections, google = 
             </button>
             <button type="button" role="radio" aria-checked={intent === "business"} className={`auth-door${intent === "business" ? " is-selected" : ""}`} onClick={() => setIntent("business")}>
               <strong>I run a business</strong>
-              <span>Get your page, bookings and payments in one place.</span>
+              <span>Get your page, your bookings and a record of who has paid.</span>
             </button>
           </div>
         </>
