@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { MEMBER_PASS } from "@/lib/hiddenFeatures";
 
 // The installable app's manifest (round 5, §6). start_url carries
 // ?source=pwa so opens from the home screen are counted (pwa_open in
@@ -18,10 +19,11 @@ export default function manifest(): MetadataRoute.Manifest {
     theme_color: "#0D1B3D",
     lang: "en",
     categories: ["sports", "travel", "lifestyle"],
-    // Long-press the home-screen icon: straight to the Member Pass (brief 10).
+    // Long-press the home-screen icon: straight to the Member Pass (brief 10),
+    // while it is switched on (lib/hiddenFeatures.ts).
     // Futprep staff: straight to the coaching workspace (sign-in first if needed).
     shortcuts: [
-      { name: "Member Pass", short_name: "Pass", url: "/pass?source=pwa", description: "Show your PortPass Member Pass at the counter" },
+      ...(MEMBER_PASS ? [{ name: "Member Pass", short_name: "Pass", url: "/pass?source=pwa", description: "Show your PortPass Member Pass at the counter" }] : []),
       { name: "Futprep staff", short_name: "Futprep staff", url: "/futprep/staff/coach?source=pwa", description: "Open your Futprep sessions and class lists" },
     ],
     icons: [

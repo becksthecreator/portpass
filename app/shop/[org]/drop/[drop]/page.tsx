@@ -6,6 +6,7 @@ import { SiteFooter } from "@/app/_components/SiteFooter";
 import { SiteHeader } from "@/app/_components/SiteHeader";
 import { ppDisplay, ppSans } from "@/app/fonts";
 import { getPublicDrop } from "@/db/shop";
+import { hiddenRobots, SHOP_PUBLIC } from "@/lib/hiddenFeatures";
 import { canReserve, countdownTarget, dropPhase, formatNassau, formatReadyOn, licenceLabel, publicOpensAt, SHOP_PAYMENT_METHODS } from "@/lib/shop/rules";
 import { MadeBadge } from "@/app/_components/market/MadeBadge";
 import { Countdown } from "../../../Countdown";
@@ -31,6 +32,7 @@ async function load(org: string, drop: string) {
 }
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
+  if (!SHOP_PUBLIC) return { robots: hiddenRobots(SHOP_PUBLIC) };
   const { org, drop } = await params;
   const found = await load(org, drop);
   if (!found) return {};
@@ -41,6 +43,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 }
 
 export default async function DropPage({ params, searchParams }: { params: Params; searchParams: Search }) {
+  if (!SHOP_PUBLIC) notFound();
   const { org: orgSlug, drop: dropSlug } = await params;
   const { k } = await searchParams;
   const found = await load(orgSlug, dropSlug);

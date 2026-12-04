@@ -35,8 +35,23 @@ export async function getSectionOptions(): Promise<SectionOption[]> {
 // The full tree the header's dropdowns and Browse sheet render: sections,
 // their subsections, and how many businesses are live in each. Counts are
 // null (no tag shown) when the count query fails, rather than a misleading
-// "Soon" everywhere.
+// "Soon" everywhere. Only what has a live business is listed (Dec 2026): a
+// section or subsection with none is left out, so the menu never links a
+// page with nothing to book. Unknown counts (null) keep the entry.
 export async function getNavTree(): Promise<NavSection[]> {
+  return onlyLive(await fullNavTree());
+}
+
+export function onlyLive(tree: NavSection[]): NavSection[] {
+  return tree
+    .filter((section) => section.live !== 0)
+    .map((section) => ({ ...section, subsections: section.subsections.filter((sub) => sub.live !== 0) }));
+}
+
+// Every section the founders show (Admin -> Sections), live business or
+// not. Search uses it to decide which businesses it may list: a business
+// that has just gone live must be findable before the live counts refresh.
+export async function fullNavTree(): Promise<NavSection[]> {
   let live: Map<string, number> | null = null;
   try {
     live = await liveCountsByCategory();

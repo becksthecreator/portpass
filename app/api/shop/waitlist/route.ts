@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { bodyOf, readJson } from "@/lib/api/body";
 import { getPublicDrop, joinWaitlist } from "@/db/shop";
 import { clientIp, createRateLimiter } from "@/lib/auth/rateLimit";
+import { SHOP_PUBLIC } from "@/lib/hiddenFeatures";
 import { normalizePhoneE164 } from "@/lib/phone";
 
 // "Join the waitlist" on a sold-out size (brief 15): one row per person per
@@ -19,6 +20,8 @@ function str(value: unknown, max: number): string {
 const Body = bodyOf(["org", "drop", "variantId", "name", "phone", "email"]);
 
 export async function POST(request: NextRequest) {
+  // The Shop is switched off (lib/hiddenFeatures.ts): no new rows while every shop page answers 404.
+  if (!SHOP_PUBLIC) return NextResponse.json({ error: "This drop isn't available." }, { status: 404 });
   if (limited(clientIp(request))) return NextResponse.json({ error: "Too many attempts. Try again in a minute." }, { status: 429 });
   const read = await readJson(request, Body);
   if (!read.ok) return read.response;

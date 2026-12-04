@@ -105,7 +105,7 @@ export function AdminApplications({ initialApplications }: { initialApplications
                 ) : application.status === "approved" && application.organization_id ? (
                   application.organization_slug
                     ? <Link className="primary-button" href={`/business/${application.organization_slug}/settings`}>Open the business →</Link>
-                    : <Link className="primary-button" href={`/organizations/${application.organization_id}`}>Open organization dashboard →</Link>
+                    : <Link className="primary-button" href="/admin/businesses">Open Businesses →</Link>
                 ) : null}
               </div>
             </article>

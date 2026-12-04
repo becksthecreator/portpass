@@ -8,6 +8,7 @@ import { getBusinessBySlug, listBusinessOfferings } from "@/db/business";
 import { getBusinessChecklist } from "@/db/pageChecklist";
 import { MissingFromPage } from "@/app/_components/checklist/PageChecklist";
 import { requireOrgRole } from "@/lib/auth/guards";
+import { PERKS, SHOP_PUBLIC } from "@/lib/hiddenFeatures";
 import { handlesPayments } from "@/lib/paymentRequests/access";
 import { workspaceLinks } from "@/lib/orgWorkspaces";
 import { OwnerDashboard } from "@/app/_components/dashboard/OwnerDashboard";
@@ -79,10 +80,11 @@ export default async function BusinessHomePage({ params, searchParams }: { param
           {canEdit && <Link className="chooser-card" href={`/business/${slug}/settings?step=6`}><strong>Team</strong><span>Invite staff, set who sees what</span><b>Open →</b></Link>}
           {canEdit && <Link className="chooser-card" href={`/business/${slug}/billing`}><strong>Your plan</strong><span>What you pay PortPass, and your invoices</span><b>Open →</b></Link>}
           {canEdit && <Link className="chooser-card" href={`/business/${slug}/growth`}><strong>Growth report</strong><span>Found you, asked, booked, paid, showed up</span><b>Open →</b></Link>}
-          {(canEdit || access.membership?.role === "org_staff") && (
+          {/* Shop and Member perks are switched off (lib/hiddenFeatures.ts). */}
+          {SHOP_PUBLIC && (canEdit || access.membership?.role === "org_staff") && (
             <Link className="chooser-card" href={`/business/${slug}/shop`}><strong>Shop</strong><span>Products, drops and reservations</span><b>Open →</b></Link>
           )}
-          {(canEdit || access.membership?.role === "org_staff") && (
+          {PERKS && (canEdit || access.membership?.role === "org_staff") && (
             <Link className="chooser-card" href={`/business/${slug}/perks`}><strong>Member perks</strong><span>Offer a perk, check a Member Pass</span><b>Open →</b></Link>
           )}
           {isTeam && (

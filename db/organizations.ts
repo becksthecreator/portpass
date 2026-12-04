@@ -525,6 +525,8 @@ export type OrganizationDirectoryEntry = {
   logoUrl: string | null;
   brandColor: string | null;
   oneLiner: string | null;
+  // A business on its own domain (Bahamas Weddings By The Sea) is linked there.
+  customDomain?: string | null;
 };
 
 export type OrganizationListing = {
@@ -747,17 +749,39 @@ export async function getOfferingListingBySlug(organizationSlug: string, offerin
 // check_organization_publish_requires_priced_offering) can still appear
 // here. Adding a row and setting this flag is the entire onboarding step;
 // nothing else in this file needs to change for a new business to show up.
+const DIRECTORY_COLUMNS = "id,slug,name,primary_category,subcategory,area,island,hero_image_url,logo_url,brand_color,one_liner,photo_consent_required,custom_domain";
+
 export async function listPublishedOrganizations(category?: string): Promise<OrganizationDirectoryEntry[]> {
   const supabase = getSupabaseAdmin();
-  let query = supabase
-    .from("organizations")
-    .select("id,slug,name,primary_category,subcategory,area,island,hero_image_url,logo_url,brand_color,one_liner,photo_consent_required")
-    .eq("is_directory_listed", true);
+  let query = supabase.from("organizations").select(DIRECTORY_COLUMNS).eq("is_directory_listed", true);
   if (category) query = query.eq("primary_category", category);
   const { data, error } = await query.order("id", { ascending: true });
   throwIfSupabaseError(error, "Could not load organization directory");
+  return toDirectoryEntries(data ?? []);
+}
+
+// The home page's "Open now" strip, and its order in Admin -> Content:
+// every live business. That is the directory above, plus a live business
+// that moved to its own domain and was unlisted from the directory for it
+// (Bahamas Weddings By The Sea, 19 Oct 2026: its pages left
+// portpassbahamas.com, so it is out of search and the sections, but it is
+// still a live PortPass business). Its card links to that domain. Never
+// the demo: is_demo is excluded here, and the database keeps the demo
+// unlisted and without a custom domain.
+export async function listOpenNowBusinesses(): Promise<OrganizationDirectoryEntry[]> {
+  const { data, error } = await getSupabaseAdmin()
+    .from("organizations")
+    .select(DIRECTORY_COLUMNS)
+    .or("is_directory_listed.eq.true,and(custom_domain.not.is.null,status.eq.live)")
+    .eq("is_demo", false)
+    .order("id", { ascending: true });
+  throwIfSupabaseError(error, "Could not load the live businesses");
+  return toDirectoryEntries(data ?? []);
+}
+
+async function toDirectoryEntries(rows: Array<Record<string, unknown>>): Promise<OrganizationDirectoryEntry[]> {
   const gated = await gateHeroImages(
-    (data ?? []).map((row) => ({
+    rows.map((row) => ({
       id: Number(row.id),
       photoConsentRequired: Boolean(row.photo_consent_required),
       slug: row.slug as string,
@@ -770,6 +794,7 @@ export async function listPublishedOrganizations(category?: string): Promise<Org
       logoUrl: row.logo_url as string | null,
       brandColor: row.brand_color as string | null,
       oneLiner: row.one_liner as string | null,
+      customDomain: (row.custom_domain as string | null) ?? null,
     })),
   );
   return gated.map((row) => ({
@@ -783,6 +808,7 @@ export async function listPublishedOrganizations(category?: string): Promise<Org
     logoUrl: row.logoUrl,
     brandColor: row.brandColor,
     oneLiner: row.oneLiner,
+    customDomain: row.customDomain,
   }));
 }
 

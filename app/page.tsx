@@ -10,6 +10,7 @@ import { PageTransition } from "./_components/motion/PageTransition";
 import { OpenNowSkeleton } from "./_components/motion/Skeleton";
 import { Suspense } from "react";
 import { HomePerksRow } from "./_components/perks/HomePerksRow";
+import { PERKS } from "@/lib/hiddenFeatures";
 import { MARKET_TAGLINE } from "@/lib/market/copy";
 import { DEFAULT_BRAND } from "./_components/blocks/brand";
 import { categoryLabel } from "./_components/blocks/categoryLabel";
@@ -17,7 +18,7 @@ import { directoryHref } from "./_components/blocks/directoryHref";
 import { getFutprepAvailability, type FutprepAvailability } from "@/db/registrations";
 import { getSiteContent } from "@/db/siteContent";
 import { getWeddingSiteSettings, DEFAULT_SETTINGS, type WeddingSiteSettings } from "@/db/weddingSite";
-import { listPublishedOrganizations, liveCountsByCategory, type OrganizationDirectoryEntry } from "@/db/organizations";
+import { listOpenNowBusinesses, liveCountsByCategory, type OrganizationDirectoryEntry } from "@/db/organizations";
 import { withOneRetry } from "@/db/supabase";
 import { orderBySpotlight } from "@/lib/siteContent";
 import { programTimeRange } from "./futprep/config";
@@ -33,7 +34,7 @@ import { homeJsonLd } from "@/lib/seo/jsonLd";
 // "Open now" card lines, the section grid's Live chips) -- not something
 // worth a hard crash over. Found while investigating the 25 Sept /weddings
 // outage (Part 1b): the same PGRST303 clock-skew rejection had ALSO been
-// hitting listPublishedOrganizations() on this exact route, and
+// hitting the directory read on this exact route, and
 // getWeddingSiteSettings() here too. Same retry-then-fallback pattern as
 // /weddings.
 async function safeAvailability(): Promise<FutprepAvailability[]> {
@@ -56,7 +57,9 @@ async function safeWeddingSettings(): Promise<WeddingSiteSettings> {
 
 async function safeDirectory(): Promise<OrganizationDirectoryEntry[]> {
   try {
-    return await withOneRetry(() => listPublishedOrganizations());
+    // Every live business, Bahamas Weddings By The Sea included (it left
+    // the directory when it moved to its own domain; see db/organizations).
+    return await withOneRetry(() => listOpenNowBusinesses());
   } catch (error) {
     console.error("homepage: organization directory fetch failed, hiding the open-now cards", error);
     return [];
@@ -128,8 +131,9 @@ export default async function Home() {
       {carousel && <BusinessCarousel businesses={directory} />}
 
 
-      {/* Member perks (brief 10): hidden until three are live. */}
-      <HomePerksRow />
+      {/* Member perks (brief 10): hidden until three are live, and while
+          PERKS is off (lib/hiddenFeatures.ts). */}
+      {PERKS && <HomePerksRow />}
 
       {/* Brief 22 (M1): the section headings rise in as they come into
           view. The sections' own contents follow in M3. */}
@@ -239,7 +243,9 @@ async function OpenNowSection({
       name: biz.name,
       logoUrl: biz.logoUrl,
       brand: biz.brandColor ?? DEFAULT_BRAND,
-      href: directoryHref(biz.slug, biz.primaryCategory),
+      // A business on its own domain is linked there, not to a PortPass
+      // address that would only redirect.
+      href: biz.customDomain ? `https://${biz.customDomain}/` : directoryHref(biz.slug, biz.primaryCategory),
     };
     if (biz.slug === "futprep" && futprepProgram) {
       // still: it leads to a child's registration, so the button never squishes.

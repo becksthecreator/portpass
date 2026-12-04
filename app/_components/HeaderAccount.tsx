@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { clearStoredPass } from "@/lib/memberPassClient";
+import { MEMBER_PASS } from "@/lib/hiddenFeatures";
 
 type Me =
   | { signedIn: false }
@@ -84,7 +85,7 @@ export function HeaderAccount() {
         <div className="hdr-menu" role="menu">
           <p className="hdr-menu-name">{me.name}</p>
           <Link role="menuitem" href="/account" onClick={() => setOpen(false)}>My account</Link>
-          <Link role="menuitem" href="/pass" onClick={() => setOpen(false)}>Member Pass</Link>
+          {MEMBER_PASS && <Link role="menuitem" href="/pass" onClick={() => setOpen(false)}>Member Pass</Link>}
           {businesses.map((b) => (
             <Link key={b.href} role="menuitem" href={`/api/auth/go?to=${encodeURIComponent(b.href)}`} onClick={() => setOpen(false)}>{b.label}</Link>
           ))}

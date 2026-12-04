@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { notFound } from "next/navigation";
+import { MEMBER_PASS } from "@/lib/hiddenFeatures";
 import { BrandLogo } from "@/app/_components/BrandLogo";
 import { ShareGlyph } from "@/app/_components/PwaRegister";
 import { InstallButton } from "@/app/app/InstallButton";
@@ -17,6 +19,8 @@ export const metadata = {
 };
 
 export default function MemberPassPage() {
+  // Hidden while MEMBER_PASS is off (lib/hiddenFeatures.ts).
+  if (!MEMBER_PASS) notFound();
   return (
     <main className="pass-page theme-night">
       <header className="pass-top">

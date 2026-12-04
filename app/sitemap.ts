@@ -5,6 +5,7 @@ import { listSectionBusinesses, liveCountsByCategory } from "@/db/organizations"
 import { directoryHref } from "@/app/_components/blocks/directoryHref";
 import { PRIVACY_POLICY, TERMS_OF_SERVICE } from "@/lib/legal";
 import { listPublishedGuides } from "@/db/guides";
+import { PERKS } from "@/lib/hiddenFeatures";
 
 const PLATFORM_HOST = "portpassbahamas.com";
 
@@ -36,7 +37,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `https://${PLATFORM_HOST}/about` },
     { url: `https://${PLATFORM_HOST}/contact` },
     { url: `https://${PLATFORM_HOST}/app` },
-    { url: `https://${PLATFORM_HOST}/perks` },
+    // Member perks only while switched on (lib/hiddenFeatures.ts).
+    ...(PERKS ? [{ url: `https://${PLATFORM_HOST}/perks` }] : []),
     { url: `https://${PLATFORM_HOST}/privacy`, lastModified: new Date(`${PRIVACY_POLICY.updated}T12:00:00Z`) },
     { url: `https://${PLATFORM_HOST}/terms`, lastModified: new Date(`${TERMS_OF_SERVICE.updated}T12:00:00Z`) },
   ];
@@ -52,8 +54,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     for (const guide of guides) entries.push({ url: `https://${PLATFORM_HOST}/guides/${guide.slug}`, lastModified: new Date(guide.updatedAt) });
   }
 
-  // PortPass Market's pages are off the site since 19 Oct 2026 (sports,
-  // fitness and gyms only; /market redirects home), so none is listed.
+  // PortPass Market was removed (Dec 2026; /market redirects home), and
+  // the Shop, Member Pass and Perks are switched off, so none is listed.
 
   try {
     const [sections, live] = await Promise.all([listSections(), liveCountsByCategory()]);

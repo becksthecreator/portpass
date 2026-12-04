@@ -1,6 +1,7 @@
 import { BrandLogo } from "@/app/_components/BrandLogo";
 import Link from "next/link";
 import { ppDisplay, ppSans } from "@/app/fonts";
+import { SHOP_PUBLIC } from "@/lib/hiddenFeatures";
 import { SECTIONS } from "@/lib/sections";
 import { NOT_FOUND_METADATA } from "@/lib/notFoundMetadata";
 
@@ -14,7 +15,8 @@ export const metadata = NOT_FOUND_METADATA;
 // itself a 404 or an off-site redirect), so it names them as text and
 // links only to pages that always exist.
 export default function NotFound() {
-  const kinds = SECTIONS.map((s) => s.name).join(" · ");
+  // Shop Bahamian is not named while the Shop is switched off (lib/hiddenFeatures.ts).
+  const kinds = SECTIONS.filter((s) => SHOP_PUBLIC || s.slug !== "shop").map((s) => s.name).join(" · ");
   return (
     <main className={`${ppDisplay.variable} ${ppSans.variable}`} style={{ minHeight: "100vh", background: "var(--deck)", display: "flex", alignItems: "center", justifyContent: "center", padding: "24px" }}>
       <div className="dashboard-empty" style={{ maxWidth: 560, textAlign: "center" }}>

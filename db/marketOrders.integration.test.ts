@@ -3,8 +3,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { nassauToday } from "@/lib/futprepTerms";
 import { DEFAULT_MARKET_SETTINGS, MAX_OPEN_ORDERS_PER_BUYER, monthOf, nextMonth, type OrderInput } from "@/lib/market/orders";
 import { draftMarketInvoice } from "./billing";
-import { getMarketProduct } from "./market";
-import { updateReservation } from "./shop";
+import { getBusinessBySlug } from "./business";
+import { getProduct, getShop, listDrops, updateReservation } from "./shop";
 import { cancelOrder, getOrderOptions, getPublicOrder, getSellerOrder, listSellerOrders, markOrderPaid, marketFeesForMonth, moveOrder, placeMarketOrder, releaseExpiredOrders, runMarketFees } from "./marketOrders";
 
 // PortPass Market orders (brief 25, part C) against the local Supabase
@@ -34,10 +34,13 @@ const buyer = (over: Partial<OrderInput> = {}): OrderInput => ({
   ...over,
 });
 
+// What the order route was handed (the public Market pages are gone, Dec
+// 2026; the order lifecycle stays for the Shop's orders board and billing).
 async function page() {
-  const found = await getMarketProduct(slug, "kit");
-  if (!found) throw new Error("the TEST product is not on the Market");
-  return found;
+  const { data: row } = await admin.from("products").select("id").eq("organization_id", orgId).eq("slug", "kit").single();
+  const [product, org, shop, drops] = await Promise.all([getProduct(orgId, Number(row?.id)), getBusinessBySlug(slug), getShop(orgId), listDrops(orgId, { visibleOnly: true })]);
+  if (!row || !product || !org || !shop) throw new Error("the TEST product could not be read");
+  return { product, org, shop, drops };
 }
 
 async function stockOf(variantId: number): Promise<number | null> {
