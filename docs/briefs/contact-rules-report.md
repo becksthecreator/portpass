@@ -7,11 +7,11 @@ Bex approved the contact rules on 4 Dec, through HQ. This PR covers part 1: one 
 * **One phone number per account.**
   * `profiles.phone_e164` is unique where it is set (`profiles_phone_e164_unique`).
   * Sign-up checks the number before a code is sent. If another account has it, sign-up answers 409 with: "That number is already on another PortPass account. Sign in to that account or use another number." Someone asking again for their own account (same email) is not refused.
-  * A sign-in never fails over it: if the number turns out to be taken, it is left off the new account (`lib/auth/bootstrap.ts`).
+  * A sign-in never fails over it (`lib/auth/bootstrap.ts`). If the number turns out to be taken, or the check can't run, the new number is left off. If another account takes it between the check and the save, the profile is saved again without it.
   * Only accounts are covered. `people`, `registrations` and booking contacts keep shared family numbers.
 * **Emails trimmed and lower-cased.**
   * Seven write paths stored emails trimmed but not lower-cased. They now lower-case them: the wedding leads form, the interest form, the drop waitlist, shop reservations, Admin → Futprep owner, the Messages log recipient, and Scout leads.
-  * Belt and braces: a database trigger (`lowercase_email_columns`) trims and lower-cases every email column on insert and update, in all 17 tables that store one.
+  * Belt and braces: a database trigger (`lowercase_email_columns`) trims and lower-cases every email column on insert and update, in the 16 tables that store one. Not `message_log.recipient`: a skipped line keeps a person's name there, which must keep its capitals (Security & QA, M1). `lib/email.ts` still lower-cases the address it logs for a sent email.
   * Live data was checked read-only on 4 Dec. Every stored email is already trimmed and lower-case, including Supabase's own, so nothing is rewritten.
 * **Google sign-in.**
   * Our code keys the profile on the Supabase user id, so it cannot make a second profile for the same email.
@@ -32,10 +32,10 @@ Bex approved the contact rules on 4 Dec, through HQ. This PR covers part 1: one 
 * `f4adcfeb-9ca4-4b72-9ec6-9db66463b1c9` (the older one)
 * `0b415c68-4cd0-4a7b-ae11-16456231295e`
 
-Bex decides which keeps the number. To clear it from the other, replace the id and run:
+Both are Bex's own accounts (confirmed 4 Dec). The number stays on `f4adcfeb…`, his platform_owner admin account, and is cleared from `0b415c68…`, his personal account. Run this only on Bex's yes, just before the migration is applied live:
 
 ```sql
-update public.profiles set phone_e164 = null where user_id = '<the account that gives it up>';
+update public.profiles set phone_e164 = null where user_id = '0b415c68-4cd0-4a7b-ae11-16456231295e';
 ```
 
 ## Tests
@@ -43,7 +43,7 @@ update public.profiles set phone_e164 = null where user_id = '<the account that 
 * `db/oneAccountContact.integration.test.ts` (new) covers:
   * the database refuses a second account with the same number;
   * `phoneTakenBy` ignores the account's own user and email;
-  * a sign-in with a taken number still works and leaves the number off;
+  * a sign-in with a taken number still works and leaves the number off, and so does one where the check fails;
   * sign-up answers 409 with the message and makes no user;
   * `people` can share a number;
   * the trigger lower-cases on insert and update.

@@ -9,6 +9,13 @@ vi.mock("next/headers", () => ({
   cookies: async () => ({ getAll: () => [], get: () => undefined, set: () => undefined, delete: () => undefined }),
   headers: async () => new Headers(),
 }));
+// Lets a test make the phone check fail (a database hiccup) or wrongly say
+// "free" (another account took the number between the check and the save).
+const check = vi.hoisted(() => ({ mode: "real" as "real" | "fail" | "free" }));
+vi.mock("@/db/accounts", async (original) => {
+  const real = await original<typeof import("@/db/accounts")>();
+  return { ...real, phoneTakenBy: (...args: Parameters<typeof real.phoneTakenBy>) => (check.mode === "fail" ? Promise.reject(new Error("TEST: check failed")) : check.mode === "free" ? Promise.resolve(null) : real.phoneTakenBy(...args)) };
+});
 
 import { PHONE_TAKEN_MESSAGE, phoneTakenBy, getProfile } from "./accounts";
 import { bootstrapUser } from "@/lib/auth/bootstrap";
@@ -70,6 +77,34 @@ describe("one phone per account", () => {
     const profile = await getProfile(third);
     expect(profile).not.toBeNull();
     expect(profile?.phoneE164).toBeNull();
+  });
+
+  it("still signs in when the check itself fails: the new number is left off, not saved over another account's", async () => {
+    const fourth = await account(`test-delete-phone-e-${TAG}@test.portpass.local`, PHONE);
+    const user = (await admin.auth.admin.getUserById(fourth)).data.user!;
+    check.mode = "fail";
+    try {
+      await expect(bootstrapUser(user)).resolves.toBeUndefined();
+    } finally {
+      check.mode = "real";
+    }
+    expect((await getProfile(fourth))?.phoneE164).toBeNull();
+    expect((await getProfile(a))?.phoneE164).toBe(PHONE);
+  });
+
+  it("still signs in when the number is taken between the check and the save", async () => {
+    const fifth = await account(`test-delete-phone-f-${TAG}@test.portpass.local`, PHONE);
+    const user = (await admin.auth.admin.getUserById(fifth)).data.user!;
+    check.mode = "free";
+    try {
+      await expect(bootstrapUser(user)).resolves.toBeUndefined();
+    } finally {
+      check.mode = "real";
+    }
+    const profile = await getProfile(fifth);
+    expect(profile).not.toBeNull();
+    expect(profile?.phoneE164).toBeNull();
+    expect((await getProfile(a))?.phoneE164).toBe(PHONE);
   });
 
   it("sign-up says so in plain words before any code is sent", async () => {

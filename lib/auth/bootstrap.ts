@@ -60,20 +60,23 @@ export async function bootstrapUser(user: AuthUser, options: { signupSource?: st
 
   // One phone per account: a number typed at sign-up that another account
   // already has is left off (sign-up refuses it before the code is sent;
-  // this covers a race). Never a reason to fail the sign-in itself.
+  // this covers a race). Never a reason to fail the sign-in itself: if the
+  // check can't run, the new number is left off too, and if the number is
+  // taken between the check and the save (23505), it is saved without it.
+  const keptPhone = existing?.phoneE164 ?? null;
   let phoneE164 = phoneFromSignup ?? existing?.phoneE164 ?? user.phone ?? null;
   if (phoneE164 && phoneE164 !== existing?.phoneE164) {
-    const takenBy = await phoneTakenBy(phoneE164, { userId: user.id }).catch(() => null);
-    if (takenBy) phoneE164 = existing?.phoneE164 ?? null;
+    const takenBy = await phoneTakenBy(phoneE164, { userId: user.id }).catch(() => "unknown");
+    if (takenBy) phoneE164 = keptPhone;
   }
 
-  await upsertProfile({
-    userId: user.id,
-    fullName,
-    nameFromEmail,
-    phoneE164,
-    platformRole,
-  });
+  const profile = { userId: user.id, fullName, nameFromEmail, platformRole };
+  try {
+    await upsertProfile({ ...profile, phoneE164 });
+  } catch (error) {
+    if ((error as { code?: string } | null)?.code !== "23505" || phoneE164 === keptPhone) throw error;
+    await upsertProfile({ ...profile, phoneE164: keptPhone });
+  }
 
   // A new account: note the Terms and Privacy versions they signed up under.
   // Never a reason to fail the sign-in itself: the one-time code is already

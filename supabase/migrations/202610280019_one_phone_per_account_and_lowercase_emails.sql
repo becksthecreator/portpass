@@ -63,7 +63,6 @@ begin
       ('event_tickets', array['email']),
       ('interest_submissions', array['email']),
       ('leads', array['email']),
-      ('message_log', array['recipient']),
       ('organization_invites', array['email']),
       ('organizations', array['email', 'public_email']),
       ('payment_requests', array['customer_email']),
