@@ -11,6 +11,7 @@ import {
   markInviteAccepted,
   markOrganizationClaimed,
   ORG_ROLES,
+  phoneTakenBy,
   recordLegalAcceptance,
   upsertMembership,
   upsertProfile,
@@ -57,11 +58,20 @@ export async function bootstrapUser(user: AuthUser, options: { signupSource?: st
   const isFounder = email !== null && platformOwnerEmails().includes(email);
   const platformRole = existing?.platformRole ?? (isFounder ? "platform_owner" : null);
 
+  // One phone per account: a number typed at sign-up that another account
+  // already has is left off (sign-up refuses it before the code is sent;
+  // this covers a race). Never a reason to fail the sign-in itself.
+  let phoneE164 = phoneFromSignup ?? existing?.phoneE164 ?? user.phone ?? null;
+  if (phoneE164 && phoneE164 !== existing?.phoneE164) {
+    const takenBy = await phoneTakenBy(phoneE164, { userId: user.id }).catch(() => null);
+    if (takenBy) phoneE164 = existing?.phoneE164 ?? null;
+  }
+
   await upsertProfile({
     userId: user.id,
     fullName,
     nameFromEmail,
-    phoneE164: phoneFromSignup ?? existing?.phoneE164 ?? user.phone ?? null,
+    phoneE164,
     platformRole,
   });
 

@@ -76,7 +76,7 @@ export async function POST(request: NextRequest) {
   // who stops partway still reaches the Wedding Desk. Anything else is the
   // full plan, which fills in that same row when it exists.
   const stage = b.stage === "started" ? "started" : "submitted";
-  const email = str(b.email, 254);
+  const email = str(b.email, 254).toLowerCase();
   if (email && !looksLikeEmail(email)) return NextResponse.json({ error: "Check your email address." }, { status: 400 });
   if (stage === "started") {
     if (!email) return NextResponse.json({ error: "Add your email so we can reply." }, { status: 400 });

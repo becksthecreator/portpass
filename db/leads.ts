@@ -184,7 +184,7 @@ function rowFromDraft(draft: LeadDraft): Record<string, unknown> {
     instagram_handle: normalizeInstagramHandle(draft.instagramHandle),
     phone: clip(draft.phone, 60),
     whatsapp_e164: draft.whatsappE164 ? normalizePhoneE164(draft.whatsappE164) : null,
-    email: clip(draft.email, 200),
+    email: clip(draft.email, 200)?.toLowerCase() ?? null,
     website_url: cleanUrl(draft.websiteUrl),
     address: clip(draft.address, 300),
     why_fit: clip(draft.whyFit, 600),

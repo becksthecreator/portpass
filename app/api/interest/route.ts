@@ -54,7 +54,7 @@ export async function POST(request: NextRequest) {
   }
 
   const name = str(b.name, 120);
-  const email = str(b.email, 180);
+  const email = str(b.email, 180).toLowerCase();
   const phone = str(b.phone, 40);
   if (!name && !email && !phone) {
     return NextResponse.json({ error: "Leave a name, email or phone so we can reach you." }, { status: 400 });

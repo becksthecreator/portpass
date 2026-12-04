@@ -46,10 +46,12 @@ let memberNumber = "";
 let secondNumber = "";
 let firstBooking = 0;
 
+// One phone per account (Dec 2026): each TEST user gets its own TEST number.
+let phoneCount = 50;
 async function user(label: string): Promise<string> {
   const created = await admin.auth.admin.createUser({ email: `test-delete-perks-${label}-${TAG}@test.portpass.local`, email_confirm: true });
   if (created.error || !created.data.user) throw new Error(`Could not create the test user: ${created.error?.message}`);
-  await admin.from("profiles").upsert({ user_id: created.data.user.id, full_name: `TEST delete${label}`, phone_e164: "+12425550100" });
+  await admin.from("profiles").upsert({ user_id: created.data.user.id, full_name: `TEST delete${label}`, phone_e164: `+124255501${phoneCount++}` });
   return created.data.user.id;
 }
 
