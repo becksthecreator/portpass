@@ -8,13 +8,17 @@ import { describe, expect, it } from "vitest";
 // protect a handler). A file that is public on purpose says so with a
 // pragma in its first five lines, and the pragma list below must match --
 // so nothing can quietly be public without appearing here.
-const ROOTS = ["app/api/account", "app/api/business", "app/api/admin", "app/api/payments", "app/api/demo", "app/api/futprep/staff/bootstrap-admin", "app/api/weddings/staff/bootstrap-admin", "app/account", "app/business", "app/where-to", "app/admin", "app/demo"];
+const ROOTS = ["app/api/auth/password", "app/api/account", "app/api/business", "app/api/admin", "app/api/payments", "app/api/demo", "app/api/futprep/staff/bootstrap-admin", "app/api/weddings/staff/bootstrap-admin", "app/account", "app/business", "app/where-to", "app/welcome", "app/admin", "app/demo"];
 
 const PUBLIC_ROUTES = new Set<string>([
   "app/business/page.tsx", // the "PortPass for business" marketing page
   "app/demo/page.tsx", // the demo's front door: one tap starts a demo session
   "app/demo/start/route.ts", // starts the demo session
   "app/demo/exit/route.ts", // ends it
+  "app/api/auth/password/signup/route.ts", // making an account is done signed out (normal sign-in)
+  "app/api/auth/password/signin/route.ts", // signing in is done signed out
+  "app/api/auth/password/forgot/route.ts", // "Forgot password?" is asked signed out
+  "app/api/auth/password/resend/route.ts", // "Send the link again" for an unconfirmed account
 ]);
 
 const HANDLER = /export\s+(async\s+)?function\s+(GET|POST|PUT|PATCH|DELETE|HEAD)\b|export\s+const\s+(GET|POST|PUT|PATCH|DELETE|HEAD)\s*=/;
