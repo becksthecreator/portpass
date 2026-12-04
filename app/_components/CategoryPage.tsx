@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import type { Category, Section } from "@/db/categories";
 import { leadPerk, livePerksBySlug, type PublicPerk } from "@/db/memberPerks";
+import { PERKS } from "@/lib/hiddenFeatures";
 import { getOrganizationListingBySlug, listPublishedOrganizations, listSectionBusinesses, liveCountsByCategory, type OrganizationListing, type SectionBusiness } from "@/db/organizations";
 import { withOneRetry } from "@/db/supabase";
 import { isInterestCategory, type InterestCategory } from "@/lib/interestCategories";
@@ -127,8 +128,8 @@ async function SectionCards({ published, comingSoon }: { published: SectionBusin
     Promise.all(published.map((b) => safeListing(b.slug))),
     // Member perks (brief 10): a labelled chip on the card. It never
     // changes the order of the cards, and a failed read shows no chips
-    // rather than taking the cards down with it.
-    livePerksBySlug().catch((error: unknown): Map<string, PublicPerk[]> => {
+    // rather than taking the cards down with it. None while PERKS is off.
+    (PERKS ? livePerksBySlug() : Promise.resolve(new Map<string, PublicPerk[]>())).catch((error: unknown): Map<string, PublicPerk[]> => {
       console.error("category page: member perks failed, cards show no perk chips", error);
       return new Map();
     }),

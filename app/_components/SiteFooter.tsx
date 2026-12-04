@@ -2,6 +2,7 @@ import Link from "next/link";
 import { PORTPASS_PHONE_DISPLAY, PORTPASS_PHONE_E164, PORTPASS_SUPPORT_EMAIL } from "@/lib/contact";
 import { getNavSections } from "@/lib/navSections";
 import { SECTIONS } from "@/lib/sections";
+import { SHOP_PUBLIC } from "@/lib/hiddenFeatures";
 import { listPublishedGuides } from "@/db/guides";
 import { PRICE_CURRENCY_LINE } from "./blocks/format";
 
@@ -20,7 +21,8 @@ export async function SiteFooter({ orgLine, tide = false }: { orgLine?: string; 
   // Nov): a hidden section's page is a 404 or a redirect, so these are not
   // links. Each becomes a link above as soon as it is un-hidden in Admin.
   const live = new Set(categoryLinks.map((link) => link.href));
-  const soon = SECTIONS.filter((s) => !live.has(s.href)).map((s) => s.name);
+  // Shop Bahamian is not named while the Shop is switched off (lib/hiddenFeatures.ts).
+  const soon = SECTIONS.filter((s) => !live.has(s.href) && (SHOP_PUBLIC || s.slug !== "shop")).map((s) => s.name);
   return (
     <footer className="site-shell-footer">
       {orgLine && <p className="site-shell-footer-org">{orgLine}</p>}

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { listPublishedOrganizations } from "@/db/organizations";
+import { listOpenNowBusinesses } from "@/db/organizations";
 import { getSiteContent } from "@/db/siteContent";
 import { requireAdmin } from "@/lib/auth/admin";
 import { ANNOUNCEMENT_MAX, LINK_LABEL_MAX, orderBySpotlight } from "@/lib/siteContent";
@@ -18,7 +18,7 @@ export const metadata = {
 // "Open now" cards, and a way to the prices (which have their own screen).
 export default async function AdminContentPage() {
   const session = await requireAdmin("/admin/content");
-  const [content, listed] = await Promise.all([getSiteContent({ fresh: true }), listPublishedOrganizations()]);
+  const [content, listed] = await Promise.all([getSiteContent({ fresh: true }), listOpenNowBusinesses()]);
   const businesses = orderBySpotlight(listed, content.spotlight).map((business) => ({ slug: business.slug, name: business.name }));
 
   return (

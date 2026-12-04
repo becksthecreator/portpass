@@ -2,7 +2,9 @@
 // business's page should have, each worked out from the data and each
 // with a link to where it is fixed. Pure: the facts come from
 // db/pageChecklist.ts, and the same list is drawn on the business's home,
-// in Admin -> Businesses and on Admin -> Phase 1.
+// and in Admin -> Businesses.
+
+import { PERKS } from "@/lib/hiddenFeatures";
 
 export const PHOTO_TARGET = 5;
 
@@ -42,12 +44,14 @@ export type ChecklistItem = {
   action: string;
 };
 
-export function pageChecklist(facts: PageFacts): ChecklistItem[] {
+// The member-perk item is left out while Perks are switched off
+// (lib/hiddenFeatures.ts): it would send the business to a hidden screen.
+export function pageChecklist(facts: PageFacts, { perks = PERKS }: { perks?: boolean } = {}): ChecklistItem[] {
   const base = `/business/${facts.slug}`;
   const settings = (step: number) => `${base}/settings?step=${step}`;
   const morePhotos = PHOTO_TARGET - facts.photos;
   const open = facts.openProgrammes + facts.openOfferings;
-  return [
+  const items: ChecklistItem[] = [
     {
       key: "hero",
       label: "Hero photo",
@@ -124,6 +128,7 @@ export function pageChecklist(facts: PageFacts): ChecklistItem[] {
       action: "Publish an offering",
     },
   ];
+  return perks ? items : items.filter((item) => item.key !== "perk");
 }
 
 export function missingItems(items: ChecklistItem[]): ChecklistItem[] {

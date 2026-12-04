@@ -156,8 +156,6 @@ const SHOTS = [
   ["brief08-admin-people-375", "admin", "/admin/people", ".admin-table"],
   // Brief 19, part D: what each business's page is missing, in one table.
   ["brief19-d-admin-missing-375", "admin", "/admin/businesses", "#missing"],
-  // Brief 19, part F: what is in place and what is left, from live state.
-  ["brief19-f-admin-phase1-375", "admin", "/admin/phase1", ".p1-total"],
   // Brief 08, build B: bookings across every business, one registration
   // with its health details hidden behind Reveal, payments month by month,
   // the leads board, and Content.
@@ -179,12 +177,11 @@ const SHOTS = [
   // Brief 14: Admin -> Leads with five TEST leads, and one lead's card.
   ["brief14-leads-table-375", "admin", "/admin/leads", ".leads-table"],
   ["brief14-lead-card-375", "admin", `/admin/leads/${fixture.leadId}`, ".lead-panel"],
-  // Brief 10: the Member Pass, a business's perk screen (reached by PortPass
-  // staff through the platform door), Admin -> Perks, and the public side.
-  ["brief10-member-pass-375", "admin", "/pass", ".pass-code-box"],
+  // Brief 10: a business's perk screen (reached by PortPass staff through the
+  // platform door) and Admin -> Perks. The Member Pass and /perks are
+  // switched off (lib/hiddenFeatures.ts), so they are not shot.
   ["brief10-business-perks-375", "admin", "/business/test-delete-photo-booth/perks", ".pass-check"],
   ["brief10-admin-perks-375", "admin", "/admin/perks", ".admin-table"],
-  ["brief10-perks-page-375", "admin", "/perks", null],
   ["brief10-home-perks-row-375", "admin", "/", null],
   ["brief10-section-card-chip-375", "admin", "/entertainment", null],
   ["brief10-business-page-perk-375", "admin", "/entertainment/test-delete-photo-booth", null],
@@ -217,11 +214,10 @@ const SHOTS = [
   // form (no child or health steps).
   ["brief18-register-themed-375", "anon", "/entertainment/test-delete-photo-booth/register", ".class-choice-grid"],
   ["brief18-register-adult-375", "anon", "/entertainment/test-delete-photo-booth/register?program=test-delete-adult-fitness", ".registration-progress"],
-  // Brief 18, part C: the 30-second sign-up form, the printable kit, and
+  // Brief 18, part C: the 30-second sign-up form, and
   // the sign-ups in Admin -> Leads and on the Overview.
   ["brief18-own-375", "anon", "/own", ".application-form"],
   ["brief18-join-event-375", "anon", "/join/school-fair-nov", null],
-  ["brief18-own-kit-375", "admin", "/own/kit", ".kit-grid"],
   ["brief18-leads-event-375", "admin", "/admin/leads?event=own2026", ".leads-events"],
   ["brief11-search-375", "admin", "/search?q=kids+football", ".search-results"],
   // Brief 18, part B: the demo business. Its front door, then every screen

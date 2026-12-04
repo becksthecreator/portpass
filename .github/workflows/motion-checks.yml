@@ -17,7 +17,6 @@ on:
       - "app/_components/motion/**"
       - "app/layout.tsx"
       - "app/page.tsx"
-      - "app/HomeHero.tsx"
       - "app/globals.css"
       - "app/_components/SiteHeader.tsx"
       - "app/_components/SiteNav.tsx"

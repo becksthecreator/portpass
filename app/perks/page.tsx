@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { notFound } from "next/navigation";
+import { hiddenRobots, PERKS } from "@/lib/hiddenFeatures";
 import { BusinessLogo } from "@/app/_components/blocks/BusinessLogo";
 import { DEFAULT_BRAND } from "@/app/_components/blocks/brand";
 import { directoryHref } from "@/app/_components/blocks/directoryHref";
@@ -26,6 +28,7 @@ export const metadata = {
   alternates: { canonical: "https://portpassbahamas.com/perks" },
   openGraph: { type: "website", siteName: "PortPass Bahamas", title: TITLE, description: DESCRIPTION, url: "https://portpassbahamas.com/perks" },
   twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION },
+  robots: hiddenRobots(PERKS),
 };
 
 async function sectionNames(): Promise<Map<string, string>> {
@@ -40,6 +43,8 @@ async function sectionNames(): Promise<Map<string, string>> {
 // its own perk and some have none, so nothing here promises a saving
 // "everywhere": it lists what is actually on offer today.
 export default async function PerksPage() {
+  // Hidden while PERKS is off (lib/hiddenFeatures.ts).
+  if (!PERKS) notFound();
   const [perks, names] = await Promise.all([listLivePerks(), sectionNames()]);
   const bySection = new Map<string, PublicPerk[]>();
   for (const perk of perks) {

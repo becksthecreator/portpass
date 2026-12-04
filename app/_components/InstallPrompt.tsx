@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { getInstallEvent, INSTALLABLE_EVENT, installGuide, isStandalone, type BeforeInstallPromptEvent, type InstallGuide } from "@/lib/pwa";
 import { ShareGlyph } from "./PwaRegister";
+import { MEMBER_PASS } from "@/lib/hiddenFeatures";
 import "./install-prompt.css";
 
 // "Add PortPass to your home screen" (brief 18, F4): on the account page
@@ -52,7 +53,7 @@ export function InstallPrompt({ heading = "Add PortPass to your home screen", le
         <p>Installed. Look for PortPass on your home screen.</p>
       ) : (
         <>
-          <p>{lead ?? "Open your bookings and your Member Pass in one tap, even with no signal. Nothing to download from a store."}</p>
+          <p>{lead ?? (MEMBER_PASS ? "Open your bookings and your Member Pass in one tap, even with no signal. Nothing to download from a store." : "Open your bookings in one tap, even with no signal. Nothing to download from a store.")}</p>
           {event ? (
             <button className="primary-button" type="button" onClick={() => void install()}>Install PortPass</button>
           ) : guide === "ios-safari" ? (

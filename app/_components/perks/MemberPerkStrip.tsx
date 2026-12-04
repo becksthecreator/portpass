@@ -1,6 +1,7 @@
 import { livePerksBySlug } from "@/db/memberPerks";
 import { bothPrices, perkChip, perkConditions } from "@/lib/memberPerks";
 import { PerkUnlock } from "./PerkUnlock";
+import { PERKS } from "@/lib/hiddenFeatures";
 import "./perks.css";
 
 type PricedOffering = { id: number; name: string; priceCents: number | null; priceUnit?: string | null };
@@ -10,6 +11,7 @@ type PricedOffering = { id: number; name: string; priceCents: number | null; pri
 // and, where the perk is money and there is a real price, both prices
 // ("$300 · Members $270"). Nothing renders when the business has no perk.
 export async function MemberPerkStrip({ slug, path, offerings = [] }: { slug: string; path?: string; offerings?: PricedOffering[] }) {
+  if (!PERKS) return null;
   const perks = (await livePerksBySlug()).get(slug) ?? [];
   if (perks.length === 0) return null;
   const priced = offerings.filter((o): o is PricedOffering & { priceCents: number } => o.priceCents !== null);

@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { missingItems } from "@/lib/pageChecklist";
+import { CHECKLIST_KEYS, missingItems } from "@/lib/pageChecklist";
+import { PERKS } from "@/lib/hiddenFeatures";
 import { getBusinessChecklist, listBusinessChecklists } from "./pageChecklist";
 
 // "What your page is missing" (brief 19, part D) against CI's local
@@ -9,6 +10,8 @@ import { getBusinessChecklist, listBusinessChecklists } from "./pageChecklist";
 // Every row is "TEST — delete" and removed with its business.
 const db = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, { auth: { persistSession: false, autoRefreshToken: false } });
 const TAG = crypto.randomUUID().slice(0, 6);
+// The member-perk item is listed only while Perks are switched on.
+const KEYS = CHECKLIST_KEYS.filter((key) => PERKS || key !== "perk");
 const slug = (name: string) => `test-delete-chk-${name}-${TAG}`;
 let fullId = 0;
 let emptyId = 0;
@@ -67,13 +70,13 @@ describe("what a page is missing, from the data", () => {
   it("a business with everything is missing nothing", async () => {
     const list = await getBusinessChecklist(fullId);
     expect(list).toMatchObject({ organizationId: fullId, slug: slug("full"), status: "approved", isPublished: false });
-    expect(list!.items).toHaveLength(9);
+    expect(list!.items).toHaveLength(KEYS.length);
     expect(await missing(fullId)).toEqual([]);
   });
 
   it("a business with nothing is missing all nine, each with its link", async () => {
     const list = await getBusinessChecklist(emptyId);
-    expect(missingItems(list!.items).map((item) => item.key)).toEqual(["hero", "photos", "price", "whatsapp", "instagram", "get_paid", "perk", "google", "open"]);
+    expect(missingItems(list!.items).map((item) => item.key)).toEqual(KEYS);
     expect(list!.items.every((item) => item.href.startsWith(`/business/${slug("empty")}/`))).toBe(true);
   });
 
@@ -88,7 +91,8 @@ describe("what a page is missing, from the data", () => {
     expect(item("price").done).toBe(true);
     expect(item("open").done).toBe(false);
     expect(item("get_paid").done).toBe(false);
-    expect(item("perk").done).toBe(false);
+    if (PERKS) expect(item("perk").done).toBe(false);
+    else expect(list!.items.some((i) => i.key === "perk")).toBe(false);
   });
 
   it("changes as the data changes", async () => {

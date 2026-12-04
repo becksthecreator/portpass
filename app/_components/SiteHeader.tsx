@@ -3,6 +3,7 @@ import Link from "next/link";
 import { getSiteContent } from "@/db/siteContent";
 import { getNavTree } from "@/lib/navSections";
 import { SECTIONS } from "@/lib/sections";
+import { SHOP_PUBLIC } from "@/lib/hiddenFeatures";
 import { announcementVisible, nassauDay } from "@/lib/siteContent";
 import { HeaderAccount } from "./HeaderAccount";
 import { SiteNav } from "./SiteNav";
@@ -46,7 +47,8 @@ export async function SiteHeader({ breadcrumb, tide = false }: { breadcrumb?: Cr
   // soon" text (pre-ads audit, 24 Nov): a hidden section's page is a 404 or
   // a redirect, so it isn't a link until it is un-hidden in Admin.
   const live = new Set(sections.map((section) => section.href));
-  const soon = SECTIONS.filter((s) => !live.has(s.href)).map((s) => s.name);
+  // Shop Bahamian is not named while the Shop is switched off (lib/hiddenFeatures.ts).
+  const soon = SECTIONS.filter((s) => !live.has(s.href) && (SHOP_PUBLIC || s.slug !== "shop")).map((s) => s.name);
   const announce = announcementVisible(announcement, nassauDay()) ? announcement : null;
   // The full trail ("PortPass / Weddings / Bahamas Weddings By The Sea")
   // reads like a file path, so only a single link back to the immediate

@@ -15,6 +15,9 @@ assertLocalSupabase();
 if (!["localhost", "127.0.0.1"].includes(new URL(BASE).hostname)) throw new Error("Refusing to run against anything but the app on localhost.");
 const fixture = JSON.parse(readFileSync(process.env.SCREENSHOT_FIXTURE, "utf8"));
 mkdirSync("screenshots", { recursive: true });
+// The public shop pages answer 404 while the Shop is switched off
+// (lib/hiddenFeatures.ts); the receipt and the seller's pages still open.
+const SHOP_PUBLIC = /export const SHOP_PUBLIC = true;/.test(readFileSync("lib/hiddenFeatures.ts", "utf8"));
 
 async function post(page, url, body) {
   return page.evaluate(async ({ url, body }) => {
@@ -62,6 +65,7 @@ try {
   // The public side: the drop page as a buyer first sees it, the same page
   // with sizes picked (the order summary and buyer details), a sold-out
   // size offering the waitlist, the shop page and a buyer's receipt.
+  if (SHOP_PUBLIC) {
   await shoot(page, "brief15-drop-page-375", drop, { focus: ".shop-drop-products" });
   await shoot(page, "brief15-drop-order-375", drop, {
     focus: ".shop-order-form",
@@ -80,6 +84,7 @@ try {
     },
   });
   await shoot(page, "brief15-shop-page-375", `/shop/${fixture.slug}`, { focus: ".shop-returns" });
+  }
   await shoot(page, "brief15-receipt-375", `/shop/${fixture.slug}/reservation/${fixture.receiptToken}`, { focus: ".shop-receipt-card" });
 
   // The seller's side, signed in as the TEST owner.
