@@ -29,6 +29,10 @@ async function main() {
       name: "TEST Motion Venue (delete)",
       slug: SLUG,
       primary_category: "entertainment",
+      // In a subsection too: a section page shows a chip only for a
+      // subsection with a live business (lib/navSections.ts), and the
+      // check needs one. The database links it (organization_categories).
+      subcategory: "events",
       status: "approved",
       one_liner: "TEST — delete. A venue for the motion check only.",
       whatsapp_e164: "+12425550101",

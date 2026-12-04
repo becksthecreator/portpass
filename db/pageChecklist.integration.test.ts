@@ -108,11 +108,11 @@ describe("what a page is missing, from the data", () => {
 });
 
 describe("every business in one table", () => {
-  it("lists each business once with its nine items, and never the demo", async () => {
+  it("lists each business once with all its items, and never the demo", async () => {
     const lists = await listBusinessChecklists();
     const mine = lists.filter((list) => [fullId, emptyId, kidsId].includes(list.organizationId));
     expect(mine).toHaveLength(3);
-    expect(mine.every((list) => list.items.length === 9)).toBe(true);
+    expect(mine.every((list) => list.items.length === KEYS.length)).toBe(true);
     expect(new Set(lists.map((list) => list.organizationId)).size).toBe(lists.length);
     const { data: demo } = await db.from("organizations").select("id").eq("is_demo", true).maybeSingle();
     if (demo) expect(lists.some((list) => list.organizationId === Number(demo.id))).toBe(false);

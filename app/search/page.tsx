@@ -8,7 +8,7 @@ import { SiteHeader } from "@/app/_components/SiteHeader";
 import { ppDisplay, ppSans } from "@/app/fonts";
 import { listPublishedOrganizations, type OrganizationDirectoryEntry } from "@/db/organizations";
 import { withOneRetry } from "@/db/supabase";
-import { getNavTree } from "@/lib/navSections";
+import { fullNavTree, onlyLive } from "@/lib/navSections";
 import { matchesQuery, rankMatches, searchTerms } from "@/lib/seo/search";
 import { listPublishedGuides } from "@/db/guides";
 import "@/app/_components/seo/seo.css";
@@ -31,18 +31,21 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
   const { q } = await searchParams;
   const query = typeof q === "string" ? q.slice(0, 80) : "";
   const terms = searchTerms(query);
-  const [published, tree, guides] = await Promise.all([
+  const [published, allSections, guides] = await Promise.all([
     withOneRetry(() => listPublishedOrganizations()).catch((): OrganizationDirectoryEntry[] => []),
-    getNavTree().catch(() => []),
+    fullNavTree().catch(() => []),
     listPublishedGuides(),
   ]);
   // A business whose section is hidden (Admin -> Sections) is not on
   // PortPass's search either: since 19 Oct 2026 only sports, fitness and
   // gyms are shown, and Bahamas Weddings By The Sea stays published only so
   // its own domain can render it.
-  const shownSections = new Set(tree.map((section) => section.slug));
+  // Sections and subsections offered as results are only those with a live
+  // business (lib/navSections.ts onlyLive).
+  const tree = onlyLive(allSections);
+  const shownSections = new Set(allSections.map((section) => section.slug));
   const businesses = published.filter((business) => !business.primaryCategory || shownSections.has(business.primaryCategory));
-  const subsectionName = new Map(tree.flatMap((section) => section.subsections.map((sub) => [sub.slug, sub.name] as const)));
+  const subsectionName = new Map(allSections.flatMap((section) => section.subsections.map((sub) => [sub.slug, sub.name] as const)));
   const places = (business: OrganizationDirectoryEntry) => [business.area, business.island, !business.island || /new providence/i.test(business.island) ? "Nassau New Providence" : null];
   const ranked = rankMatches(terms, businesses, (business) => [business.name, business.oneLiner, categoryLabel(business.primaryCategory), business.subcategory ? (subsectionName.get(business.subcategory) ?? null) : null, ...places(business)]);
   const businessHits = ranked.items;

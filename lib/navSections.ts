@@ -48,7 +48,10 @@ export function onlyLive(tree: NavSection[]): NavSection[] {
     .map((section) => ({ ...section, subsections: section.subsections.filter((sub) => sub.live !== 0) }));
 }
 
-async function fullNavTree(): Promise<NavSection[]> {
+// Every section the founders show (Admin -> Sections), live business or
+// not. Search uses it to decide which businesses it may list: a business
+// that has just gone live must be findable before the live counts refresh.
+export async function fullNavTree(): Promise<NavSection[]> {
   let live: Map<string, number> | null = null;
   try {
     live = await liveCountsByCategory();
