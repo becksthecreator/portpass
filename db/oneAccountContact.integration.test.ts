@@ -1,3 +1,4 @@
+import { randomInt } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
@@ -15,7 +16,7 @@ import { POST as send } from "@/app/api/auth/send/route";
 
 const admin = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, { auth: { persistSession: false, autoRefreshToken: false } });
 const TAG = crypto.randomUUID().slice(0, 8);
-const PHONE = `+124255501${90 + Math.floor(Math.random() * 10)}`;
+const PHONE = `+124255501${randomInt(90, 100)}`;
 const emailA = `test-delete-phone-a-${TAG}@test.portpass.local`;
 const emailB = `test-delete-phone-b-${TAG}@test.portpass.local`;
 const users: string[] = [];
