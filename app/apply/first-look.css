@@ -9,6 +9,8 @@
 .fl-words h1 span{color:var(--signal)}
 .fl-sub{margin:14px 0 0;font-size:1.05rem;line-height:1.55;color:var(--muted);max-width:30em}
 .fl-note{margin:0;font-size:.9rem;color:var(--muted)}
+.fl-facts{margin:0;padding:16px 18px;border:1px solid var(--line);border-radius:14px;background:var(--paper,#fff);line-height:1.55}
+.fl-facts b{color:var(--signal)}
 .fl-note a{color:var(--harbour);font-weight:700}
 .fl-left .home-button{align-self:stretch;text-align:center;justify-content:center}
 

@@ -27,7 +27,7 @@ export default async function WhereToPage() {
       <div className="auth-card auth-card-wide">
         <div className="eyebrow"><span className="eyebrow-dot" />Signed in</div>
         <h1>Where to?</h1>
-        <p className="auth-lead">You have more than one place on PortPass. Pick one — you can switch from the account menu any time.</p>
+        <p className="auth-lead">You have more than one place on PortPass. Pick one. You can switch from the account menu any time.</p>
         <div className="chooser-grid">
           {destinations.map((d) => (
             <a key={d.href} className={`chooser-card chooser-${d.kind}`} href={`/api/auth/go?to=${encodeURIComponent(d.href)}`}>

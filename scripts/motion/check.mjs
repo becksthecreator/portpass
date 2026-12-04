@@ -312,7 +312,9 @@ try {
     await page.route("**/_next/static/chunks/**", (route) => route.abort());
     await page.goto(`${BASE}/`, { waitUntil: "domcontentloaded" });
     const early = await heldStates(page);
-    check(early.numbers > 0 && early.ink === "0", "with the app's script blocked, the step numbers and the ink band start held", JSON.stringify(early));
+    // Website check (3 Dec): nothing starts faded; the numbers only start
+    // smaller and the ink band is always there.
+    check(early.numbers === 0 && (early.ink === null || early.ink === "1"), "with the app's script blocked, the step numbers and the ink band are visible from the start", JSON.stringify(early));
     await page.waitForTimeout(3000);
     const held = await page.evaluate(() => document.documentElement.hasAttribute("data-motion-js") && !document.documentElement.hasAttribute("data-motion-ready"));
     check(held, "with the app's script blocked, the page is held as before its script runs", "data-motion-js set, data-motion-ready not");
@@ -360,16 +362,18 @@ try {
     await page.waitForTimeout(3200);
     const held = await page.evaluate(() => {
       const el = document.querySelector("#chooser [data-reveal]");
-      return el ? { below: el.getBoundingClientRect().top >= window.innerHeight, arrived: el.hasAttribute("data-in"), opacity: getComputedStyle(el).opacity } : null;
+      return el ? { below: el.getBoundingClientRect().top >= window.innerHeight, arrived: el.hasAttribute("data-in"), opacity: getComputedStyle(el).opacity, transform: getComputedStyle(el).transform } : null;
     });
-    check(Boolean(held && held.below && !held.arrived && held.opacity === "0"), "a reveal below the fold is still held 3 s after load, so it can rise when reached", JSON.stringify(held));
+    // Website check (3 Dec, Bex): a held reveal is fully visible and only
+    // sits 8px low, so it is never blank or faded before it is reached.
+    check(Boolean(held && held.below && !held.arrived && held.opacity === "1" && held.transform !== "none"), "a reveal below the fold is still held (fully visible, 8px low) 3 s after load, so it can rise when reached", JSON.stringify(held));
     await page.evaluate(() => document.querySelector("#chooser")?.scrollIntoView({ behavior: "instant", block: "start" }));
     await page.waitForTimeout(100);
     const rising = await page.evaluate(() => {
       const el = document.querySelector("#chooser [data-reveal]");
-      return el ? { arrived: el.hasAttribute("data-in"), opacity: Number(getComputedStyle(el).opacity) } : null;
+      return el ? { arrived: el.hasAttribute("data-in"), opacity: Number(getComputedStyle(el).opacity), transform: getComputedStyle(el).transform } : null;
     });
-    check(Boolean(rising && rising.arrived && rising.opacity < 1), "that reveal is on its way in 100 ms after being scrolled to", JSON.stringify(rising));
+    check(Boolean(rising && rising.arrived && rising.opacity === 1 && rising.transform !== "none"), "that reveal is on its way in 100 ms after being scrolled to, at full opacity", JSON.stringify(rising));
     for (const t of [100, 250, 400, 550, 700, 1000]) {
       await page.screenshot({ path: `${OUT}/frames/home-chooser-${pad(t)}ms-375.png` });
       await page.waitForTimeout(150);
@@ -624,7 +628,7 @@ try {
 
   // 8. Squish Buttons, Bounce Badges and the Departure Board (brief 22, M3).
   {
-    // Squish: the front door's "Get the app" lifts 2px on hover, squashes
+    // Squish: the front door's "Add PortPass to your phone" lifts 2px on hover, squashes
     // on press and springs back; a pricing plan's button, which is about
     // money, never moves.
     const desktop = await browser.newContext({ viewport: { width: 1440, height: 900 } });
@@ -633,7 +637,7 @@ try {
     await heroSettled(wide);
     const transformOf = (locator) => locator.evaluate((node) => getComputedStyle(node).transform);
     const button = wide.locator('.fd-actions .home-button[href="/app"]').first();
-    check((await button.count()) > 0, "the front door's \"Get the app\" button is on / for the Squish checks");
+    check((await button.count()) > 0, "the front door's \"Add PortPass to your phone\" button is on / for the Squish checks");
     if ((await button.count()) > 0) {
       const box = await button.boundingBox();
       await wide.mouse.move(box.x + box.width / 2, box.y + box.height / 2);

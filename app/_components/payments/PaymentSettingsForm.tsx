@@ -5,7 +5,10 @@ import { useState, type FormEvent } from "react";
 import type { PaymentSettings } from "@/db/paymentRequests";
 import { getPaidProblem, methodLabel, type RequestMethod } from "@/lib/paymentRequests/rules";
 
-const METHODS: RequestMethod[] = ["cash", "bank_transfer", "kanoo_wallet_manual"];
+// Kanoo isn't offered for now ("dont mention kanoo yet", Bex, 3 Dec): it
+// shows only for a business that already chose it, so its settings still
+// save. No business had chosen it when this changed.
+const OFFERED: RequestMethod[] = ["cash", "bank_transfer"];
 const METHOD_HINT: Record<RequestMethod, string> = {
   cash: "Paid to you in person.",
   bank_transfer: "Customers transfer to your account and quote their reference.",
@@ -21,6 +24,7 @@ const METHOD_HINT: Record<RequestMethod, string> = {
 export function PaymentSettingsForm({ apiBase, initial, suggestedPrefix, canEdit, saveLabel = "Save", onSaved }: { apiBase: string; initial: PaymentSettings | null; suggestedPrefix: string; canEdit: boolean; saveLabel?: string; onSaved?: (ready: boolean) => void }) {
   const router = useRouter();
   const [methods, setMethods] = useState<RequestMethod[]>(initial?.acceptedMethods ?? []);
+  const METHODS: RequestMethod[] = (initial?.acceptedMethods ?? []).includes("kanoo_wallet_manual") ? [...OFFERED, "kanoo_wallet_manual"] : OFFERED;
   const [form, setForm] = useState({
     referencePrefix: initial?.referencePrefix ?? suggestedPrefix,
     bankName: initial?.bankName ?? "",

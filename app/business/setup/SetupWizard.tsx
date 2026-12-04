@@ -196,7 +196,7 @@ export function SetupWizard(props: Props) {
       });
       setOfferings(data.offerings);
       setOffer(emptyOffering);
-      setNotice(offer.price ? "Saved." : "Saved as a draft — it won't show until it has a price.");
+      setNotice(offer.price ? "Saved." : "Saved as a draft. It won't show until it has a price.");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not save.");
     } finally {
@@ -352,7 +352,7 @@ export function SetupWizard(props: Props) {
             <input type="file" aria-label="Choose a logo" accept="image/*" disabled={busy} onChange={(e) => { const f = e.target.files?.[0]; if (f) void upload("logo", f); e.target.value = ""; }} />
           </div>
           <div className="wiz-upload">
-            <span>Photos ({images.length}/8) — the first, or the one you star, is the main photo</span>
+            <span>Photos ({images.length}/8). The first, or the one you star, is the main photo</span>
             <label className="wiz-consent wiz-children">
               <input type="checkbox" checked={business.photoConsentRequired} disabled={business.photoConsentRequired || busy} onChange={(e) => { if (e.target.checked) void requireConsent(); }} />
               <span>{business.photoConsentRequired ? "Children appear in some of my photos: each photo needs your tick below before it is shown." : "Children appear in some of my photos"}</span>
@@ -399,8 +399,8 @@ export function SetupWizard(props: Props) {
           {contrast !== null && (
             <p className={`auth-hint${contrast < 4.5 ? " wiz-warn" : ""}`}>
               {contrast >= 4.5
-                ? `White text on this colour reads at ${contrast.toFixed(1)}:1 — good.`
-                : `White text on this colour would be hard to read (${contrast.toFixed(1)}:1). On buttons we'd use ${suggestion} instead — a darker shade of the same colour. `}
+                ? `White text on this colour reads at ${contrast.toFixed(1)}:1. Good.`
+                : `White text on this colour would be hard to read (${contrast.toFixed(1)}:1). On buttons we'd use ${suggestion} instead, a darker shade of the same colour. `}
               {contrast < 4.5 && suggestion && <button type="button" className="auth-text-button" onClick={() => setBrand(suggestion)}>Use {suggestion}</button>}
             </p>
           )}
@@ -414,14 +414,14 @@ export function SetupWizard(props: Props) {
 
       {step === 4 && (
         <div className="auth-form">
-          <p className="auth-lead">What people book. An offering saves without a price, but it stays a draft — <strong>no price, no publish</strong>.</p>
+          <p className="auth-lead">What people book. An offering saves without a price, but it stays a draft: <strong>no price, no publish</strong>.</p>
           {offerings.length > 0 && (
             <ul className="wiz-list">
               {offerings.map((o) => (
                 <li key={o.id}>
                   <div>
                     <strong>{o.name}</strong>
-                    <span>{o.priceCents === null ? "Draft — no price" : `$${(o.priceCents / 100).toFixed(o.priceCents % 100 ? 2 : 0)}${o.priceUnit ? ` ${PRICE_UNITS.find((u) => u.value === o.priceUnit)?.label.toLowerCase() ?? o.priceUnit}` : ""}`}{o.scheduleText ? ` · ${o.scheduleText}` : ""}</span>
+                    <span>{o.priceCents === null ? "Draft: no price" : `$${(o.priceCents / 100).toFixed(o.priceCents % 100 ? 2 : 0)}${o.priceUnit ? ` ${PRICE_UNITS.find((u) => u.value === o.priceUnit)?.label.toLowerCase() ?? o.priceUnit}` : ""}`}{o.scheduleText ? ` · ${o.scheduleText}` : ""}</span>
                   </div>
                   <div>
                     <button type="button" onClick={() => setOffer({ id: o.id, name: o.name, summary: o.summary ?? "", price: o.priceCents === null ? "" : String(o.priceCents / 100), priceUnit: o.priceUnit ?? "", duration: o.scheduleText ?? "", capacity: o.capacity === null ? "" : String(o.capacity) })}>Edit</button>

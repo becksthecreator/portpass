@@ -10,6 +10,9 @@ import "./front-door.css";
 // Bahamas Weddings By The Sea ceremony (Bex approved, 24 Nov: we
 // advertise that client's site too). The line under the headline is
 // option B's every-business line, which Bex accepts as true.
+// Website check (3 Dec): no "pay it" or "One app". Customers pay the
+// business directly, and /app adds PortPass to the home screen; there is
+// no store app.
 // The screen is the demo business's payment request page, which carries its
 // own "Demo business: example data" banner.
 
@@ -18,10 +21,10 @@ function Words() {
     <div className="fd-words">
       <p className="fd-kicker">PortPass Bahamas</p>
       <h1 className="fd-title" id="fd-title">
-        <span className="fd-phrase">Find it,</span> <span className="fd-phrase">book it,</span> <span className="fd-phrase">pay it.</span>{" "}
-        <span className="fd-phrase fd-one">One app.</span>
+        <span className="fd-phrase">Book local businesses</span>{" "}
+        <span className="fd-phrase fd-one">across The Bahamas.</span>
       </h1>
-      <p className="fd-lede">Classes, tours, tables, appointments and events from businesses across The Bahamas. Book in a few taps, pay the way you already do, and keep it all on your phone.</p>
+      <p className="fd-lede">Classes, tours, tables, appointments and events. Book online, then pay the business directly by cash or bank transfer.</p>
       <form className="fd-search" action="/search" method="get" role="search">
         <label className="fd-search-label" htmlFor="fd-q">What are you looking for?</label>
         <div className="fd-search-row">
@@ -30,8 +33,8 @@ function Words() {
         </div>
       </form>
       <div className="fd-actions">
-        <Link className="home-button" href="/app">Get the app</Link>
-        <Link className="fd-owner" href="/apply">Run a business? Put it on PortPass →</Link>
+        <Link className="home-button" href="/app">Add PortPass to your phone</Link>
+        <Link className="fd-owner" href="/business">Run a business? See what PortPass does for it →</Link>
       </div>
     </div>
   );

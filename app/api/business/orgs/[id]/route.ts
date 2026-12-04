@@ -84,7 +84,7 @@ export async function PATCH(request: Request, ctx: Ctx) {
       if (!v) patch[key] = null;
       else {
         const e164 = normalizePhoneE164(v);
-        if (!e164) return NextResponse.json({ error: "Enter a phone number we can dial, like 423-8161 or +1 242 423 8161." }, { status: 400 });
+        if (!e164) return NextResponse.json({ error: "Enter a phone number we can dial, like 555-0123 or +1 242 555 0123." }, { status: 400 });
         patch[key] = e164;
       }
     }

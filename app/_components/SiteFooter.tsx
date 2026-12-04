@@ -43,7 +43,7 @@ export async function SiteFooter({ orgLine, tide = false }: { orgLine?: string; 
         <nav aria-label="More">
           <Link href="/login">Sign in</Link>
           <Link href="/signup">Create an account</Link>
-          <Link href="/apply">For business</Link>
+          <Link href="/business">For business</Link>
           <Link href="/pricing" transitionTypes={types}>Pricing</Link>
           {guides.length > 0 && <Link href="/guides">Guides</Link>}
           <Link href="/about" transitionTypes={types}>About</Link>

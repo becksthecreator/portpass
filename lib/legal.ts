@@ -21,9 +21,16 @@ export type LegalDocument = {
 };
 
 export const PRIVACY_POLICY: LegalDocument = {
-  version: 3,
-  updated: "2026-11-27",
+  version: 4,
+  updated: "2026-12-03",
   changelog: [
+    {
+      version: 4,
+      date: "2026-12-03",
+      changes: [
+        "Says how we find businesses to invite: a founder looks each one up by hand, and we never use a program to copy a directory or a website.",
+      ],
+    },
     {
       version: 3,
       date: "2026-11-27",

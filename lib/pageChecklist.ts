@@ -92,7 +92,7 @@ export function pageChecklist(facts: PageFacts): ChecklistItem[] {
       key: "get_paid",
       label: "Get paid",
       done: facts.getPaidDone,
-      detail: facts.getPaidDone ? "Customers know how to pay you." : "Say how customers pay you (cash, bank transfer or a Kanoo wallet transfer). You need this to send a payment request.",
+      detail: facts.getPaidDone ? "Customers know how to pay you." : "Say how customers pay you (cash or bank transfer). You need this to send a payment request.",
       href: settings(5),
       action: "Finish Get paid",
     },

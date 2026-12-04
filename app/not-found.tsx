@@ -25,7 +25,7 @@ export default function NotFound() {
         <p>It may have moved, or the link might be mistyped. Here&rsquo;s where you probably meant to go:</p>
         <nav style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 10, margin: "22px 0 12px" }} aria-label="Where to go">
           <Link href="/search" className="header-link">Search PortPass</Link>
-          <Link href="/app" className="header-link">Get the app</Link>
+          <Link href="/app" className="header-link">Add PortPass to your phone</Link>
         </nav>
         <p style={{ margin: "0 0 28px", fontSize: ".9rem", color: "var(--muted)" }}>For every kind of business: {kinds}.</p>
         <Link className="primary-button" href="/">Back to PortPass →</Link>
