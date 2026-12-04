@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { bodyOf, readJson } from "@/lib/api/body";
 import { createAuthClient } from "@/lib/auth/server";
 import { clientIp, createRateLimiterWithRetry } from "@/lib/auth/rateLimit";
+import { rejectCrossSite } from "@/lib/auth/sameOrigin";
 import { appLimitFailure, supabaseSendFailure, type SendFailure } from "@/lib/auth/sendErrors";
 import { normalizePhoneE164 } from "@/lib/phone";
 import { isKnownSectionSlug } from "@/db/categories";
@@ -34,6 +35,8 @@ function fail(f: SendFailure, reason: string) {
 const Body = bodyOf(["email", "mode", "intent", "fullName", "phone", "source", "businessName", "section"]);
 
 export async function POST(request: Request) {
+  const crossSite = rejectCrossSite(request);
+  if (crossSite) return crossSite;
   const ip = clientIp(request);
   const ipHit = ipLimit(ip);
   if (ipHit.limited) return fail(appLimitFailure("ip", ipHit.retryAfter), "ip_limit");

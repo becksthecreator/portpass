@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { ATTRIBUTION_COOKIE, ATTRIBUTION_MAX_AGE_SECONDS, attributionFromRequest, isFutprepPath, isShopOwnPath, mergeAttribution, parseAttributionCookie, serializeAttributionCookie, shopAttributionCookie, shopSlugFromPath } from "@/lib/attribution";
 import { needsSession, updateSession } from "@/lib/auth/middleware";
-import { isBusinessApi, isFutprepStaffApi, rejectCrossSite } from "@/lib/auth/sameOrigin";
+import { isBusinessApi, isFutprepStaffApi, rejectCrossSiteChange } from "@/lib/auth/sameOrigin";
 import { futprepAppRoute, isFutprepAppHost } from "@/lib/futprepAppHost";
 
 // Broadened from the old admin-only matcher so the domain-routing check
@@ -169,7 +169,7 @@ export async function middleware(request: NextRequest) {
   // one of them (lib/auth/sameOrigin.ts). So is a change to My business's
   // APIs (/api/business/*), which ride the business team's sign-in.
   if (isFutprepStaffApi(pathname) || isBusinessApi(pathname)) {
-    const refused = rejectCrossSite(request);
+    const refused = rejectCrossSiteChange(request);
     if (refused) return refused;
   }
 

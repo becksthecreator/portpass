@@ -29,6 +29,12 @@ type Props = {
   initialName?: string;
   // Where the sign-up link came from (its utm_source), as a short tag.
   source?: string | null;
+  // The fallback under the password form (normal sign-in brief): no
+  // "Which one are you?" and no business fields (those come once the
+  // account exists), plus a way back to the password form.
+  fallback?: boolean;
+  onBack?: () => void;
+  onSwitch?: () => void;
 };
 
 type Fields = { fullName: string; email: string; phone: string; businessName: string; section: string };
@@ -43,7 +49,7 @@ const PASTE_MAX = 8;
 // needs (sign-in: just the email) and asks for a code; step 2 is the code
 // itself -- a single input styled as six boxes rather than six inputs, so
 // iOS/Android one-time-code autofill and paste both land in one place.
-export function OtpForm({ mode, next, initialIntent = null, phoneEnabled = false, sections, google = null, notice = null, initialEmail = "", initialName = "", source = null }: Props) {
+export function OtpForm({ mode, next, initialIntent = null, phoneEnabled = false, sections, google = null, notice = null, initialEmail = "", initialName = "", source = null, fallback = false, onBack, onSwitch }: Props) {
   const sectionOptions: SectionOption[] = sections ?? SECTIONS.map((s) => ({ slug: s.slug, name: s.name }));
   const [intent, setIntent] = useState<Intent | null>(mode === "login" ? "customer" : initialIntent);
   const [fields, setFields] = useState<Fields>({ fullName: initialName, email: initialEmail, phone: "", businessName: "", section: "" });
@@ -75,14 +81,14 @@ export function OtpForm({ mode, next, initialIntent = null, phoneEnabled = false
     setError("");
     try {
       const payload: Record<string, string> = { email: fields.email.trim(), mode };
-      if (mode === "signup" && intent) {
-        payload.intent = intent;
+      if (mode === "signup" && (intent || fallback)) {
+        if (intent) payload.intent = intent;
         // A customer is asked for an email only (brief 18, F2); the name is
         // added on My account. A guest-first link may already carry one.
         if (fields.fullName.trim()) payload.fullName = fields.fullName.trim();
-        if (intent === "business") payload.phone = fields.phone.trim();
+        if (intent === "business" && !fallback) payload.phone = fields.phone.trim();
         if (source) payload.source = source;
-        if (intent === "business") {
+        if (intent === "business" && !fallback) {
           payload.businessName = fields.businessName.trim();
           payload.section = fields.section;
         }
@@ -132,7 +138,7 @@ export function OtpForm({ mode, next, initialIntent = null, phoneEnabled = false
 
   function onDetails(event: FormEvent) {
     event.preventDefault();
-    if (mode === "signup") {
+    if (mode === "signup" && !fallback) {
       if (!intent) {
         setError("Choose one of the two options above.");
         return;
@@ -217,7 +223,13 @@ export function OtpForm({ mode, next, initialIntent = null, phoneEnabled = false
 
   return (
     <div className="auth-card">
-      {mode === "signup" ? (
+      {fallback ? (
+        <>
+          <div className="eyebrow"><span className="eyebrow-dot" />{mode === "signup" ? "Create your PortPass account" : "Sign in with a code"}</div>
+          <h1>{mode === "signup" ? "Create your account." : "Sign in with a code."}</h1>
+          <p className="auth-lead">{mode === "signup" ? "We’ll email you a 6-digit code to confirm it’s you. No password needed." : "We’ll email you a 6-digit code. No password needed."}</p>
+        </>
+      ) : mode === "signup" ? (
         <>
           <div className="eyebrow"><span className="eyebrow-dot" />Create your PortPass account</div>
           <h1>Which one are you?</h1>
@@ -242,7 +254,7 @@ export function OtpForm({ mode, next, initialIntent = null, phoneEnabled = false
 
       {notice && <p className="form-error" role="alert">{notice}</p>}
 
-      {google && (mode === "login" || intent) && (
+      {google && (mode === "login" || intent || fallback) && (
         <>
           <a className="auth-google" href={`${google}${google.includes("?") ? "&" : "?"}intent=${intent ?? ""}`} rel="nofollow">
             <span className="auth-google-mark" aria-hidden="true">G</span>
@@ -253,14 +265,17 @@ export function OtpForm({ mode, next, initialIntent = null, phoneEnabled = false
       )}
 
       <form className="auth-form" onSubmit={onDetails}>
-        {mode === "signup" && intent === "business" && (
+        {mode === "signup" && fallback && (
+          <label><span>Your name</span><input autoComplete="name" maxLength={120} value={fields.fullName} onChange={(e) => set("fullName", e.target.value)} /></label>
+        )}
+        {mode === "signup" && !fallback && intent === "business" && (
           <label><span>Your name *</span><input autoComplete="name" required maxLength={120} value={fields.fullName} onChange={(e) => set("fullName", e.target.value)} /></label>
         )}
         <label><span>Email *</span><input type="email" inputMode="email" autoComplete="email" required maxLength={254} value={fields.email} onChange={(e) => set("email", e.target.value)} /></label>
-        {mode === "signup" && intent === "business" && (
+        {mode === "signup" && !fallback && intent === "business" && (
           <label><span>Phone (WhatsApp) *</span><PhoneInput required value={fields.phone} onChange={(v) => set("phone", v)} /></label>
         )}
-        {mode === "signup" && intent === "business" && (
+        {mode === "signup" && !fallback && intent === "business" && (
           <>
             <label><span>Business name *</span><input autoComplete="organization" required maxLength={150} value={fields.businessName} onChange={(e) => set("businessName", e.target.value)} /></label>
             <label>
@@ -280,14 +295,17 @@ export function OtpForm({ mode, next, initialIntent = null, phoneEnabled = false
           </p>
         )}
         <div className="auth-actions">
-          <button className="primary-button" type="submit" disabled={busy || resendIn > 0 || (mode === "signup" && !intent)}>{busy ? "Sending…" : waitLabel ? `Wait ${waitLabel}` : google ? "Continue with email →" : "Send code →"}</button>
+          <button className="primary-button" type="submit" disabled={busy || resendIn > 0 || (mode === "signup" && !intent && !fallback)}>{busy ? "Sending…" : waitLabel ? `Wait ${waitLabel}` : google ? "Continue with email →" : "Send code →"}</button>
           {phoneEnabled && <button className="auth-text-button" type="button" disabled>Use my phone number instead</button>}
         </div>
       </form>
 
       <p className="auth-legal">By continuing you confirm you are 18 or older and agree to our <Link href="/terms">Terms of Service</Link> and <Link href="/privacy">Privacy Policy</Link>.</p>
 
-      {mode === "login" ? (
+      {onBack && <p className="auth-alt"><button className="auth-link" type="button" onClick={onBack}>← Use a password instead</button></p>}
+      {mode === "signup" && onSwitch ? (
+        <p className="auth-alt">Already have an account? <button className="auth-link" type="button" onClick={onSwitch}>Sign in</button></p>
+      ) : mode === "login" ? (
         <>
           <p className="auth-alt">New here? You don&rsquo;t need an account to book. <Link href="/">Browse PortPass</Link>. Want one anyway? <Link href={signupHref}>Create an account</Link>.</p>
           <p className="auth-business-link"><Link href="/business">I run a business</Link></p>

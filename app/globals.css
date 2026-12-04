@@ -5538,6 +5538,15 @@ a.admin-tile:hover{border-color:var(--sky)}
 .auth-divider{display:flex;align-items:center;gap:12px;margin:18px 0 6px;color:var(--muted);font-size:.78rem;text-transform:uppercase;letter-spacing:.08em}
 .auth-divider::before,.auth-divider::after{content:"";flex:1;height:1px;background:var(--line)}
 .auth-business-link{margin:14px 0 0;font-size:.82rem}
+/* Password sign-in (normal sign-in brief): the label row with "Forgot password?", and Show/Hide inside the field */
+.auth-field{display:flex;flex-direction:column;gap:9px;min-width:0}
+.auth-label-row{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.auth-label-row label{font-size:.74rem;font-weight:800}
+.auth-small{font-size:.8rem}
+.auth-password{position:relative}
+.auth-password input{padding-right:64px}
+.auth-show{position:absolute;right:0;top:50%;transform:translateY(-50%);min-height:44px;min-width:56px;padding:0 4px;background:none;border:0;color:var(--harbour);font-size:.82rem;font-weight:800;cursor:pointer}
+a.auth-door{text-decoration:none}
 .auth-business-link a{color:var(--muted);text-decoration:underline;text-underline-offset:3px}
 /* Guest first: the confirmation screens' "Save this to a free account" card. */
 .confirmation-save{margin:26px auto 0;max-width:520px;padding:16px 18px;border:1px solid var(--line);border-radius:14px;background:var(--paper);text-align:left;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between}

@@ -52,7 +52,7 @@ export default function TermsPage() {
         <ul>
           <li>You must be 18 or older.</li>
           <li>Give your real name and an email address you control. Each email address has one account.</li>
-          <li>You sign in with a code sent to your email, or with Google where the sign-in page offers it. Keep your email account secure: anyone who can read your email can sign in as you.</li>
+          <li>You sign in with your email address and a password, or with Google where the sign-in page offers it. Use a password of at least 10 characters that you do not use anywhere else, and keep it to yourself. Keep your email account secure too: anyone who can read your email can set a new password and sign in as you.</li>
           <li>Tell us straight away if you think someone else has used your account.</li>
         </ul>
         <p>

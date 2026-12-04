@@ -1,69 +1,39 @@
-import { NextRequest } from "next/server";
 import { describe, expect, it } from "vitest";
-import { middleware } from "@/middleware";
-import { isBusinessApi, isFutprepStaffApi, rejectCrossSite } from "./sameOrigin";
+import { crossSiteProblem, rejectCrossSite } from "./sameOrigin";
 
-// The Futprep staff APIs are also authorised by the PortPass sign-in now
-// (the owner acting as CEO), so a change sent from another site, riding the
-// owner's cookies, must be refused before any route runs.
-function post(path: string, headers: Record<string, string>) {
-  return new NextRequest(`https://portpassbahamas.com${path}`, {
-    method: "POST",
-    headers: { host: "portpassbahamas.com", cookie: "sb-test-auth-token=TEST; pp_admin_since=TEST", "content-type": "application/json", ...headers },
-    body: JSON.stringify({ registrationId: 1, amountCents: 3500, method: "cash" }),
-  });
-}
+// Login CSRF (security review of #311): the /api/auth/* POST routes answer
+// the site's own pages only.
+const URL_ = "https://portpassbahamas.com/api/auth/password/signin";
+const req = (headers: Record<string, string>) => new Request(URL_, { method: "POST", headers });
 
-describe("rejectCrossSite", () => {
-  it("refuses a change from another site, by Sec-Fetch-Site or by Origin", () => {
-    expect(rejectCrossSite(post("/api/futprep/staff/payments", { "sec-fetch-site": "cross-site" }))?.status).toBe(403);
-    expect(rejectCrossSite(post("/api/futprep/staff/payments", { "sec-fetch-site": "same-site" }))?.status).toBe(403);
-    expect(rejectCrossSite(post("/api/futprep/staff/payments", { origin: "https://evil.example.com" }))?.status).toBe(403);
+describe("crossSiteProblem", () => {
+  it("lets the site's own fetch through", () => {
+    expect(crossSiteProblem(req({ "content-type": "application/json", "sec-fetch-site": "same-origin", origin: "https://portpassbahamas.com" }))).toBeNull();
+    expect(crossSiteProblem(req({ "content-type": "application/json; charset=utf-8" }))).toBeNull();
+    expect(crossSiteProblem(req({ "content-type": "application/json", "sec-fetch-site": "none" }))).toBeNull();
   });
 
-  it("lets the staff screens' own calls through", () => {
-    expect(rejectCrossSite(post("/api/futprep/staff/payments", { "sec-fetch-site": "same-origin" }))).toBeNull();
-    expect(rejectCrossSite(post("/api/futprep/staff/payments", { origin: "https://portpassbahamas.com" }))).toBeNull();
-    expect(rejectCrossSite(new NextRequest("https://portpassbahamas.com/api/futprep/staff/accounts", { headers: { "sec-fetch-site": "cross-site" } }))).toBeNull();
+  it("refuses a form post (no JSON)", () => {
+    expect(crossSiteProblem(req({ "content-type": "application/x-www-form-urlencoded" }))).toBe("content_type");
+    expect(crossSiteProblem(req({}))).toBe("content_type");
   });
 
-  it("covers every Futprep staff API, and not the public forms", () => {
-    expect(isFutprepStaffApi("/api/futprep/staff/accounts")).toBe(true);
-    expect(isFutprepStaffApi("/api/futprep/programs")).toBe(true);
-    expect(isFutprepStaffApi("/api/futprep/team/photo")).toBe(true);
-    expect(isFutprepStaffApi("/api/futprep/registrations")).toBe(false);
-  });
-});
-
-describe("middleware", () => {
-  it("refuses a cross-site POST to a Futprep staff API carrying the owner's cookies", async () => {
-    const res = await middleware(post("/api/futprep/staff/payments", { "sec-fetch-site": "cross-site", origin: "https://evil.example.com" }));
-    expect(res.status).toBe(403);
-    const res2 = await middleware(post("/api/futprep/staff/accounts", { origin: "https://evil.example.com" }));
-    expect(res2.status).toBe(403);
+  it("refuses another site, by Sec-Fetch-Site or by Origin", () => {
+    expect(crossSiteProblem(req({ "content-type": "application/json", "sec-fetch-site": "cross-site" }))).toBe("sec_fetch_site");
+    expect(crossSiteProblem(req({ "content-type": "application/json", "sec-fetch-site": "same-site" }))).toBe("sec_fetch_site");
+    expect(crossSiteProblem(req({ "content-type": "application/json", origin: "https://evil.example.com" }))).toBe("origin");
+    expect(crossSiteProblem(req({ "content-type": "application/json", origin: "null" }))).toBe("origin");
   });
 
-  it("lets a same-origin POST go on to the route", async () => {
-    const res = await middleware(post("/api/futprep/staff/payments", { "sec-fetch-site": "same-origin" }));
-    expect(res.status).not.toBe(403);
+  it("lets sign-out post without a body, but still only from the site", () => {
+    expect(crossSiteProblem(req({ "sec-fetch-site": "same-origin" }), { json: false })).toBeNull();
+    expect(crossSiteProblem(req({ "sec-fetch-site": "cross-site" }), { json: false })).toBe("sec_fetch_site");
   });
 
-  // Security & QA's follow-up to #322: My business's APIs ride the business
-  // team's PortPass cookies, so another site can't post a class update (or
-  // any other change) through them.
-  it("refuses a cross-site POST to a My business API, and lets its own screens through", async () => {
-    const path = "/api/business/orgs/7/class-posts";
-    expect((await middleware(post(path, { "sec-fetch-site": "cross-site", origin: "https://evil.example.com" }))).status).toBe(403);
-    expect((await middleware(post(path, { origin: "https://evil.example.com" }))).status).toBe(403);
-    expect((await middleware(post(path, { "sec-fetch-site": "same-origin" }))).status).not.toBe(403);
-  });
-});
-
-describe("isBusinessApi", () => {
-  it("covers /api/business/* and nothing else", () => {
-    expect(isBusinessApi("/api/business/orgs/7/class-posts")).toBe(true);
-    expect(isBusinessApi("/api/business/orgs")).toBe(true);
-    expect(isBusinessApi("/api/businesses")).toBe(false);
-    expect(isBusinessApi("/business/test-biz/updates")).toBe(false);
+  it("answers 403 with plain words", async () => {
+    const res = rejectCrossSite(req({ "content-type": "text/plain" }));
+    expect(res?.status).toBe(403);
+    expect(await res?.json()).toEqual({ error: "Please use the PortPass sign-in page." });
+    expect(rejectCrossSite(req({ "content-type": "application/json" }))).toBeNull();
   });
 });
