@@ -89,6 +89,7 @@ const OWNER_NOUN: Record<string, string> = {
   "sound-equipment": "a sound-equipment business",
   "party-rentals": "a party-rental business",
   "photo-booths": "a photo-booth business",
+  "performing-arts": "a performing arts school",
   weddings: "a wedding business",
   "wedding-venues": "a wedding venue",
   "photo-video": "a photo or video business",
@@ -96,6 +97,8 @@ const OWNER_NOUN: Record<string, string> = {
   services: "a service business",
   photography: "a photo or video business",
   "phone-tech-repair": "a repair shop",
+  tutoring: "a tutoring business",
+  "cleaning-pressure-washing": "a cleaning or pressure-washing business",
   shop: "a Bahamian brand",
   "apparel-merch": "an apparel or merch brand",
 };

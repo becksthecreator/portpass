@@ -1,5 +1,8 @@
-// The compiled mirror of the categories table: six sections and their
-// subsections as set for round 5 (27 Sept). At runtime the table is the
+// The compiled mirror of the categories table: the sections and their
+// subsections as set for round 5 (27 Sept), plus Cleaning & Pressure
+// Washing (migration 202610280017). Education & Tutoring, with Tutoring and
+// Performing Arts, is added hidden by the same migration and joins this
+// list when it is shown. At runtime the table is the
 // source of truth (db/categories.ts; the admin edits it, no deploy needed).
 // This list exists for the moments there is no database to ask -- CI's
 // build, a Supabase hiccup -- and for client components that render a
@@ -77,11 +80,12 @@ export const SECTIONS = [
   {
     slug: "services",
     name: "Services",
-    line: "Photographers, videographers and phone repair you can book.",
+    line: "Cleaners, photographers and repairs you can book.",
     href: "/services",
     subsections: [
       { slug: "photography", name: "Photo & Video" },
       { slug: "phone-tech-repair", name: "Phone & Tech Repair" },
+      { slug: "cleaning-pressure-washing", name: "Cleaning & Pressure Washing" },
     ],
   },
   {
