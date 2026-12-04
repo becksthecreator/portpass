@@ -14,6 +14,7 @@
 //
 // Every step is photographed at 375px into ./screenshots, the emails too.
 // Both TEST accounts are deleted at the end.
+import { randomBytes } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
 import { assertLocalSupabase } from "../../lib/localStackOnly.mjs";
@@ -25,7 +26,7 @@ assertLocalSupabase();
 const admin = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SECRET_KEY);
 mkdirSync("screenshots", { recursive: true });
 
-const TAG = Math.random().toString(36).slice(2, 8);
+const TAG = randomBytes(4).toString("hex");
 const NEW_EMAIL = `test-delete-password-new-${TAG}@test.portpass.local`;
 const OLD_EMAIL = `test-delete-password-old-${TAG}@test.portpass.local`;
 // Throwaway passwords for throwaway accounts on a throwaway stack.
