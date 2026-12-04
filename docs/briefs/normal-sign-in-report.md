@@ -108,3 +108,10 @@ The PR body has these with the exact text to paste. "Confirm email" is already o
 * The settings answer is cached for 5 minutes, so flipping "Confirm email" takes up to 5 minutes to show.
 * The in-memory rate limits can be bypassed through Supabase's own `/auth/v1/token`. Supabase's rate limits and the leaked-password check are the real brute-force control, hence the dashboard steps.
 * A stranger who pre-registers an address can still set the name and the `?as=`/`?next=` tags on that unconfirmed account (`user_metadata`). The owner's first sign-in uses them (profile name, first landing). There is no access and no password. The name can be changed on My account.
+
+## End-to-end run in CI (4 Dec, instead of a phone check)
+
+* The workflow "Normal sign-in end to end (TEST data)" (`.github/workflows/password-signin-e2e.yml`) runs `scripts/e2e/password-signin.mjs` at 375px. It runs against a throwaway local Supabase stack, and every email goes to its mail catcher. No production data is used and nothing is sent.
+* The local stack uses production's templates (`supabase/templates/`, set in `supabase/config.toml`), so the links follow the same `/confirm?token_hash=…` path. It also has the same 10-character minimum and secure password change. The job turns on sign-ups and "Confirm email" for its own run only.
+* It covers: sign up, the Confirm signup email, Choose a password, /welcome, sign out, a wrong password, sign in, then an existing account with no password using Forgot password, the reset email, a new password and sign-in, and the "Password changed" email. Screenshots of every step and every email are in the `password-signin` artifact.
+* The local "Password changed" email uses a short PortPass wording. Production uses Supabase's own.
