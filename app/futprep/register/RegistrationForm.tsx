@@ -3,6 +3,8 @@
 import { ShareOnWhatsApp } from "@/app/_components/blocks/WhatsAppActions";
 import { formatPriceCents } from "@/app/_components/blocks/format";
 import { PhoneInput } from "@/app/_components/PhoneInput";
+import { PromotionChoiceFields } from "@/app/_components/PromotionChoiceFields";
+import { NO_PROMOTIONS, type PromotionChoice } from "@/lib/promotions";
 import { InstallPrompt } from "@/app/_components/InstallPrompt";
 import { recordGrowthEvent } from "@/app/_components/GrowthBeacon";
 import { track } from "@/lib/analytics";
@@ -153,6 +155,8 @@ export function RegistrationForm({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [result, setResult] = useState<RegistrationResult | null>(null);
+  // Offers and news from PortPass, for the parent only.
+  const [promotions, setPromotions] = useState<PromotionChoice>({ ...NO_PROMOTIONS });
 
   const selectedProgram = useMemo(
     () => availability.find((offer) => offerKey(offer) === form.offerKey),
@@ -270,6 +274,7 @@ export function RegistrationForm({
           trialSessionId: isTrial ? chosenSaturday?.sessionId ?? null : null,
           joinFromTrialCode: joinApplies && joinQuote ? joinQuote.code : null,
           ...attribution,
+          promotions,
         }),
       });
       const data = await response.json() as { registration?: RegistrationResult; error?: string; referenceCode?: string };
@@ -573,6 +578,8 @@ export function RegistrationForm({
                 <span>I confirm that I am the parent/legal guardian or am authorized to register this child. I confirm that the information provided is accurate and complete. I understand and accept the normal risks associated with participation in football/soccer activities. I authorize Futprep staff to take reasonable action, including first aid and contacting emergency medical services, if necessary for my child&apos;s health or safety. I consent to Futprep and authorized PortPass users securely using the registration, medical, emergency, attendance and payment information provided to administer my child&apos;s participation. I confirm that the medical, special-needs and authorized-pickup information provided is current, and I agree to inform Futprep of any changes.</span>
               </label>
             </div>
+
+            <PromotionChoiceFields value={promotions} onChange={setPromotions} />
 
             <label className="signature-field">
               <span>Parent/guardian electronic signature *</span>

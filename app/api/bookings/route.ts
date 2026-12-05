@@ -8,6 +8,8 @@ import { clientIp, createRateLimiter } from "@/lib/auth/rateLimit";
 import { parseBookingInput } from "@/lib/bookings/input";
 import { sendBookingNewToOwners, sendBookingReceived } from "@/lib/bookings/send";
 import { nassauToday } from "@/lib/futprepTerms";
+import { saveFormPromotions } from "@/db/promotions";
+import { parsePromotionChoice } from "@/lib/promotions";
 import { defaultPrefix } from "@/lib/paymentRequests/rules";
 
 // @public-route: asking a business for a booking needs no account.
@@ -28,7 +30,7 @@ const perEmail = createRateLimiter(5, 10 * 60_000);
 const refuse = (error: string, status = 400, field?: string) => NextResponse.json(field ? { error, field } : { error }, { status });
 
 // The fields this route reads, and no others (lib/api/body.ts).
-const Body = bodyOf(["organizationSlug", "offeringSlug", "requestedDate", "requestedTime", "durationOrQty", "locationText", "notes", "customerName", "customerPhone", "customerEmail", "childFirstName", "guardianConfirmed", "attribution"]);
+const Body = bodyOf(["organizationSlug", "offeringSlug", "requestedDate", "requestedTime", "durationOrQty", "locationText", "notes", "customerName", "customerPhone", "customerEmail", "childFirstName", "guardianConfirmed", "attribution", "promotions"]);
 
 export async function POST(request: Request) {
   const read = await readJson(request, Body);
@@ -69,7 +71,11 @@ export async function POST(request: Request) {
       locationText: booking.locationText,
       childFirstName: booking.childFirstName,
     };
+    // Offers and news from PortPass: only if they ticked a box, and only
+    // for the adult asking (never the child named on the request).
+    const promotions = parsePromotionChoice(body.promotions);
     afterResponse(async () => {
+      await saveFormPromotions({ email: parsed.value.customerEmail, phoneE164: parsed.value.customerPhone, choice: promotions, source: "booking" });
       await sendBookingReceived(found.business.id, booking.customerEmail, { ...facts, bookingUrl: `${origin}/booking/${booking.token}` });
       const owners = await listOwnerEmails(found.business.id).catch(() => [] as string[]);
       await sendBookingNewToOwners(found.business.id, owners, { ...facts, bookingsUrl: `${origin}/business/${found.business.slug}/bookings` });

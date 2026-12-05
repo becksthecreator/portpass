@@ -15,6 +15,8 @@ import { formatPointsDelta, howPointsAreEarned, pointsEventLabel, POINTS_RULES }
 import { requireSignedIn } from "@/lib/auth/guards";
 import { destinationsFor } from "@/lib/auth/routing";
 import { MEMBER_PASS, PERKS } from "@/lib/hiddenFeatures";
+import { emailYesIsConfirmed, findPromotionContact } from "@/db/promotions";
+import { ContactPreferencesForm } from "./ContactPreferencesForm";
 import { NameForm } from "./NameForm";
 import { SignOutEverywhere } from "./SignOutEverywhere";
 import "@/app/_components/perks/perks.css";
@@ -44,7 +46,7 @@ export default async function AccountPage() {
   const session = await requireSignedIn("/account");
   const places = destinationsFor(session).filter((d) => d.kind !== "account");
   // Decoration on the page: a failed read shows an empty list, never an error.
-  const [perksUsed, booked, card, points, thisWeek] = await Promise.all([
+  const [perksUsed, booked, card, points, thisWeek, promotions] = await Promise.all([
     listMemberRedemptions(session.userId).catch((): MemberRedemption[] => []),
     listAccountBookings(session.email).catch((error): AccountBookings => {
       console.error("account: bookings not loaded", (error as { code?: string } | null)?.code ?? "");
@@ -59,11 +61,17 @@ export default async function AccountPage() {
       console.error("account: this week not loaded", (error as { code?: string } | null)?.code ?? "");
       return [];
     }),
+    // No row is a no: nobody is signed up for offers until they say so.
+    findPromotionContact({ userId: session.userId, email: session.email }).catch(() => null),
   ]);
   // A name made from the email address is only a stand-in ("Member" to a
   // business): ask for the real one here.
   const needsName = !card || card.firstName === "Member";
   const greeting = needsName ? "Welcome" : `Hi, ${card.firstName}`;
+
+  // A yes ticked on a booking or registration form shows here only once the
+  // person confirms it by ticking it on this page (db/promotions.ts).
+  const emailConfirmed = promotions?.emailOptIn ? await emailYesIsConfirmed(promotions.id).catch(() => false) : false;
 
   return (
     <main className="form-page auth-page theme-night">
@@ -213,6 +221,11 @@ export default async function AccountPage() {
             <div><dt>Phone</dt><dd>{session.profile?.phoneE164 ? formatPhoneDisplay(session.profile.phoneE164) : "—"}</dd></div>
           </dl>
           {!needsName && <NameForm current={session.profile?.fullName ?? ""} compact />}
+        </section>
+
+        <section className="account-section" aria-labelledby="account-contact">
+          <h2 id="account-contact">Contact preferences</h2>
+          <ContactPreferencesForm current={{ email: emailConfirmed, text: promotions?.textOptIn ?? false }} hasPhone={Boolean(session.profile?.phoneE164)} />
         </section>
 
         {places.length > 0 && (

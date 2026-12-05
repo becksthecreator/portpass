@@ -112,8 +112,11 @@ export default function PrivacyPage() {
         <p>
           <strong>Emails we send.</strong> Your sign-in code. For a child’s registration: that it was received, that a payment was recorded, and that it was confirmed. For a private session: that a coach accepted it, with the time, place and how to pay. If a business adds you to its team: an invitation. If you own a business on PortPass: a warning whenever its bank details are changed. These emails carry names, the class, amounts and your reference code. They never carry health or emergency details. We also email ourselves when someone asks to be listed, and the business when an enquiry arrives; those notes carry the names on the request.
         </p>
+        <p id="offers">
+          <strong>Offers and news from PortPass, only if you say yes.</strong> When you make an account, register or ask to book, you can tick “Send me offers and news from PortPass”, with a separate box for email and for text or WhatsApp. The boxes start unticked, and if you don’t tick one we send you none. Only the adult filling in the form is asked; we never send offers to a child, or use a child’s details for them. We record which you chose, when, where you chose it and the words you saw. Every offers email has a link to unsubscribe in one tap, without signing in, and you can change either choice any time under Contact preferences on My account. Emails about your bookings, registrations and classes still come whatever you choose.
+        </p>
         <p>
-          We do not sell your information. We do not use it for advertising. We do not send marketing emails, other than the message you asked for when you joined a “tell me when this opens” list.
+          We do not sell your information. We do not use it for advertising. We do not send marketing emails or texts, other than the message you asked for when you joined a “tell me when this opens” list and offers and news you said yes to.
         </p>
 
         <h2>Who we share it with</h2>
@@ -176,6 +179,7 @@ export default function PrivacyPage() {
           <li><strong>Registrations and bookings</strong> (names, contact details, class, attendance): kept as the business’s record while you are its customer, and for up to 7 years where a payment was recorded.</li>
           <li><strong>PortPass accounts:</strong> until you ask us to delete the account.</li>
           <li><strong>A record of emails we send you</strong> (your email address, what kind of email it was and whether it was delivered; never the email’s text): 12 months.</li>
+          <li><strong>Your offers-and-news choice</strong> (yes or no for email and for text, with when, where and the wording): kept as the record of what you agreed to. If you ask us to delete it, we do.</li>
           <li><strong>Sign-in codes:</strong> each one works once and stops working soon after it is sent.</li>
           <li><strong>Perks you have used:</strong> kept as your record and the business’s while you have an account. If your account is deleted, the record stays with the business without you on it.</li>
           <li><strong>Checks of a Member Pass by a business:</strong> 30 days.</li>

@@ -206,6 +206,13 @@ const SHOTS = [
   ["brief18-signup-375", "anon", "/signup?as=customer", ".auth-doors"],
   ["brief18-account-375", "admin", "/account", null],
   ["parent-home-2-coming-up-375", "admin", "/account", ".account-week"],
+  // Offers and news (Dec 2026): Contact preferences on My account, the
+  // unsubscribe page (a made-up token, then done), and the unticked boxes
+  // on a registration form.
+  ["promos-account-contact-375", "admin", "/account", "#account-contact"],
+  ["promos-unsubscribe-375", "anon", `/unsubscribe?t=${"0".repeat(64)}`, ".auth-card"],
+  ["promos-unsubscribe-done-375", "anon", "/unsubscribe?done=1", ".auth-card"],
+  ["promos-register-adult-375", "anon", "/entertainment/test-delete-photo-booth/register?program=test-delete-adult-fitness", ".registration-progress"],
   // Brief 18, part G: a lime brand colour with no photo and no WhatsApp
   // number (as Carv is): the brand header, navy on lime, the Enquire form.
   ["brief18-lime-preview-375", "admin", "/business/test-delete-lime-gym/preview", ".tpl-enquire"],

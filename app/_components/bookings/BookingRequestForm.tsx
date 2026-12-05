@@ -3,6 +3,8 @@
 import { FormEvent, useState } from "react";
 import { PhoneInput } from "@/app/_components/PhoneInput";
 import { PrivacyNote } from "@/app/_components/PrivacyNote";
+import { PromotionChoiceFields } from "@/app/_components/PromotionChoiceFields";
+import { NO_PROMOTIONS, type PromotionChoice } from "@/lib/promotions";
 import type { Attribution } from "@/lib/attribution";
 
 // "Request to book" (brief 19, part A): one screen. When, the details,
@@ -38,6 +40,7 @@ export function BookingRequestForm({
   const [customerEmail, setCustomerEmail] = useState("");
   const [childFirstName, setChildFirstName] = useState("");
   const [guardianConfirmed, setGuardianConfirmed] = useState(false);
+  const [promotions, setPromotions] = useState<PromotionChoice>({ ...NO_PROMOTIONS });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<{ text: string; field?: Field } | null>(null);
 
@@ -64,6 +67,7 @@ export function BookingRequestForm({
           childFirstName: offering.forChildren ? childFirstName : "",
           guardianConfirmed: offering.forChildren ? guardianConfirmed : false,
           attribution,
+          promotions,
         }),
       });
       const data = (await response.json().catch(() => ({}))) as { bookingUrl?: string; error?: string; field?: Field };
@@ -144,6 +148,7 @@ export function BookingRequestForm({
             </label>
           </>
         )}
+        <PromotionChoiceFields value={promotions} onChange={setPromotions} />
       </fieldset>
 
       {error && <p className="form-error" id="bkg-error" role="alert">{error.text}</p>}

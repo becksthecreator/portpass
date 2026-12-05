@@ -21,9 +21,16 @@ export type LegalDocument = {
 };
 
 export const PRIVACY_POLICY: LegalDocument = {
-  version: 4,
-  updated: "2026-12-03",
+  version: 5,
+  updated: "2026-12-04",
   changelog: [
+    {
+      version: 5,
+      date: "2026-12-04",
+      changes: [
+        "Adds offers and news from PortPass: only if you tick a box (one for email, one for text or WhatsApp), never to a child, with a one-tap unsubscribe in every email and a Contact preferences section on My account. Says what we record about your choice and how long we keep it.",
+      ],
+    },
     {
       version: 4,
       date: "2026-12-03",

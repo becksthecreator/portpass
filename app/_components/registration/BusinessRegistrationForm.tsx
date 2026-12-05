@@ -5,9 +5,11 @@ import { ShareOnWhatsApp } from "@/app/_components/blocks/WhatsAppActions";
 import { formatPriceCents } from "@/app/_components/blocks/format";
 import { InstallPrompt } from "@/app/_components/InstallPrompt";
 import { PhoneInput } from "@/app/_components/PhoneInput";
+import { PromotionChoiceFields } from "@/app/_components/PromotionChoiceFields";
 import type { FutprepAvailability } from "@/db/registrations";
 import { track } from "@/lib/analytics";
 import { EMPTY_ATTRIBUTION, HEARD_OPTIONS, type Attribution } from "@/lib/attribution";
+import { NO_PROMOTIONS, type PromotionChoice } from "@/lib/promotions";
 import { ageInMonths, ageRangeMonths } from "@/lib/futprepClasses";
 import { formatDateRange, offerHeadline } from "@/lib/futprepTerms";
 import { consentText, isAdultRegistration, registrationSteps, STEP_LABEL, type RegistrationPaymentMethod, type RegistrationStep } from "@/lib/registrations/business";
@@ -85,6 +87,8 @@ export function BusinessRegistrationForm({ business, offers, initialOfferKey = n
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [result, setResult] = useState<Result | null>(null);
+  // Offers and news from PortPass, for the adult filling this in only.
+  const [promotions, setPromotions] = useState<PromotionChoice>({ ...NO_PROMOTIONS });
 
   const selected = useMemo(() => offers.find((offer) => offerKey(offer) === form.offerKey), [offers, form.offerKey]);
   const audience = selected?.audience ?? "children";
@@ -162,6 +166,7 @@ export function BusinessRegistrationForm({ business, offers, initialOfferKey = n
           photoConsent: form.photoConsent,
           signatureName: form.signatureName,
           consentAccepted: form.consentAccepted,
+          promotions,
           heardAboutUs: form.heardAboutUs,
           referralCode: form.referralCode,
           organizationSlug: business.slug,
@@ -431,6 +436,8 @@ export function BusinessRegistrationForm({ business, offers, initialOfferKey = n
                 <span>{consentText(business.name, adult)}</span>
               </label>
             </div>
+
+            <PromotionChoiceFields value={promotions} onChange={setPromotions} />
 
             <label className="signature-field">
               <span>{adult ? "Your electronic signature *" : "Parent/guardian electronic signature *"}</span>

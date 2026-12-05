@@ -21,6 +21,7 @@ import { setSignupSource } from "@/db/memberPerks";
 import { cleanSignupSource } from "@/lib/memberPerks";
 import { PRIVACY_POLICY, TERMS_OF_SERVICE } from "@/lib/legal";
 import { platformOwnerEmails } from "./env";
+import { saveFormPromotions } from "@/db/promotions";
 
 type AuthUser = {
   id: string;
@@ -75,7 +76,8 @@ export async function bootstrapUser(user: AuthUser, options: { signupSource?: st
     await upsertProfile({ ...profile, phoneE164 });
   } catch (error) {
     if ((error as { code?: string } | null)?.code !== "23505" || phoneE164 === keptPhone) throw error;
-    await upsertProfile({ ...profile, phoneE164: keptPhone });
+    phoneE164 = keptPhone;
+    await upsertProfile({ ...profile, phoneE164 });
   }
 
   // A new account: note the Terms and Privacy versions they signed up under.
@@ -94,6 +96,12 @@ export async function bootstrapUser(user: AuthUser, options: { signupSource?: st
         console.error("bootstrap: sign-up source not recorded", (error as { code?: string } | null)?.code ?? "");
       });
     }
+    // Offers and news ticked at sign-up. Only when the account is first
+    // made: the sign-up details stay on the account, and a later sign-in
+    // must never undo an unsubscribe. Never a reason to fail the sign-in.
+    const promotions = { email: metaString(meta, "promo_email") === "1", text: metaString(meta, "promo_text") === "1" };
+    // The number the account kept: one another account has is left off.
+    await saveFormPromotions({ userId: user.id, email, phoneE164: phoneE164 === phoneFromSignup ? phoneE164 : null, choice: promotions, source: "signup" });
   }
 
   if (!existing && isFounder) {
