@@ -34,7 +34,7 @@ async function record(input: SendEmailInput, status: EmailOutcome, detail: strin
   if (!input.log) return;
   try {
     const { logMessage } = await import("@/db/growth");
-    await logMessage({ organizationId: input.log.organizationId ?? null, template: input.log.template, recipient: input.to, status, detail, providerId });
+    await logMessage({ organizationId: input.log.organizationId ?? null, template: input.log.template, recipient: input.to.trim().toLowerCase(), status, detail, providerId });
   } catch (error) {
     console.error("[email] The Messages log could not be written.", error instanceof Error ? error.message : "");
   }

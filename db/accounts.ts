@@ -66,6 +66,30 @@ export async function upsertProfile(input: { userId: string; fullName: string; p
   return toProfile(data);
 }
 
+// One phone number per account (profiles_phone_e164_unique, Dec 2026).
+// The account that already has this number, other than `exceptUserId` and
+// other than an account signed in with `exceptEmail` (someone asking for a
+// code again for their own account). Null when the number is free.
+// Families share numbers on registrations and booking contacts; this is
+// only about accounts.
+export async function phoneTakenBy(phoneE164: string, except: { userId?: string; email?: string } = {}): Promise<string | null> {
+  const supabase = getSupabaseAdmin();
+  const { data, error } = await supabase.from("profiles").select("user_id").eq("phone_e164", phoneE164).limit(2);
+  throwIfSupabaseError(error, "Could not check the phone number");
+  for (const row of data ?? []) {
+    const userId = row.user_id as string;
+    if (userId === except.userId) continue;
+    if (except.email) {
+      const { data: found } = await supabase.auth.admin.getUserById(userId);
+      if (found?.user?.email?.trim().toLowerCase() === except.email.trim().toLowerCase()) continue;
+    }
+    return userId;
+  }
+  return null;
+}
+
+export const PHONE_TAKEN_MESSAGE = "That number is already on another PortPass account. Sign in to that account or use another number.";
+
 // Which Terms and Privacy Policy versions were in force when the account
 // was created (the sign-up screen says continuing means agreeing to them).
 // Written once; later versions are not silently recorded as accepted.

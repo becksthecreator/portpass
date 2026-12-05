@@ -40,7 +40,7 @@ export async function POST(request: NextRequest) {
 
   const name = str(body.name, 120);
   const phone = normalizePhoneE164(str(body.phone, 40));
-  const email = str(body.email, 180);
+  const email = str(body.email, 180).toLowerCase();
   if (!name) return NextResponse.json({ error: "Enter your name." }, { status: 400 });
   if (!phone) return NextResponse.json({ error: "Enter a phone or WhatsApp number." }, { status: 400 });
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return NextResponse.json({ error: "Enter a valid email address, or leave it blank." }, { status: 400 });

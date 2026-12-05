@@ -5,6 +5,7 @@ import { clientIp, createRateLimiterWithRetry } from "@/lib/auth/rateLimit";
 import { appLimitFailure, supabaseSendFailure, type SendFailure } from "@/lib/auth/sendErrors";
 import { normalizePhoneE164 } from "@/lib/phone";
 import { isKnownSectionSlug } from "@/db/categories";
+import { PHONE_TAKEN_MESSAGE, phoneTakenBy } from "@/db/accounts";
 import { cleanSignupSource } from "@/lib/memberPerks";
 
 // @public-route: this is how anyone starts signing in.
@@ -57,6 +58,19 @@ export async function POST(request: Request) {
   const businessName = str(body, "businessName", 150);
   const section = str(body, "section", 40);
   if (section && !(await isKnownSectionSlug(section))) return NextResponse.json({ error: "Choose a section." }, { status: 400 });
+  // One phone per account: said before a code goes out, so nobody spends a
+  // code on a sign-up that can't keep its number. Their own account asking
+  // again (same email) is fine.
+  if (mode === "signup" && phoneE164) {
+    let takenBy: string | null = null;
+    try {
+      takenBy = await phoneTakenBy(phoneE164, { email });
+    } catch (error) {
+      console.error("auth/send: phone check failed", (error as { code?: string } | null)?.code ?? "");
+      return NextResponse.json({ error: "Sign-in isn't available right now." }, { status: 503 });
+    }
+    if (takenBy) return NextResponse.json({ error: PHONE_TAKEN_MESSAGE, code: "phone_taken" }, { status: 409 });
+  }
 
   const data: Record<string, string> = {};
   if (mode === "signup") {

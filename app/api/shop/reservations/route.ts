@@ -68,7 +68,7 @@ export async function POST(request: NextRequest) {
 
   const buyerName = str(body.buyerName, 120);
   const buyerPhone = normalizePhoneE164(str(body.buyerPhone, 40));
-  const buyerEmail = str(body.buyerEmail, 180);
+  const buyerEmail = str(body.buyerEmail, 180).toLowerCase();
   if (!buyerName) return NextResponse.json({ error: "Enter your name." }, { status: 400 });
   if (!buyerPhone) return NextResponse.json({ error: "Enter a phone or WhatsApp number the seller can reach you on." }, { status: 400 });
   if (buyerEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(buyerEmail)) return NextResponse.json({ error: "Enter a valid email address, or leave it blank." }, { status: 400 });
