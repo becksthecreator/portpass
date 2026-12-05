@@ -42,7 +42,7 @@ export default async function AdminPeoplePage() {
   const isFounder = session.platformRole === "platform_owner";
 
   return (
-    <AdminShell session={session} current="/admin/people" title="People & access" lede={`${people.length} account${people.length === 1 ? "" : "s"}. Every change here is logged.`}>
+    <AdminShell session={session} current="/admin/people" title="People & access" lede={`${people.length} account${people.length === 1 ? "" : "s"}. Every change here is logged.`} actions={<a className="admin-bar-link" href="/api/admin/promotions/export">Offers by email: who said yes (CSV)</a>}>
       {people.length === 0 ? (
         <p className="admin-empty">Nobody has signed in yet. Once PLATFORM_OWNER_EMAILS is set in Vercel, the founders&rsquo; first sign-in makes them platform owners.</p>
       ) : (

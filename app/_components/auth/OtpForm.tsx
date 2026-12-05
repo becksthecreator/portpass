@@ -4,7 +4,9 @@ import Link from "next/link";
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { formatWait } from "@/lib/auth/sendErrors";
 import { SECTIONS } from "@/lib/sections";
+import { NO_PROMOTIONS, type PromotionChoice } from "@/lib/promotions";
 import { PhoneInput } from "../PhoneInput";
+import { PromotionChoiceFields } from "../PromotionChoiceFields";
 
 type Intent = "customer" | "business";
 
@@ -53,6 +55,8 @@ export function OtpForm({ mode, next, initialIntent = null, phoneEnabled = false
   const [error, setError] = useState("");
   const [resendIn, setResendIn] = useState(0);
   const [noAccount, setNoAccount] = useState(false);
+  // Offers and news from PortPass: unticked, sign-up only.
+  const [promotions, setPromotions] = useState<PromotionChoice>({ ...NO_PROMOTIONS });
   const codeRef = useRef<HTMLInputElement>(null);
   const verifying = useRef(false);
 
@@ -80,7 +84,9 @@ export function OtpForm({ mode, next, initialIntent = null, phoneEnabled = false
         // A customer is asked for an email only (brief 18, F2); the name is
         // added on My account. A guest-first link may already carry one.
         if (fields.fullName.trim()) payload.fullName = fields.fullName.trim();
-        if (intent === "business") payload.phone = fields.phone.trim();
+        if (intent === "business" || (promotions.text && fields.phone.trim())) payload.phone = fields.phone.trim();
+        if (promotions.email) payload.promoEmail = "1";
+        if (promotions.text) payload.promoText = "1";
         if (source) payload.source = source;
         if (intent === "business") {
           payload.businessName = fields.businessName.trim();
@@ -270,6 +276,14 @@ export function OtpForm({ mode, next, initialIntent = null, phoneEnabled = false
                 {sectionOptions.map((s) => <option key={s.slug} value={s.slug}>{s.name}</option>)}
               </select>
             </label>
+          </>
+        )}
+        {mode === "signup" && intent && (
+          <>
+            <PromotionChoiceFields value={promotions} onChange={setPromotions} phoneHint={intent === "business"} />
+            {intent !== "business" && promotions.text && (
+              <label><span>Phone for texts *</span><PhoneInput required value={fields.phone} onChange={(v) => set("phone", v)} /></label>
+            )}
           </>
         )}
         {error && (

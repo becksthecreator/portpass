@@ -36,3 +36,8 @@
 .week-update p{margin:0 0 4px}
 .week-update footer{color:var(--muted);font-size:.84rem}
 .week-back{font-size:.9rem;justify-self:start}
+
+/* Contact preferences (ContactPreferencesForm.tsx). */
+.account-contact{display:grid;gap:12px}
+.account-contact .promo-choice{border-top:0;padding-top:4px}
+.account-saved{font-weight:600;margin:0}

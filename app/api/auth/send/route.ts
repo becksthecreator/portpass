@@ -32,7 +32,7 @@ function fail(f: SendFailure, reason: string) {
 // phone, business intent) rides along as user_metadata and is read back
 // once the code is verified (lib/auth/bootstrap.ts).
 // The fields this route reads, and no others (lib/api/body.ts).
-const Body = bodyOf(["email", "mode", "intent", "fullName", "phone", "source", "businessName", "section"]);
+const Body = bodyOf(["email", "mode", "intent", "fullName", "phone", "source", "businessName", "section", "promoEmail", "promoText"]);
 
 export async function POST(request: Request) {
   const ip = clientIp(request);
@@ -82,6 +82,10 @@ export async function POST(request: Request) {
     // Where the sign-up link came from, as a short tag (never an identifier).
     const source = cleanSignupSource(str(body, "source", 40));
     if (source) data.signup_source = source;
+    // Offers and news from PortPass, ticked at sign-up: recorded when the
+    // account is first made (lib/auth/bootstrap.ts), with today's wording.
+    if (str(body, "promoEmail", 2) === "1") data.promo_email = "1";
+    if (str(body, "promoText", 2) === "1" && phoneE164) data.promo_text = "1";
   }
 
   let client;

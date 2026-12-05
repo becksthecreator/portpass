@@ -3,6 +3,8 @@ import { bodyOf, readJson } from "@/lib/api/body";
 import { getProgramAudience, getRegistrationBusiness } from "@/db/registrationBusiness";
 import { createFutprepRegistration, type FutprepRegistrationInput } from "@/db/registrations";
 import { afterResponse } from "@/lib/afterResponse";
+import { saveFormPromotions } from "@/db/promotions";
+import { parsePromotionChoice } from "@/lib/promotions";
 import { cleanHost, isHeardAnswer } from "@/lib/attribution";
 import { clientIp, createRateLimiter } from "@/lib/auth/rateLimit";
 import { normalizePhoneE164 } from "@/lib/phone";
@@ -48,7 +50,7 @@ function phone(body: Record<string, unknown>, field: string): string {
 const refuse = (error: string, status = 400) => NextResponse.json({ error }, { status });
 
 // The fields this route reads, and no others (lib/api/body.ts).
-const Body = bodyOf(["parentName", "parentEmail", "parentPhone", "relationship", "childName", "childDob", "gender", "authorizedPickup", "emergencyContactName", "emergencyContactPhone", "allergies", "medicalConditions", "medications", "specialNeeds", "additionalNotes", "offerKey", "participant", "paymentFrequency", "paymentMethod", "photoConsent", "signatureName", "consentAccepted", "heardAboutUs", "referralCode", "organizationSlug", "programSlug", "termId", "participantIsAdult", "mode", "utmSource", "utmMedium", "utmCampaign", "referrerHost", "viaPortpass"]);
+const Body = bodyOf(["promotions", "parentName", "parentEmail", "parentPhone", "relationship", "childName", "childDob", "gender", "authorizedPickup", "emergencyContactName", "emergencyContactPhone", "allergies", "medicalConditions", "medications", "specialNeeds", "additionalNotes", "offerKey", "participant", "paymentFrequency", "paymentMethod", "photoConsent", "signatureName", "consentAccepted", "heardAboutUs", "referralCode", "organizationSlug", "programSlug", "termId", "participantIsAdult", "mode", "utmSource", "utmMedium", "utmCampaign", "referrerHost", "viaPortpass"]);
 
 export async function POST(request: Request) {
   let body: Record<string, unknown>;
@@ -143,6 +145,10 @@ export async function POST(request: Request) {
       referencePrefix: GENERIC_REFERENCE_PREFIX,
       consentVersion: adult ? CONSENT_VERSION_ADULT : CONSENT_VERSION_CHILD,
     });
+    // Offers and news from PortPass: only if the adult filling this in
+    // ticked a box. Their own email and phone, never the child's record.
+    const promotions = parsePromotionChoice(body.promotions);
+    afterResponse(() => saveFormPromotions({ email: input.parentEmail, phoneE164: input.parentPhone, choice: promotions, source: "registration" }));
     const origin = new URL(request.url).origin;
     // A real place gets its email; a waitlist entry is confirmed on screen.
     if (registration.registrationStatus === "pending") {

@@ -14,6 +14,8 @@ import { birthdayProblem, howToPayLines, mapsUrl, nextSessionDate, type QuickHow
 import { programTimeRange } from "../config";
 import { TapProgress } from "../TapProgress";
 import { FUTPREP_SITE } from "@/lib/futprepOffSite";
+import { PromotionChoiceFields } from "@/app/_components/PromotionChoiceFields";
+import { NO_PROMOTIONS, type PromotionChoice } from "@/lib/promotions";
 
 // Booking in three taps (brief 27, C). Pick: one card per open class. Who:
 // the parent, the child, one health-notes box, how they will pay, one
@@ -72,6 +74,8 @@ export function QuickRegistration({ offers, attribution = EMPTY_ATTRIBUTION, ini
   const [form, setForm] = useState<Form>(EMPTY);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  // Offers and news from PortPass, for the parent only.
+  const [promotions, setPromotions] = useState<PromotionChoice>({ ...NO_PROMOTIONS });
   const [result, setResult] = useState<Result | null>(null);
   const started = useRef(false);
   const offer = offers.find((o) => offerKey(o) === chosen) ?? null;
@@ -127,6 +131,7 @@ export function QuickRegistration({ offers, attribution = EMPTY_ATTRIBUTION, ini
           paymentMethod: form.paymentMethod,
           photoConsent: form.photoConsent,
           consentAccepted: true,
+          promotions,
           ...attribution,
         }),
       });
@@ -246,6 +251,7 @@ export function QuickRegistration({ offers, attribution = EMPTY_ATTRIBUTION, ini
             <input type="checkbox" checked={form.consent} onChange={(e) => set("consent", e.target.checked)} />
             <span>I&rsquo;m this child&rsquo;s parent or guardian (or have their permission), and what I&rsquo;ve given is correct. I accept the normal risks of football, and I allow Futprep&rsquo;s coaches to give first aid and call emergency services if they need to. Futprep and PortPass may keep these details to run my child&rsquo;s place; the health notes are seen only by Futprep&rsquo;s coaches. I&rsquo;ll tell Futprep if anything changes. *</span>
           </label>
+          <PromotionChoiceFields value={promotions} onChange={setPromotions} />
           <PrivacyNote about="registration" childDetails />
           {error && <p className="tap-error" role="alert">{error}</p>}
           <div className="tap-actions">

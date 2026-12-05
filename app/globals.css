@@ -5904,3 +5904,11 @@ a.admin-tile:hover{border-color:var(--sky)}
    links and eyebrow read in base and mint there (brief 27, D follow-up). */
 .futprep-theme.theme-night .header-link{color:var(--fp-base)}
 .futprep-theme.theme-night .eyebrow{color:var(--fp-mint)}
+
+/* Offers and news opt-in (app/_components/PromotionChoiceFields.tsx): unticked boxes, one per channel. */
+.promo-choice{border:0;border-top:1px solid var(--line);margin:0;min-width:0;padding:20px 0 4px}
+.promo-choice legend{font-weight:700;padding:0;margin-bottom:10px}
+.promo-choice label{align-items:center;display:flex!important;flex-direction:row!important;gap:12px!important;margin:0 0 10px}
+.promo-choice input{height:20px;min-height:0;width:20px;flex:0 0 auto}
+.promo-choice span{font-weight:400!important}
+.promo-choice small{display:block;font-size:.78rem;line-height:1.5;opacity:.8}

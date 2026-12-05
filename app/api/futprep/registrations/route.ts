@@ -4,6 +4,8 @@ import { FUTPREP_CLOSED_MESSAGE, FUTPREP_SITE, publicFutprepWriteAllowed } from 
 import { futprepOrganization } from "@/db/growth";
 import { memberEarlyAccess, recordOnlineRedemption } from "@/db/memberPerks";
 import { afterResponse } from "@/lib/afterResponse";
+import { saveFormPromotions } from "@/db/promotions";
+import { parsePromotionChoice } from "@/lib/promotions";
 import {
   createFutprepRegistration,
   type FutprepRegistrationInput,
@@ -55,7 +57,7 @@ function clean(body: Record<string, unknown>, field: string) {
 }
 
 // The fields this route reads, and no others (lib/api/body.ts).
-const Body = bodyOf(["parentName", "parentEmail", "parentPhone", "relationship", "childName", "childDob", "gender", "authorizedPickup", "emergencyContactName", "emergencyContactPhone", "allergies", "medicalConditions", "medications", "specialNeeds", "additionalNotes", "offerKey", "paymentFrequency", "paymentMethod", "photoConsent", "signatureName", "consentAccepted", "heardAboutUs", "referralCode", "programSlug", "termId", "mode", "returnToken", "trialSessionId", "joinFromTrialCode", "utmSource", "utmMedium", "utmCampaign", "referrerHost", "viaPortpass", "childAgeMonths", "healthNotes"]);
+const Body = bodyOf(["promotions", "parentName", "parentEmail", "parentPhone", "relationship", "childName", "childDob", "gender", "authorizedPickup", "emergencyContactName", "emergencyContactPhone", "allergies", "medicalConditions", "medications", "specialNeeds", "additionalNotes", "offerKey", "paymentFrequency", "paymentMethod", "photoConsent", "signatureName", "consentAccepted", "heardAboutUs", "referralCode", "programSlug", "termId", "mode", "returnToken", "trialSessionId", "joinFromTrialCode", "utmSource", "utmMedium", "utmCampaign", "referrerHost", "viaPortpass", "childAgeMonths", "healthNotes"]);
 
 export async function POST(request: Request) {
   let body: Record<string, unknown>;
@@ -229,6 +231,10 @@ export async function POST(request: Request) {
     if (registration.memberEarlyAccess && session && early?.perk) {
       await recordOnlineRedemption(early.organizationId, early.perk.perkId, session.userId, registration.referenceCode).catch((error) => console.error("member early access not recorded", error instanceof Error ? error.message : ""));
     }
+    // Offers and news from PortPass: only if the parent ticked a box. Their
+    // own email and phone, never the child's record.
+    const promotions = parsePromotionChoice(body.promotions);
+    afterResponse(() => saveFormPromotions({ email: input.parentEmail || null, phoneE164: input.parentPhone || null, choice: promotions, source: "registration" }));
     // The "registration received" email carries an amount due and payment
     // instructions, so it goes only for a real place; a waitlist entry or
     // a free trial gets its confirmation on screen.

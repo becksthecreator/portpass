@@ -26,6 +26,9 @@ type SendEmailInput = {
   log?: { template: string; organizationId?: number | null };
   // Files to attach (an invoice PDF), each as base64.
   attachments?: Array<{ filename: string; content: string }>;
+  // Extra email headers, e.g. List-Unsubscribe on offers and news
+  // (lib/promotionEmail.ts).
+  headers?: Record<string, string>;
 };
 
 // The log is loaded only when an email asks for it, and a failed log line
@@ -93,6 +96,7 @@ export async function sendEmail(input: SendEmailInput): Promise<EmailOutcome> {
         html,
         ...(input.replyTo ? { reply_to: input.replyTo } : {}),
         ...(input.attachments?.length ? { attachments: input.attachments } : {}),
+        ...(input.headers && Object.keys(input.headers).length ? { headers: input.headers } : {}),
       }),
     });
     if (!response.ok) {
