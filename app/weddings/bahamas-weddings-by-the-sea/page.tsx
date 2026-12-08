@@ -18,12 +18,13 @@ const DESCRIPTION = "Antonio Beckford's island wedding ceremonies, summarized: p
 export const metadata = {
   title: TITLE,
   description: DESCRIPTION,
-  // The page lives at the client's own domain (both hosts 301 this path
-  // there, next.config.ts); a portpassbahamas.com canonical kept a second
-  // copy in Bing and Google (23 Nov).
-  metadataBase: new URL("https://bahamasweddingsbythesea.com"),
-  alternates: { canonical: "https://bahamasweddingsbythesea.com/" },
-  openGraph: { type: "website", siteName: "Bahamas Weddings By The Sea", title: TITLE, description: DESCRIPTION, url: "https://bahamasweddingsbythesea.com/" },
+  // Its PortPass page (8 Dec 2026, Bex: every business has its own PortPass
+  // page; its own site is separate). Each page is canonical to itself: this
+  // one here, bahamasweddingsbythesea.com/ on its own domain
+  // (app/sites/[slug]). Their domain still 301s this path to its "/".
+  metadataBase: new URL("https://portpassbahamas.com"),
+  alternates: { canonical: "https://portpassbahamas.com/weddings/bahamas-weddings-by-the-sea" },
+  openGraph: { type: "website", siteName: "PortPass Bahamas", title: TITLE, description: DESCRIPTION, url: "https://portpassbahamas.com/weddings/bahamas-weddings-by-the-sea" },
   twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION },
 };
 
