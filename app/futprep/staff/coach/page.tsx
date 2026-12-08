@@ -18,7 +18,7 @@ import { CoachRoster } from "./CoachRoster";
 import { CoachSessionTools } from "./CoachSessionTools";
 import { StaffLogoutButton } from "../StaffLogoutButton";
 import "../coaches.css";
-import { FUTPREP_SITE } from "@/lib/futprepOffSite";
+import { FUTPREP_PORTPASS_PAGE } from "@/lib/futprepOffSite";
 import { InstallPrompt } from "@/app/_components/InstallPrompt";
 
 export const dynamic = "force-dynamic";
@@ -108,7 +108,7 @@ export default async function FutprepCoachPage({
           {!readOnly && <Link href="/futprep/staff/programs">Programs</Link>}
           {!readOnly && <Link href="/futprep/staff/pay">Coach pay</Link>}
           {role==="ceo" && <Link href="/futprep/staff/contracts">Contracts</Link>}
-          <a href={FUTPREP_SITE}>Parent view ↗</a>
+          <a href={FUTPREP_PORTPASS_PAGE}>Parent view ↗</a>
           <StaffLogoutButton />
         </nav>
       </header>

@@ -1,13 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { FUTPREP_SITE } from "@/lib/futprepOffSite";
+import { FUTPREP_PORTPASS_URL } from "@/lib/futprepOffSite";
 import { absoluteUrl } from "@/lib/seo/jsonLd";
 import { directoryHref } from "./directoryHref";
 
 describe("directoryHref", () => {
-  it("sends Futprep's card straight to Futprep's own site (no prefetch of a redirect)", () => {
-    expect(directoryHref("futprep", "sports-fitness")).toBe(FUTPREP_SITE);
-    // Structured data keeps it as it is.
-    expect(absoluteUrl(directoryHref("futprep", "sports-fitness"))).toBe(FUTPREP_SITE);
+  it("opens Futprep's PortPass page (8 Dec 2026: every business has its own PortPass page)", () => {
+    expect(directoryHref("futprep", "sports-fitness")).toBe("/sports-fitness/futprep-athletics");
+    expect(absoluteUrl(directoryHref("futprep", "sports-fitness"))).toBe(FUTPREP_PORTPASS_URL);
   });
 
   it("keeps the other pages on PortPass", () => {

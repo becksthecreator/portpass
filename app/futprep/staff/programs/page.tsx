@@ -5,7 +5,7 @@ import { canChangePrograms } from "@/lib/futprepRoles";
 import { listFutprepPrograms, listFutprepSites } from "@/db/programs";
 import { AddProgramManager } from "./AddProgramManager";
 import { StaffLogoutButton } from "../StaffLogoutButton";
-import { FUTPREP_SITE } from "@/lib/futprepOffSite";
+import { FUTPREP_PORTPASS_PAGE } from "@/lib/futprepOffSite";
 
 export const dynamic = "force-dynamic";
 
@@ -25,7 +25,7 @@ export default async function FutprepProgramsPage() {
           {role === "coach" && <Link href="/futprep/staff/coach">Coach workspace</Link>}
           {role === "ceo" && <Link href="/futprep/staff/ceo">CEO overview</Link>}
           {(role === "admin" || role === "ceo") && <Link href="/futprep/staff/locations">Locations</Link>}
-          <a href={FUTPREP_SITE}>Parent view ↗</a>
+          <a href={FUTPREP_PORTPASS_PAGE}>Parent view ↗</a>
           <StaffLogoutButton />
         </nav>
       </header>
