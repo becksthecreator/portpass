@@ -220,6 +220,12 @@ const SHOTS = [
   ["brief18-join-event-375", "anon", "/join/school-fair-nov", null],
   ["brief18-leads-event-375", "admin", "/admin/leads?event=own2026", ".leads-events"],
   ["brief11-search-375", "admin", "/search?q=kids+football", ".search-results"],
+  // Adon's fixes, PR 1 (8 Dec): the First Look form's Industry list, the
+  // search page with nothing found, and plain words in business setup.
+  ["fixes1-apply-industry-375", "anon", "/apply", ".application-form"],
+  ["fixes1-search-none-375", "anon", "/search?q=zzzz", ".search-none"],
+  ["fixes1-setup-what-you-sell-375", "admin", "/business/test-delete-photo-booth/settings?step=4", ".wiz-subform"],
+  ["fixes1-dashboard-what-you-sell-375", "admin", "/business/test-delete-photo-booth", ".dash-tiles"],
   // Brief 18, part B: the demo business. Its front door, then every screen
   // a visitor reaches with a demo session (example data only).
   ["brief18-demo-375", "anon", "/demo", ".demo-start"],

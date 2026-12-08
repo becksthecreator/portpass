@@ -72,7 +72,7 @@ export function pageChecklist(facts: PageFacts, { perks = PERKS }: { perks?: boo
       key: "price",
       label: "A price",
       done: facts.pricedOfferings > 0,
-      detail: facts.pricedOfferings > 0 ? `${facts.pricedOfferings} ${facts.pricedOfferings === 1 ? "offering has" : "offerings have"} a price.` : "Put a price on at least one thing you offer. A page with no price can't go live.",
+      detail: facts.pricedOfferings > 0 ? `${facts.pricedOfferings} ${facts.pricedOfferings === 1 ? "service or class has" : "services and classes have"} a price.` : "Put a price on at least one thing you offer. A page with no price can't go live.",
       href: settings(4),
       action: "Add a price",
     },
@@ -122,10 +122,10 @@ export function pageChecklist(facts: PageFacts, { perks = PERKS }: { perks?: boo
       done: open > 0,
       detail:
         open > 0
-          ? [facts.openProgrammes > 0 ? `${facts.openProgrammes} ${facts.openProgrammes === 1 ? "class or camp is" : "classes or camps are"} open for registration` : "", facts.openOfferings > 0 ? `${facts.openOfferings} priced ${facts.openOfferings === 1 ? "offering is" : "offerings are"} published` : ""].filter(Boolean).join(", ") + "."
-          : "Nothing can be booked yet. Publish a priced offering here, or open a class or camp under Registrations.",
+          ? [facts.openProgrammes > 0 ? `${facts.openProgrammes} ${facts.openProgrammes === 1 ? "class or camp is" : "classes or camps are"} open for registration` : "", facts.openOfferings > 0 ? `${facts.openOfferings} priced ${facts.openOfferings === 1 ? "service or class is" : "services and classes are"} published` : ""].filter(Boolean).join(", ") + "."
+          : "Nothing can be booked yet. Publish a priced service or class here, or open a class or camp under Registrations.",
       href: settings(4),
-      action: "Publish an offering",
+      action: "Publish a service or class",
     },
   ];
   return perks ? items : items.filter((item) => item.key !== "perk");
