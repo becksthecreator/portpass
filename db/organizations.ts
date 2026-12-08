@@ -979,7 +979,9 @@ export async function liveCountsByCategory(options: { maxAgeMs?: number } = {}):
   const supabase = getSupabaseAdmin();
   const [categories, links] = await Promise.all([
     listCategories(),
-    supabase.from("organization_categories").select("organization_id,category_id,organizations!inner(is_published)").eq("organizations.is_published", true),
+    // Never the demo (rule 10): the database keeps it unpublished, and this
+    // says so again, so the counts never lean on that alone (Security, 8 Dec).
+    supabase.from("organization_categories").select("organization_id,category_id,organizations!inner(is_published,is_demo)").eq("organizations.is_published", true).eq("organizations.is_demo", false),
   ]);
   throwIfSupabaseError(links.error, "Could not count live businesses");
   const byId = new Map(categories.map((c) => [c.id, c]));
