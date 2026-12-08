@@ -73,7 +73,7 @@ describe("one phone per account", () => {
   it("never fails a sign-in over it: the taken number is left off the second account", async () => {
     const third = await account(`test-delete-phone-c-${TAG}@test.portpass.local`, PHONE);
     const user = (await admin.auth.admin.getUserById(third)).data.user!;
-    await expect(bootstrapUser(user)).resolves.toBeUndefined();
+    await expect(bootstrapUser(user)).resolves.toEqual({ created: true });
     const profile = await getProfile(third);
     expect(profile).not.toBeNull();
     expect(profile?.phoneE164).toBeNull();
@@ -84,7 +84,7 @@ describe("one phone per account", () => {
     const user = (await admin.auth.admin.getUserById(fourth)).data.user!;
     check.mode = "fail";
     try {
-      await expect(bootstrapUser(user)).resolves.toBeUndefined();
+      await expect(bootstrapUser(user)).resolves.toEqual({ created: true });
     } finally {
       check.mode = "real";
     }
@@ -97,7 +97,7 @@ describe("one phone per account", () => {
     const user = (await admin.auth.admin.getUserById(fifth)).data.user!;
     check.mode = "free";
     try {
-      await expect(bootstrapUser(user)).resolves.toBeUndefined();
+      await expect(bootstrapUser(user)).resolves.toEqual({ created: true });
     } finally {
       check.mode = "real";
     }

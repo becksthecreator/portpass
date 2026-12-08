@@ -21,11 +21,15 @@ import { setSignupSource } from "@/db/memberPerks";
 import { cleanSignupSource } from "@/lib/memberPerks";
 import { PRIVACY_POLICY, TERMS_OF_SERVICE } from "@/lib/legal";
 import { platformOwnerEmails } from "./env";
+import { isVerifiedUser } from "./password";
 
 type AuthUser = {
   id: string;
   email?: string | null;
   phone?: string | null;
+  email_confirmed_at?: string | null;
+  phone_confirmed_at?: string | null;
+  confirmed_at?: string | null;
   user_metadata?: Record<string, unknown> | null;
 };
 
@@ -44,8 +48,17 @@ function metaString(meta: Record<string, unknown> | null | undefined, key: strin
 // `signupSource`: for a sign-up through Google, the tag the sign-up link
 // carried (an email sign-up carries it in user_metadata instead). Kept
 // only for a new account, only as a short tag, and never a reason to fail.
-export async function bootstrapUser(user: AuthUser, options: { signupSource?: string | null } = {}): Promise<void> {
-  const email = user.email?.trim().toLowerCase() ?? null;
+//
+// Only a verified address counts (normal sign-in brief): an email + password
+// account exists before its owner taps the confirmation link, so until
+// Supabase has stamped email_confirmed_at the address is not trusted for
+// anything -- not the founder role, not invites, not earlier bookings.
+// An emailed code and Google both arrive verified.
+//
+// Says whether this call created the profile (a first arrival), so the
+// caller can ask "Which one are you?" once the account exists.
+export async function bootstrapUser(user: AuthUser, options: { signupSource?: string | null } = {}): Promise<{ created: boolean }> {
+  const email = isVerifiedUser(user) ? (user.email?.trim().toLowerCase() || null) : null;
   const meta = user.user_metadata ?? null;
   const existing = await getProfile(user.id);
 
@@ -149,4 +162,5 @@ export async function bootstrapUser(user: AuthUser, options: { signupSource?: st
       if (linked > 0) await logAudit({ actorUserId: user.id, action: "registrations.linked_to_account", targetTable: "registrations", targetId: person.id, after: { linked } });
     }
   }
+  return { created: !existing };
 }

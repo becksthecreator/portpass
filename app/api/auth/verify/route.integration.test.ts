@@ -46,6 +46,20 @@ function post(payload: Record<string, unknown>) {
   );
 }
 
+// The access token in @supabase/ssr's session cookie (possibly split into
+// .0, .1 ... chunks, possibly "base64-" encoded).
+function sessionAccessToken(): string | null {
+  const names = [...jar.keys()].filter((name) => /-auth-token(\.\d+)?$/.test(name)).sort();
+  if (names.length === 0) return null;
+  let raw = names.map((name) => jar.get(name) ?? "").join("");
+  if (raw.startsWith("base64-")) raw = Buffer.from(raw.slice(7), "base64url").toString("utf8");
+  try {
+    return (JSON.parse(raw) as { access_token?: string }).access_token ?? null;
+  } catch {
+    return null;
+  }
+}
+
 describe.skipIf(!publishable)("POST /api/auth/verify", () => {
   beforeAll(async () => {
     process.env.PLATFORM_OWNER_EMAILS = `someone-else@test.portpass.local, ${email.toUpperCase()}`;
@@ -112,5 +126,29 @@ describe.skipIf(!publishable)("POST /api/auth/verify", () => {
 
     const { count } = await admin.from("people").select("id", { count: "exact", head: true }).eq("email", email);
     expect(count).toBe(1);
+
+    // First confirmation replaced the password (stamped once) and the
+    // session handed back is a live one: the admin password change ends
+    // every session, so the route must reissue (CI on 31f07f1 got 503).
+    const { data: after } = await admin.auth.admin.getUserById(userId!);
+    expect(typeof after.user?.app_metadata?.pp_password_rotated_at).toBe("string");
+    const accessToken = sessionAccessToken();
+    expect(accessToken).toBeTruthy();
+    const { data: me, error: meError } = await admin.auth.getUser(accessToken!);
+    expect(meError).toBeNull();
+    expect(me.user?.id).toBe(userId);
+  });
+
+  it("signs in by code again after the first time, without rotating twice", async () => {
+    const { data: before } = await admin.auth.admin.getUserById(userId!);
+    const stamp = before.user?.app_metadata?.pp_password_rotated_at;
+    const link = await admin.auth.admin.generateLink({ type: "magiclink", email });
+    jar.clear();
+    const res = await post({ email, token: link.data.properties?.email_otp });
+    expect(res.status).toBe(200);
+    const { data: after } = await admin.auth.admin.getUserById(userId!);
+    expect(after.user?.app_metadata?.pp_password_rotated_at).toBe(stamp);
+    const { error } = await admin.auth.getUser(sessionAccessToken()!);
+    expect(error).toBeNull();
   });
 });
