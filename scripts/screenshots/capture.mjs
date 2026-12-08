@@ -101,6 +101,14 @@ async function quickDoneWithEmail(page) {
 // account. An account ending "@1440" is the same account on a 1440px-wide
 // screen. The fifth item, when there is one, is pressed after the page
 // loads and the screen it opens is the one captured.
+// Adon's look review (8 Dec 2026): close the Browse dropdown before a
+// 1440px page shot, so it never covers the page.
+const closeBrowseMenu = async (page) => {
+  await page.keyboard.press("Escape");
+  await page.mouse.move(720, 880);
+  await page.locator(".nav-item.is-open").waitFor({ state: "detached", timeout: 5_000 }).catch(() => {});
+};
+
 const SHOTS = [
   ["brief12-roster-coaches-today-375", "test-coach", `/futprep/staff/coach?session=${fixture.sessionId}`, ".coach-ratio"],
   // Brief 13: Alex's Coach pay view, a coach's own view, and who coached.
@@ -226,6 +234,23 @@ const SHOTS = [
   ["fixes1-search-none-375", "anon", "/search?q=zzzz", ".search-none"],
   ["fixes1-setup-what-you-sell-375", "admin", "/business/test-delete-photo-booth/settings?step=4", ".wiz-subform"],
   ["fixes1-dashboard-what-you-sell-375", "admin", "/business/test-delete-photo-booth", ".dash-tiles"],
+  // PR 2: Browse by industry. Home, the menu (opened), the industries page,
+  // an empty industry, and "wedding" in search; the menu at 1440px (the width comes from the name).
+  // A 1440px shot of a page, not the menu: the Browse dropdown is closed
+  // first (Esc, pointer off the header), so it never covers the page.
+  ["fixes2-industries-390", "anon", "/industries", ".industry-list"],
+  ["fixes2-browse-menu-390", "anon", "/", ".sheet", ".site-shell-browse-button"],
+  ["fixes2-home-industries-390", "anon", "/", "#chooser"],
+  ["fixes2-footer-390", "anon", "/", ".site-shell-footer"],
+  ["fixes2-search-results-390", "anon", "/search?q=wedding", ".search-results"],
+  ["fixes2-search-none-390", "anon", "/search?q=zzzz", ".search-none"],
+  ["fixes2-industry-empty-390", "anon", "/industries/financial-services", ".category-notify"],
+  ["fixes2-browse-menu-1440", "anon", "/", ".nav-panel", ".nav-trigger"],
+  ["fixes2-home-industries-1440", "anon", "/", "#chooser", null, closeBrowseMenu],
+  ["fixes2-footer-1440", "anon", "/", ".site-shell-footer", null, closeBrowseMenu],
+  ["fixes2-search-results-1440", "anon", "/search?q=wedding", ".search-results", null, closeBrowseMenu],
+  ["fixes2-search-none-1440", "anon", "/search?q=zzzz", ".search-none", null, closeBrowseMenu],
+  ["fixes2-industry-empty-1440", "anon", "/industries/financial-services", ".category-notify", null, closeBrowseMenu],
   // Brief 18, part B: the demo business. Its front door, then every screen
   // a visitor reaches with a demo session (example data only).
   ["brief18-demo-375", "anon", "/demo", ".demo-start"],
@@ -384,8 +409,9 @@ try {
     let loaded = started;
     try {
       const page = await pageFor(account);
-      // Phone width unless the name says desk width (brief 31: "-1440").
-      await page.setViewportSize(name.endsWith("-1440") ? { width: 1440, height: 900 } : { width: 375, height: 812 });
+      // Phone width unless the name says desk width (brief 31: "-1440"),
+      // or 390px for Adon's look reviews ("-390", 8 Dec 2026).
+      await page.setViewportSize(name.endsWith("-1440") ? { width: 1440, height: 900 } : name.endsWith("-390") ? { width: 390, height: 844 } : { width: 375, height: 812 });
       await page.goto(`${BASE}${path}`, { waitUntil: "networkidle", timeout: 60_000 });
       if (press) {
         await page.locator(press).first().click();

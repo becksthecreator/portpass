@@ -8,7 +8,8 @@ import { SiteHeader } from "@/app/_components/SiteHeader";
 import { ppDisplay, ppSans } from "@/app/fonts";
 import { listPublishedOrganizations, type OrganizationDirectoryEntry } from "@/db/organizations";
 import { withOneRetry } from "@/db/supabase";
-import { fullNavTree, onlyLive } from "@/lib/navSections";
+import { industriesMatching } from "@/lib/industries";
+import { fullNavTree, industryTree, onlyLive } from "@/lib/navSections";
 import { matchesQuery, rankMatches, searchTerms } from "@/lib/seo/search";
 import { listPublishedGuides } from "@/db/guides";
 import "@/app/_components/seo/seo.css";
@@ -50,11 +51,14 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
   const ranked = rankMatches(terms, businesses, (business) => [business.name, business.oneLiner, categoryLabel(business.primaryCategory), business.subcategory ? (subsectionName.get(business.subcategory) ?? null) : null, ...places(business)]);
   const businessHits = ranked.items;
   const guideHits = terms.length ? guides.filter((guide) => matchesQuery(terms, [guide.title, guide.description])) : [];
-  const sections = [
-    ...tree.map((section) => ({ label: section.name, name: section.name, href: section.href })),
-    ...tree.flatMap((section) => section.subsections.map((sub) => ({ label: `${sub.name} · ${section.name}`, name: sub.name, href: sub.href }))),
-  ];
-  const sectionHits = terms.length ? sections.filter((section) => matchesQuery(terms, [section.name])) : [];
+  // Industries (8 Dec 2026) by name or by the words people use ("wedding"
+  // finds Events & weddings), each to its section or its own page; then
+  // live subsections by name.
+  const industryHref = new Map(industryTree(allSections).map((industry) => [industry.slug, industry.href]));
+  const industryHits = industriesMatching(terms).map((industry) => ({ label: industry.name, href: industryHref.get(industry.slug) ?? `/industries/${industry.slug}` }));
+  const subsections = tree.flatMap((section) => section.subsections.map((sub) => ({ label: `${sub.name} · ${section.name}`, name: sub.name, href: sub.href })));
+  const subsectionHits = terms.length ? subsections.filter((sub) => matchesQuery(terms, [sub.name])) : [];
+  const sectionHits = [...industryHits, ...subsectionHits.filter((sub) => !industryHits.some((hit) => hit.href === sub.href))];
 
   return (
     <main className={`tpl-page search-page ${ppDisplay.variable} ${ppSans.variable}`}>
@@ -73,7 +77,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
           <div className="search-results" aria-live="polite">
             {sectionHits.length > 0 && (
               <section aria-labelledby="search-sections">
-                <h2 id="search-sections">Sections</h2>
+                <h2 id="search-sections">Browse by industry</h2>
                 <ul className="search-sections">
                   {sectionHits.map((section) => <li key={section.href}><Link href={section.href}>{section.label} →</Link></li>)}
                 </ul>
@@ -101,7 +105,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
                   ))}
                 </ul>
               ) : (
-                <p className="search-none">PortPass adds businesses every week. <Link href="/tell-us">Tell us what you&rsquo;re looking for</Link> and we&rsquo;ll let you know when it&rsquo;s here.</p>
+                <p className="search-none">PortPass adds businesses every week. <Link href="/industries">Browse by industry</Link>, or <Link href="/tell-us">tell us what you&rsquo;re looking for</Link> and we&rsquo;ll let you know when it&rsquo;s here.</p>
               )}
             </section>
           </div>

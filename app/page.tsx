@@ -4,7 +4,7 @@ import { ProwMoment } from "./_components/motion/ProwMoment";
 import { FrontDoor } from "./_components/FrontDoor";
 import { BusinessCarousel } from "./_components/BusinessCarousel";
 import { OpenNowCards, type OpenNowCard } from "./_components/OpenNowCards";
-import { SectionGrid } from "./_components/SectionGrid";
+import { IndustryGrid } from "./_components/SectionGrid";
 import { Reveal } from "./_components/motion/Reveal";
 import { PageTransition } from "./_components/motion/PageTransition";
 import { OpenNowSkeleton } from "./_components/motion/Skeleton";
@@ -18,7 +18,7 @@ import { directoryHref } from "./_components/blocks/directoryHref";
 import { getFutprepAvailability, type FutprepAvailability } from "@/db/registrations";
 import { getSiteContent } from "@/db/siteContent";
 import { getWeddingSiteSettings, DEFAULT_SETTINGS, type WeddingSiteSettings } from "@/db/weddingSite";
-import { listOpenNowBusinesses, liveCountsByCategory, type OrganizationDirectoryEntry } from "@/db/organizations";
+import { listOpenNowBusinesses, type OrganizationDirectoryEntry } from "@/db/organizations";
 import { withOneRetry } from "@/db/supabase";
 import { orderBySpotlight } from "@/lib/siteContent";
 import { programTimeRange } from "./futprep/config";
@@ -66,19 +66,6 @@ async function safeDirectory(): Promise<OrganizationDirectoryEntry[]> {
   }
 }
 
-// Which sections have something live, from the same counts the nav and
-// the section pages use -- a business listed under a second section makes
-// that section live too. Falls back to the directory's primary categories.
-async function safeLiveSections(directory: OrganizationDirectoryEntry[]): Promise<Set<string>> {
-  try {
-    const counts = await withOneRetry(() => liveCountsByCategory());
-    if (counts.size) return new Set(Array.from(counts).filter(([, n]) => n > 0).map(([slug]) => slug));
-  } catch (error) {
-    console.error("homepage: live counts failed, using primary categories", error);
-  }
-  return new Set(directory.map((biz) => biz.primaryCategory).filter((c): c is string => Boolean(c)));
-}
-
 // Title, description, and Open Graph/Twitter tags are inherited from the
 // root layout -- they're identical for "/", so there's nothing to override.
 
@@ -104,7 +91,6 @@ export default async function Home() {
   const [availability, listed, content] = await Promise.all([safeAvailability(), safeDirectory(), getSiteContent()]);
   // The order the founders chose in Admin -> Content; the rest follow.
   const directory = orderBySpotlight(listed, content.spotlight);
-  const liveSlugs = await safeLiveSections(directory);
   const carousel = directory.length >= CAROUSEL_FROM;
   const campsOpen = availability.filter((offer) => offer.programType === "camp");
   const futprepListed = directory.some((biz) => biz.slug === "futprep");
@@ -139,10 +125,10 @@ export default async function Home() {
           view. The sections' own contents follow in M3. */}
       <section className="home-chooser" id="chooser">
         <Reveal className="home-section-heading" variant="rise">
-          <span className="home-eyebrow">What PortPass covers</span>
+          <span className="home-eyebrow">Browse by industry</span>
           <h2>Where do you want to go?</h2>
         </Reveal>
-        <SectionGrid liveSlugs={liveSlugs} />
+        <IndustryGrid />
       </section>
 
       <section className="home-how" id="how-it-works">

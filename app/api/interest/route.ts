@@ -48,7 +48,7 @@ export async function POST(request: NextRequest) {
   }
   const b = body as Record<string, unknown>;
 
-  const category = str(b.category, 20);
+  const category = str(b.category, 40);
   if (!isInterestCategory(category)) {
     return NextResponse.json({ error: "Choose a valid category." }, { status: 400 });
   }
