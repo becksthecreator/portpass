@@ -245,7 +245,8 @@ async function OpenNowSection({
       brand: biz.brandColor ?? DEFAULT_BRAND,
       // A business on its own domain is linked there, not to a PortPass
       // address that would only redirect.
-      href: biz.customDomain ? `https://${biz.customDomain}/` : directoryHref(biz.slug, biz.primaryCategory),
+      // Its PortPass page, even when it has its own domain (8 Dec 2026).
+      href: directoryHref(biz.slug, biz.primaryCategory),
     };
     if (biz.slug === "futprep" && futprepProgram) {
       // still: it leads to a child's registration, so the button never squishes.

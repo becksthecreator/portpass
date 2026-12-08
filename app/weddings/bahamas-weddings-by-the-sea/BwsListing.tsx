@@ -203,7 +203,9 @@ export function BwsListingMain({ data, ownDomain = false }: { data: Awaited<Retu
           <ShareOnWhatsApp url="https://portpassbahamas.com/weddings/bahamas-weddings-by-the-sea" text="Bahamas Weddings By The Sea on PortPass:" org="bahamas-weddings" />
         )}
       </div>
-      <ActionBlock label="See prices & get started" href="#offerings" />
+      {/* On their own domain the main action sends couples to the PortPass
+          page to book (8 Dec 2026, Bex: push traffic to PortPass). */}
+      {ownDomain ? <ActionBlock label="Book on PortPass" href="https://portpassbahamas.com/weddings/bahamas-weddings-by-the-sea" /> : <ActionBlock label="See prices & get started" href="#offerings" />}
       {!ownDomain && <RelatedInSection section="weddings" sectionName="Weddings" exceptSlug="bahamas-weddings" />}
       {!ownDomain && <InOurGuides organizationSlug="bahamas-weddings" />}
     </main>
