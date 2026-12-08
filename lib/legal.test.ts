@@ -37,8 +37,8 @@ describe("/privacy and /terms say what brief 16 requires", () => {
       expect(page).toContain("<AttorneyReviewNote />");
       expect(page).toContain("<LegalChangelog");
     }
-    expect(PRIVACY_POLICY.version).toBe(4);
-    expect(TERMS_OF_SERVICE.version).toBe(3);
+    expect(PRIVACY_POLICY.version).toBe(5);
+    expect(TERMS_OF_SERVICE.version).toBe(4);
   });
 
   it("the privacy policy names the Act and has the Google sign-in paragraph", () => {

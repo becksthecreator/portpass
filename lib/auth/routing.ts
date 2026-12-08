@@ -36,12 +36,16 @@ export function destinationsFor(session: Session): Destination[] {
 // choice still exists.
 export function resolveDestination(
   session: Session,
-  options: { next?: string | null; lastChoice?: string | null; intent?: string | null },
+  options: { next?: string | null; lastChoice?: string | null; intent?: string | null; firstArrival?: boolean },
 ): string {
   if (isSafeNext(options.next)) return options.next;
   const destinations = destinationsFor(session);
   const primary = destinations.filter((d) => d.kind !== "account");
   if (options.intent === "business" && primary.length === 0) return "/business/setup";
+  // A brand-new account that didn't say what it's for (normal sign-in
+  // brief): "Which one are you?" is asked now, after the account exists,
+  // not before it.
+  if (options.firstArrival && options.intent !== "customer" && primary.length === 0) return "/welcome";
   if (primary.length === 0) return "/account";
   if (primary.length === 1) return primary[0].href;
   if (options.lastChoice && destinations.some((d) => d.href === options.lastChoice)) return options.lastChoice;
@@ -49,3 +53,13 @@ export function resolveDestination(
 }
 
 export const LAST_CHOICE_COOKIE = "pp_last_choice";
+
+// Someone who signed up on the password form chooses the password only now,
+// after the inbox is proven (normal sign-in, security review of #311): the
+// first confirmation goes to "Choose a password for your account" and then
+// on to where they'd have landed. A code or Google sign-up never had a
+// password to choose.
+export function afterFirstConfirmation(destination: string, options: { rotated: boolean; signupMethod: unknown }): string {
+  if (!options.rotated || options.signupMethod !== "password") return destination;
+  return `/reset-password?new=1&next=${encodeURIComponent(destination)}`;
+}
