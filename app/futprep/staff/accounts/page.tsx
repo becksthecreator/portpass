@@ -6,7 +6,7 @@ import { requireFutprepStaff, currentFutprepStaffAccount, isFutprepOwnerSession,
 import { AccountsManager } from "./AccountsManager";
 import { StaffLogoutButton } from "../StaffLogoutButton";
 import "../coaches.css";
-import { FUTPREP_SITE } from "@/lib/futprepOffSite";
+import { FUTPREP_PORTPASS_PAGE } from "@/lib/futprepOffSite";
 
 export const dynamic = "force-dynamic";
 
@@ -33,7 +33,7 @@ export default async function FutprepStaffAccountsPage() {
         <nav>
           <Link href="/futprep/staff/team">Team profiles</Link>
           {role === "ceo" && <Link href="/futprep/staff/ceo">CEO overview</Link>}
-          <a href={FUTPREP_SITE}>Parent view ↗</a>
+          <a href={FUTPREP_PORTPASS_PAGE}>Parent view ↗</a>
           <StaffLogoutButton />
         </nav>
       </header>

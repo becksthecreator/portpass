@@ -10,7 +10,7 @@ import { campDays, formatDateRange } from "@/lib/futprepTerms";
 import { portpassWhatsAppUrl } from "@/lib/contact";
 import { themeTokens, tokenStyle } from "@/lib/futprepTheme";
 import type { CSSProperties } from "react";
-import { FUTPREP_SITE } from "@/lib/futprepOffSite";
+import { FUTPREP_PORTPASS_PAGE } from "@/lib/futprepOffSite";
 
 // Where the empty state sends parents instead (brief 27 A): the two things
 // Futprep runs every week. No dates here: a camp's dates appear only once
@@ -71,7 +71,7 @@ export default async function FutprepCampsPage() {
 
   return (
     <div className={`${bizDisplay.variable} ${ppSans.variable}`} style={tokens as CSSProperties}>
-      <SiteHeader breadcrumb={[{ label: "Sports & Fitness", href: "/sports-fitness" }, { label: "Futprep Athletics", href: FUTPREP_SITE }, { label: "Holiday camps", href: "/futprep/camps" }]} />
+      <SiteHeader breadcrumb={[{ label: "Sports & Fitness", href: "/sports-fitness" }, { label: "Futprep Athletics", href: FUTPREP_PORTPASS_PAGE }, { label: "Holiday camps", href: "/futprep/camps" }]} />
       <main className="tpl-page camps-page">
         <section className="camps-hero">
           <span className="camps-eyebrow">Futprep Athletics · Holiday camps</span>
@@ -141,7 +141,7 @@ export default async function FutprepCampsPage() {
                 </li>
               ))}
             </ul>
-            <p><a href={FUTPREP_SITE}>Meet the coaches →</a></p>
+            <p><a href={FUTPREP_PORTPASS_PAGE}>Meet the coaches →</a></p>
           </section>
         )}
       </main>

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { FUTPREP_SITE } from "@/lib/futprepOffSite";
+import { FUTPREP_PORTPASS_PAGE } from "@/lib/futprepOffSite";
 
 export function StaffLogoutButton() {
   async function logout() {
@@ -11,7 +11,7 @@ export function StaffLogoutButton() {
 
   return (
     <span className="staff-nav-actions">
-      <a href={FUTPREP_SITE}>Futprep home</a>
+      <a href={FUTPREP_PORTPASS_PAGE}>Futprep home</a>
       <Link href="/futprep/staff/change-pin">Change PIN</Link>
       <button className="staff-logout-button" type="button" onClick={logout}>Sign out</button>
     </span>

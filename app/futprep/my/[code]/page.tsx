@@ -1,7 +1,7 @@
 import { BrandLogo } from "@/app/_components/BrandLogo";
 import Link from "next/link";
 import { LookupForm } from "../LookupForm";
-import { FUTPREP_SITE } from "@/lib/futprepOffSite";
+import { FUTPREP_PORTPASS_PAGE } from "@/lib/futprepOffSite";
 
 export const metadata = {
   title: "Check registration status | Futprep",
@@ -22,8 +22,8 @@ export default async function FutprepMyRegistrationCodePage({
       <header className="site-header form-header registration-header">
         <Link className="brand" href="/"><BrandLogo /></Link>
         <div className="registration-header-right">
-          <a className="header-link" href={FUTPREP_SITE}>Futprep home</a>
-          <a className="header-link" href={FUTPREP_SITE}>Program details</a>
+          <a className="header-link" href={FUTPREP_PORTPASS_PAGE}>Futprep home</a>
+          <a className="header-link" href={FUTPREP_PORTPASS_PAGE}>Program details</a>
         </div>
       </header>
       <section className="my-status-intro">

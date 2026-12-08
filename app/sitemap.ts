@@ -77,14 +77,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         entries.push({ url: `https://${PLATFORM_HOST}/${section.slug}/${sub.slug}`, lastModified: newest(inSub.map((b) => b.updatedAt)) });
       }
       for (const business of businesses) {
-        // Futprep's page sends families to its own site (lib/futprepOffSite.ts).
-        if (seen.has(business.slug) || business.slug === "futprep") continue;
+        if (seen.has(business.slug)) continue;
         seen.add(business.slug);
         entries.push({ url: `https://${PLATFORM_HOST}${directoryHref(business.slug, business.primaryCategory)}`, lastModified: newest([business.updatedAt]) });
       }
     }
-    // Futprep's programme pages are off PortPass for now (they redirect to
-    // Futprep's own site, lib/futprepOffSite.ts), so none is listed.
   } catch {
     // No database (or a hiccup): the fixed pages are still better than an
     // empty sitemap.
