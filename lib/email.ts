@@ -187,7 +187,7 @@ export async function sendApplicationReceivedEmail(input: {
       <p><strong>${escapeHtml(input.organizationName)}</strong> asked for a free First Look.</p>
       <table style="width:100%;border-collapse:collapse;margin:16px 0">
         ${row("Contact", escapeHtml(input.contactPerson))}
-        ${row("Kind of business", escapeHtml(input.activityType ?? input.section ?? "Not given"))}
+        ${row("Industry", escapeHtml(input.activityType ?? input.section ?? "Not given"))}
         ${input.section ? row("Section", escapeHtml(input.section)) : ""}
         ${input.planName ? row("Plan picked", escapeHtml(input.planName)) : ""}
         ${row("WhatsApp", `<a href="${waLink}" style="color:#2463AE">${escapeHtml(input.whatsappE164)}</a>`)}

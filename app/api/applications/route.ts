@@ -54,9 +54,9 @@ export async function POST(request: NextRequest) {
 
   const contactPerson = str(b, "name", 120);
   const organizationName = str(b, "businessName", 150);
-  // What kind of business (lib/businessKinds.ts): any kind can ask for a
-  // First Look, with "Something else" in a few words. An older page that
-  // sends only a section still works.
+  // The industry (lib/businessKinds.ts): any business can ask for a First
+  // Look, with "My industry isn't listed" in a few words. An older page
+  // that sends an old kind, or only a section, still works.
   const kind = resolveBusinessKind(str(b, "kind", 40), str(b, "kindOther", 120), str(b, "section", 40));
   const whatsappRaw = str(b, "whatsapp", 40);
   const instagram = instagramHandle(str(b, "instagram", 120));
@@ -114,7 +114,7 @@ export async function POST(request: NextRequest) {
       draft.whatsappE164 = whatsappE164;
       draft.phone = whatsappE164;
       draft.referralCode = referralCode;
-      draft.notes = [`Kind of business: ${activityType}`, note].filter(Boolean).join(" · ");
+      draft.notes = [`Industry: ${activityType}`, note].filter(Boolean).join(" · ");
       draft.status = "replied";
       draft.nextStep = "They asked for a free First Look: message them on WhatsApp.";
       const made = await createLead(draft, { actorUserId: null, applicationId: id });

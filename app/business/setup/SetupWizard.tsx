@@ -29,7 +29,7 @@ type Props = {
   paymentSettings: PaymentSettings | null;
 };
 
-const STEPS = ["Your business", "Contact", "Look", "What you offer", "Get paid", "Your team", "Review & submit"];
+const STEPS = ["Your business", "Contact", "Look", "What you sell", "Get paid", "Your team", "Review & submit"];
 const PRICE_UNITS: { value: string; label: string }[] = [
   { value: "", label: "Fixed price" },
   { value: "from", label: "From (starting price)" },
@@ -264,7 +264,7 @@ export function SetupWizard(props: Props) {
         <span className="confirmation-mark">✓</span>
         <div className="eyebrow"><span className="eyebrow-dot" />Submitted</div>
         <h2>We&rsquo;ll review it within 2 business days.</h2>
-        <p>We&rsquo;ll message you on WhatsApp if anything needs a tweak, then your page goes live the moment an offering has a price.</p>
+        <p>We&rsquo;ll message you on WhatsApp if anything needs a tweak, then your page goes live the moment something you sell has a price.</p>
         <div className="auth-actions">
           <Link className="primary-button" href={`/business/${business.slug}`}>Go to my business →</Link>
           <Link className="auth-text-button" href={`/business/${business.slug}/preview`}>See the preview</Link>
@@ -414,7 +414,7 @@ export function SetupWizard(props: Props) {
 
       {step === 4 && (
         <div className="auth-form">
-          <p className="auth-lead">What people book. An offering saves without a price, but it stays a draft: <strong>no price, no publish</strong>.</p>
+          <p className="auth-lead">Your services, classes and sessions: what people book. One without a price saves as a draft: <strong>no price, no publish</strong>.</p>
           {offerings.length > 0 && (
             <ul className="wiz-list">
               {offerings.map((o) => (
@@ -432,7 +432,7 @@ export function SetupWizard(props: Props) {
             </ul>
           )}
           <form className="wiz-subform auth-form" onSubmit={saveOffering}>
-            <strong>{offer.id === null ? "Add an offering" : "Edit offering"}</strong>
+            <strong>{offer.id === null ? "Add a service or class" : "Edit this service or class"}</strong>
             <label><span>Name *</span><input required maxLength={120} placeholder="Saturday class · Beach ceremony · Boat charter" value={offer.name} onChange={(e) => setOffer({ ...offer, name: e.target.value })} /></label>
             <div className="wiz-two">
               <label><span>Price (BSD)</span><input inputMode="decimal" placeholder="Leave blank to save a draft" value={offer.price} onChange={(e) => setOffer({ ...offer, price: e.target.value })} /></label>
@@ -444,7 +444,7 @@ export function SetupWizard(props: Props) {
             </div>
             <label><span>Short description</span><textarea rows={3} maxLength={400} value={offer.summary} onChange={(e) => setOffer({ ...offer, summary: e.target.value })} /></label>
             <div className="auth-actions">
-              <button className="primary-button" type="submit" disabled={busy}>{busy ? "Saving…" : offer.id === null ? "Add offering" : "Save changes"}</button>
+              <button className="primary-button" type="submit" disabled={busy}>{busy ? "Saving…" : offer.id === null ? "Add it" : "Save changes"}</button>
               {offer.id !== null && <button className="auth-text-button" type="button" onClick={() => setOffer(emptyOffering)}>Cancel edit</button>}
             </div>
           </form>

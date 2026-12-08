@@ -101,7 +101,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
                   ))}
                 </ul>
               ) : (
-                <p className="search-none">PortPass is adding businesses every week. <Link href="/">Browse the sections</Link>, or tell us what you need from a section page and we&rsquo;ll let you know when it opens.</p>
+                <p className="search-none">PortPass adds businesses every week. <Link href="/tell-us">Tell us what you&rsquo;re looking for</Link> and we&rsquo;ll let you know when it&rsquo;s here.</p>
               )}
             </section>
           </div>

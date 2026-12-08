@@ -27,7 +27,7 @@ export async function generateMetadata({ params }: { params: Params }) {
 const STATUS_COPY: Record<string, { label: string; detail: string }> = {
   draft: { label: "Draft", detail: "Not submitted yet. Finish the setup and send it for review." },
   submitted: { label: "Under review", detail: "We're reviewing it. Expect a reply within 2 business days." },
-  approved: { label: "Approved", detail: "Approved. It goes live the moment an offering has a price." },
+  approved: { label: "Approved", detail: "Approved. It goes live the moment something you sell has a price." },
   live: { label: "Live", detail: "Your page is public and taking bookings." },
   suspended: { label: "Suspended", detail: "Your page is hidden. Contact PortPass." },
 };
@@ -90,7 +90,7 @@ export default async function BusinessHomePage({ params, searchParams }: { param
           {isTeam && (
             <Link className="chooser-card" href={`/business/${slug}/bookings`}>
               <strong>Bookings{newBookings > 0 && <span className="bkg-home-count">{newBookings} new</span>}</strong>
-              <span>{newBookings > 0 ? (newBookings === 1 ? "1 request is waiting for your answer" : `${newBookings} requests are waiting for your answer`) : "Requests to book your offerings"}</span>
+              <span>{newBookings > 0 ? (newBookings === 1 ? "1 request is waiting for your answer" : `${newBookings} requests are waiting for your answer`) : "Requests to book your services and classes"}</span>
               <b>Open →</b>
             </Link>
           )}
@@ -112,7 +112,7 @@ export default async function BusinessHomePage({ params, searchParams }: { param
         {checklist && <MissingFromPage items={checklist.items} canFix={canEdit} />}
 
         <section className="account-section">
-          <h2>Offerings</h2>
+          <h2>What you sell</h2>
           {offerings.length === 0 ? (
             <p className="auth-lead">Nothing listed yet.</p>
           ) : (

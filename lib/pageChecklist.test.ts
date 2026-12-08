@@ -67,8 +67,8 @@ describe("what a page is missing", () => {
     const open = (over: Partial<PageFacts>) => withPerks({ ...complete, ...over }).find((item) => item.key === "open")!;
     expect(open({ openOfferings: 0, openProgrammes: 0 }).done).toBe(false);
     expect(open({ openOfferings: 0, openProgrammes: 2 })).toMatchObject({ done: true, detail: "2 classes or camps are open for registration." });
-    expect(open({ openOfferings: 1, openProgrammes: 0 })).toMatchObject({ done: true, detail: "1 priced offering is published." });
-    expect(open({ openOfferings: 6, openProgrammes: 4 }).detail).toBe("4 classes or camps are open for registration, 6 priced offerings are published.");
+    expect(open({ openOfferings: 1, openProgrammes: 0 })).toMatchObject({ done: true, detail: "1 priced service or class is published." });
+    expect(open({ openOfferings: 6, openProgrammes: 4 }).detail).toBe("4 classes or camps are open for registration, 6 priced services and classes are published.");
   });
 
   // What the brief says is true on 5 Oct 2026, from the live data that day.
