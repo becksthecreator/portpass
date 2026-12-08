@@ -12,8 +12,9 @@ export type NavSection = { slug: string; name: string; href: string; live: numbe
 //  - ≥1024px: one "Browse" trigger (pre-ads audit, 24 Nov: it read
 //    "Sports & Fitness" while that was the only live section); hover or
 //    click opens a dropdown of every live section, each with "All
-//    <section> →" and its subsections (live count or "Soon"), then an
-//    "Opening next" row, as text, with a link to /apply. Enter
+//    <section> →" and its subsections (live count or "Soon"), then the
+//    other industries, "Your industry isn't listed?" and "Book a free
+//    First Look" (Adon's fix 2, 8 Dec 2026). Enter
 //    opens, Esc closes, Tab cycles inside the open panel, aria-expanded
 //    tracks it. The panels are in the DOM (hidden) so crawlers still see
 //    every section and subsection link in the header.
@@ -25,26 +26,32 @@ export type NavSection = { slug: string; name: string; href: string; live: numbe
 // Pricing and About carry the "tide" transition type (the Tide Wipe).
 const TIDE_TYPES = ["tide"];
 
-export function SiteNav({ sections, soon = [], tide = false }: { sections: NavSection[]; soon?: string[]; tide?: boolean }) {
+export function SiteNav({ sections, tide = false }: { sections: NavSection[]; tide?: boolean }) {
   const types = tide ? TIDE_TYPES : undefined;
   return (
     <>
-      <DesktopNav sections={sections} soon={soon} types={types} />
-      <BrowseSheet sections={sections} soon={soon} types={types} />
+      <DesktopNav sections={sections} types={types} />
+      <BrowseSheet sections={sections} types={types} />
     </>
   );
 }
 
-// The last row of Browse (Site Design, 24 Nov): what opens next, as text
-// rather than links to hidden sections, and the way in for a business.
-function OpeningSoon({ soon, className, tabIndex }: { soon: string[]; className: string; tabIndex?: number }) {
-  if (!soon.length) return null;
+// The last row of Browse by industry (8 Dec 2026): an industry that isn't
+// one of the 16, in a few words, on /industries.
+// Then the one main action, "Book a free First Look" (Adon's fix 2).
+function NotListed({ className, tabIndex }: { className: string; tabIndex?: number }) {
   return (
     <div className={className}>
-      <p><strong>Opening next</strong> Every kind of business, from salons to tours</p>
-      <Link href="/apply" tabIndex={tabIndex} aria-label="Book a free First Look">Book a free First Look <span aria-hidden="true">→</span></Link>
+      <p><strong>Your industry isn&rsquo;t listed?</strong></p>
+      <Link href="/industries#not-listed" tabIndex={tabIndex}>Tell us <span aria-hidden="true">→</span></Link>
+      <Link className="nav-first-look" href="/apply" tabIndex={tabIndex}>Book a free First Look <span aria-hidden="true">→</span></Link>
     </div>
   );
+}
+
+// "N open" only where an industry has businesses; nothing otherwise.
+function openTag(live: number | null): string | null {
+  return live !== null && live > 0 ? `${live} open` : null;
 }
 
 function liveTag(live: number | null): string | null {
@@ -61,7 +68,7 @@ function liveTag(live: number | null): string | null {
 // panel stays until a click elsewhere, Esc, another trigger or navigation.
 type OpenPanel = { slug: string; by: "hover" | "click" } | null;
 
-function DesktopNav({ sections, soon, types }: { sections: NavSection[]; soon: string[]; types?: string[] }) {
+function DesktopNav({ sections, types }: { sections: NavSection[]; types?: string[] }) {
   const [open, setOpen] = useState<OpenPanel>(null);
   const closeTimer = useRef<number | null>(null);
   const rootRef = useRef<HTMLElement>(null);
@@ -122,26 +129,36 @@ function DesktopNav({ sections, soon, types }: { sections: NavSection[]; soon: s
           });
         }}
       >
-        {sections.map((section) => (
-          <div className="nav-panel-section" key={section.slug}>
-            <Link className="nav-panel-all" href={section.href} tabIndex={isOpen ? 0 : -1} transitionTypes={types}>
-              All {section.name} <span aria-hidden="true">→</span>
-            </Link>
-            {section.subsections.length > 0 && (
-              <ul className="nav-panel-list">
-                {section.subsections.map((sub) => (
-                  <li key={sub.slug}>
-                    <Link href={sub.href} tabIndex={isOpen ? 0 : -1} transitionTypes={types}>
-                      {sub.name}
-                      {liveTag(sub.live) && <small>{liveTag(sub.live)}</small>}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        ))}
-        <OpeningSoon soon={soon} className="nav-panel-soon" tabIndex={isOpen ? 0 : -1} />
+        <p className="nav-panel-heading">Browse by industry</p>
+        {/* All 16 in list order (Adon's spec); one with businesses shows
+            "N open" and its live subsections (Sports & fitness: Football /
+            Soccer). */}
+        <ul className="nav-panel-list nav-panel-industries">
+          {sections.map((section) => (
+            <li key={section.slug} className={section.subsections.length > 0 ? "nav-panel-industry-live" : undefined}>
+              {/* An open industry's link goes to its section page, as the
+                  old "All <section>" row did (scripts/motion/check.mjs
+                  clicks it for the Tide Wipe). */}
+              <Link className={section.live !== 0 ? "nav-panel-all" : undefined} href={section.href} tabIndex={isOpen ? 0 : -1} transitionTypes={types}>
+                {section.name}
+                {openTag(section.live) && <small>{openTag(section.live)}</small>}
+              </Link>
+              {section.subsections.length > 0 && (
+                <ul className="nav-panel-subs">
+                  {section.subsections.map((sub) => (
+                    <li key={sub.slug}>
+                      <Link href={sub.href} tabIndex={isOpen ? 0 : -1} transitionTypes={types}>
+                        {sub.name}
+                        {liveTag(sub.live) && <small>{liveTag(sub.live)}</small>}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </li>
+          ))}
+        </ul>
+        <NotListed className="nav-panel-soon" tabIndex={isOpen ? 0 : -1} />
       </NavItem>
     </nav>
   );
@@ -205,7 +222,7 @@ function sheetInHistory(): boolean {
   return Boolean(state && state[SHEET_STATE_KEY]);
 }
 
-function BrowseSheet({ sections, soon, types }: { sections: NavSection[]; soon: string[]; types?: string[] }) {
+function BrowseSheet({ sections, types }: { sections: NavSection[]; types?: string[] }) {
   const [open, setOpen] = useState(false);
   const [expanded, setExpanded] = useState<string | null>(null);
   const [dragY, setDragY] = useState(0);
@@ -303,18 +320,27 @@ function BrowseSheet({ sections, soon, types }: { sections: NavSection[]; soon: 
       {open && (
         <div className="sheet-root">
           <div className="sheet-backdrop" onClick={closeSheet} />
-          <div className="sheet" role="dialog" aria-modal="true" aria-label="Browse PortPass" ref={sheetRef} style={dragY ? { transform: `translateY(${dragY}px)`, transition: "none" } : undefined}>
+          <div className="sheet" role="dialog" aria-modal="true" aria-label="Browse by industry" ref={sheetRef} style={dragY ? { transform: `translateY(${dragY}px)`, transition: "none" } : undefined}>
             <div className="sheet-head" onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd}>
               <span className="sheet-handle" aria-hidden="true" />
               <div className="sheet-title-row">
-                <strong>Browse</strong>
+                <strong>Browse by industry</strong>
                 <button ref={closeRef} type="button" className="sheet-close" aria-label="Close" onClick={closeSheet}>×</button>
               </div>
             </div>
             <ul className="sheet-list">
               {sections.map((section) => {
+                if (section.live === 0) {
+                  return (
+                    <li key={section.slug}>
+                      <Link className="sheet-industry" href={section.href} transitionTypes={types}>
+                        <span className="sheet-section-name">{section.name}</span>
+                      </Link>
+                    </li>
+                  );
+                }
                 const isExpanded = expanded === section.slug;
-                const tag = section.live === null ? null : section.live > 0 ? `${section.live} open` : "Coming soon";
+                const tag = openTag(section.live);
                 return (
                   <li key={section.slug} className={isExpanded ? "is-open" : undefined}>
                     <button type="button" aria-expanded={isExpanded} aria-controls={`sheet-${section.slug}`} onClick={() => setExpanded(isExpanded ? null : section.slug)}>
@@ -337,7 +363,7 @@ function BrowseSheet({ sections, soon, types }: { sections: NavSection[]; soon: 
                 );
               })}
             </ul>
-            <OpeningSoon soon={soon} className="sheet-soon" />
+            <NotListed className="sheet-soon" />
             <div className="sheet-foot">
               <Link href="/login">Sign in</Link>
               <Link href="/signup">Sign up</Link>

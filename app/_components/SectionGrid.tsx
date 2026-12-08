@@ -1,5 +1,7 @@
 import Link from "next/link";
-import { getSectionTiles } from "@/lib/navSections";
+import { getIndustryNav, getSectionTiles } from "@/lib/navSections";
+import { industryBySlug } from "@/lib/industries";
+import { SECTIONS } from "@/lib/sections";
 import { Reveal } from "./motion/Reveal";
 import { CARD, SharedElement } from "./motion/PageTransition";
 
@@ -62,6 +64,69 @@ export function SectionIcon({ slug }: { slug: string }) {
           <path d="M9 8V6a3 3 0 0 1 6 0v2" />
         </svg>
       );
+    case "financial-services":
+      return (
+        <svg {...common}>
+          <path d="M3 10h18L12 4z" />
+          <path d="M5 10v8M9.7 10v8M14.3 10v8M19 10v8M3 20h18" />
+        </svg>
+      );
+    case "real-estate-construction":
+      return (
+        <svg {...common}>
+          <path d="M3 11l9-7 9 7" />
+          <path d="M5 10v10h14V10M10 20v-6h4v6" />
+        </svg>
+      );
+    case "food-drink":
+      return (
+        <svg {...common}>
+          <path d="M5 8h11v4a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5z" />
+          <path d="M16 9h1.5a2.5 2.5 0 0 1 0 5H16M8 3.5v2M11 3.5v2M4 20h13" />
+        </svg>
+      );
+    case "health-medical":
+      return (
+        <svg {...common}>
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 8v8M8 12h8" />
+        </svg>
+      );
+    case "beauty-wellness":
+      return (
+        <svg {...common}>
+          <path d="M11 3l1.8 4.6L17.4 9l-4.6 1.4L11 15l-1.8-4.6L4.6 9l4.6-1.4z" />
+          <path d="M18 14l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z" />
+        </svg>
+      );
+    case "education-tutoring":
+      return (
+        <svg {...common}>
+          <path d="M3 5h6a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H3z" />
+          <path d="M21 5h-6a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h7z" />
+        </svg>
+      );
+    case "marine-fishing-agriculture":
+      return (
+        <svg {...common}>
+          <path d="M2.5 12c3.5-4.5 9.5-5 13.5 0-4 5-10 4.5-13.5 0z" />
+          <path d="M16 12l5-3.5v7zM7.5 11.5h.01" />
+        </svg>
+      );
+    case "transport-logistics":
+      return (
+        <svg {...common}>
+          <path d="M2.5 6.5h11v9.5h-11zM13.5 9.5h4l3 3.5v3h-7" />
+          <circle cx="6.5" cy="18" r="2" /><circle cx="17" cy="18" r="2" />
+        </svg>
+      );
+    case "legal-professional":
+      return (
+        <svg {...common}>
+          <path d="M4 8h16v11H4z" />
+          <path d="M9 8V6a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M4 13h16" />
+        </svg>
+      );
     default:
       return (
         <svg {...common}>
@@ -102,6 +167,37 @@ export async function SectionGrid({ liveSlugs }: { liveSlugs: Set<string> }) {
           <Link className="home-coming-next-ask" href="/tell-us">Tell us what you need →</Link>
         </p>
       )}
+    </>
+  );
+}
+
+// "Where do you want to go?" (Adon's fix 2, 8 Dec 2026): all 16 industries
+// as cards, the ones with a live business first with "Open now". The rest
+// carry no tag (never "0 open") and open their "Be the first" page.
+export async function IndustryGrid() {
+  const industries = await getIndustryNav();
+  const ordered = [...industries.filter((industry) => industry.live !== 0), ...industries.filter((industry) => industry.live === 0)];
+  return (
+    <>
+      <Reveal className="home-sections-grid home-industries-grid" variant="rise" stagger>
+        {ordered.map((industry) => {
+          const known = industryBySlug(industry.slug);
+          const icon = known?.section ?? industry.slug;
+          const live = industry.live !== 0;
+          return (
+            <div className="home-section-slot" key={industry.slug}><Link className={`home-section-card${live ? " is-live" : ""}`} href={industry.href} transitionTypes={CARD}>
+              <SharedElement name={`section-icon-${icon}`}><SectionIcon slug={icon} /></SharedElement>
+              {live && <span className="home-section-chip is-live">Open now</span>}
+              <SharedElement name={`section-title-${icon}`}><h3>{industry.name}</h3></SharedElement>
+              {known?.helper && <p>{known.helper}</p>}
+              <b>{live ? "Browse" : "Take a look"} <span aria-hidden="true">→</span></b>
+            </Link></div>
+          );
+        })}
+      </Reveal>
+      <p className="home-coming-next">
+        <Link className="home-coming-next-ask" href="/industries#not-listed">Your industry isn&rsquo;t listed? Tell us →</Link>
+      </p>
     </>
   );
 }

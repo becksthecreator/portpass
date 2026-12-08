@@ -4468,6 +4468,7 @@ footer p,footer>a:last-child,.footer-partner{color:var(--muted);font-size:.74rem
 .home-chooser{padding:70px 5vw}
 /* "Where do you want to go?": compact section tiles (round 4, item 5). */
 .home-sections-grid{display:grid;gap:12px;grid-template-columns:repeat(5,1fr);margin:0 auto;max-width:1100px}
+.home-industries-grid{grid-template-columns:repeat(4,1fr)}
 .home-section-card{background:var(--card);border:1px solid var(--line);border-radius:16px;color:var(--ink);display:flex;flex-direction:column;gap:6px;min-height:150px;padding:16px 14px}
 .home-section-card:hover{border-color:var(--ink)}
 .home-section-card svg{color:var(--harbour);margin-bottom:2px}
@@ -5010,10 +5011,12 @@ footer p,footer>a:last-child,.footer-partner{color:var(--muted);font-size:.74rem
 .nav-panel::before{content:"";position:absolute;left:0;right:0;top:-10px;height:10px}
 .nav-panel-all{display:flex;justify-content:space-between;align-items:center;gap:12px;border-radius:8px;color:var(--ink);font-weight:800;font-size:.9rem;padding:10px 12px;text-decoration:none}
 .nav-panel-all:hover,.nav-panel-all:focus-visible{background:var(--deck)}
+.nav-panel-all small{margin-left:auto;color:var(--muted);font-size:.75rem;font-weight:600}
 .nav-panel-soon,.sheet-soon{display:grid;gap:6px;border-top:1px solid var(--line);margin-top:6px;padding:12px 12px 6px;font-size:.85rem;color:var(--muted);max-width:320px}
 .nav-panel-soon p,.sheet-soon p{margin:0;line-height:1.45}
 .nav-panel-soon strong,.sheet-soon strong{display:block;color:var(--ink);font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;margin-bottom:2px}
-.nav-panel-soon a,.sheet-soon a{color:var(--signal);font-weight:700;text-decoration:underline;text-underline-offset:3px;display:inline-flex;align-items:center;min-height:44px}
+.nav-panel-soon a,.sheet-soon a{color:var(--harbour);font-weight:700;text-decoration:underline;text-underline-offset:3px;display:inline-flex;align-items:center;min-height:44px}
+.nav-panel-soon a.nav-first-look,.sheet-soon a.nav-first-look{color:var(--signal)}
 .sheet-soon{max-width:none;margin:0 18px;padding:12px 4px 14px;flex:0 0 auto}
 .nav-panel-list{list-style:none;margin:6px 0 0;padding:6px 0 0;border-top:1px solid var(--line);display:grid}
 .nav-panel-list a{display:flex;justify-content:space-between;align-items:center;gap:16px;border-radius:8px;color:var(--ink);font-size:.9rem;font-weight:600;padding:9px 12px;text-decoration:none}
@@ -5049,7 +5052,11 @@ footer p,footer>a:last-child,.footer-partner{color:var(--muted);font-size:.74rem
 .site-shell-footer-name{font-size:.85rem;font-weight:700;color:#fff;margin:0 0 6px}
 .site-shell-footer-contact{font-size:.8rem;color:rgba(255,255,255,.74);margin:0}
 .site-shell-footer-contact a{color:var(--sky);text-decoration:underline;text-underline-offset:3px}
-.site-shell-footer-categories{display:flex;flex-wrap:wrap;gap:16px;font-size:.8rem;font-weight:600}
+.site-shell-footer-categories{display:grid;gap:10px;font-size:.8rem;font-weight:600}
+.site-shell-footer-heading{margin:0;color:#fff;font-family:var(--font-pp-display),Archivo,sans-serif;font-stretch:112%;font-weight:800;font-size:1rem;letter-spacing:.02em}
+.site-shell-footer-industries{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 20px;list-style:none;margin:0;padding:0}
+.site-shell-footer-industries a{display:inline-flex;align-items:center;min-height:36px;line-height:1.3}
+@media (max-width:600px){.site-shell-footer-categories{font-size:1rem}.site-shell-footer-industries a{min-height:44px}}
 .site-shell-footer-categories a{color:#fff}
 .site-shell-footer-soon{flex-basis:100%;margin:0;font-weight:500;color:rgba(255,255,255,.78)}
 .site-shell-footer-soon a{text-decoration:underline;text-underline-offset:3px}
@@ -5504,7 +5511,8 @@ a.admin-tile:hover{border-color:var(--sky)}
    PortPass's chrome (header, footer), never a business's page. BWS sets
    its own tokens on .bws-listing-theme already; this covers the shared
    template that Futprep, Carv and every future business render through. */
-.tpl-page:not(.bws-listing-theme){--ink:#0B2A3C;--muted:#5B6B75;--line:#E3DDD0;--deck:#F5F1E8;--harbour:#00737A}
+/* An industry page keeps PortPass's own tokens (Adon's fix 2: Harbour links, navy, line, muted). */
+.tpl-page:not(.bws-listing-theme):not(.industry-page){--ink:#0B2A3C;--muted:#5B6B75;--line:#E3DDD0;--deck:#F5F1E8;--harbour:#00737A}
 /* Focus ring: harbour on light (set globally above), sky on navy. */
 .theme-night :focus-visible,.site-shell-footer :focus-visible,.home-business :focus-visible,.pricing-cta :focus-visible,.category-hero :focus-visible,.staff-workspace-header :focus-visible,.management-callout :focus-visible{outline-color:var(--sky)}
 /* Archivo headings: 112% wide at 800; the hero line 125% at 900. Only
@@ -5913,3 +5921,18 @@ a.auth-door{text-decoration:none}
    links and eyebrow read in base and mint there (brief 27, D follow-up). */
 .futprep-theme.theme-night .header-link{color:var(--fp-base)}
 .futprep-theme.theme-night .eyebrow{color:var(--fp-mint)}
+
+/* Browse by industry (8 Dec 2026): a heading over the panel, the industries
+   with nothing live yet in two columns, and the same rows in the sheet. */
+.nav-panel-heading{margin:4px 12px 6px;color:var(--muted);font-size:.72rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
+.nav-panel-industries{grid-template-columns:repeat(2,minmax(0,1fr));min-width:440px}
+.nav-panel-industries a{font-size:.86rem;padding:8px 12px}
+.nav-panel-industries small{margin-left:auto;color:var(--muted);font-size:.75rem;font-weight:600}
+.nav-panel-subs{list-style:none;margin:0 0 4px;padding:0 0 0 12px}
+.nav-panel-subs a{font-size:.8rem;padding:6px 12px;color:var(--muted)}
+.sheet-list>li>.sheet-industry{display:flex;align-items:center;gap:12px;padding:16px 8px;color:var(--ink);text-decoration:none;min-height:44px}
+.sheet-list>li>.sheet-industry:focus-visible{outline:2px solid var(--harbour);outline-offset:2px}
+
+/* Adon's fix 2 (8 Dec 2026): the First Look link under the "Be the first" form. */
+.industry-first-look{max-width:720px;margin:18px auto 0;padding:0 20px;font-size:1rem;font-weight:700}
+.industry-first-look a{color:var(--harbour);text-decoration:underline;text-underline-offset:3px;display:inline-flex;align-items:center;min-height:44px}

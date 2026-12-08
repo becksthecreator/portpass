@@ -2,9 +2,8 @@
 import { InterestForm, type InterestChoice } from "@/app/_components/InterestForm";
 import { SiteFooter } from "@/app/_components/SiteFooter";
 import { SiteHeader } from "@/app/_components/SiteHeader";
-import { liveCountsByCategory } from "@/db/organizations";
-import { isInterestCategory } from "@/lib/interestCategories";
-import { getSectionOptions } from "@/lib/navSections";
+import { NOT_LISTED_CATEGORY } from "@/lib/interestCategories";
+import { getIndustryNav } from "@/lib/navSections";
 
 export const revalidate = 300;
 
@@ -15,14 +14,15 @@ export const metadata = {
   robots: { index: false, follow: true },
 };
 
-// One form for every section that isn't open yet (brief 18, A1): pick the
-// section, say what you're looking for. It is saved with the same interest
-// submissions the section pages collect, so it shows in the same list.
+// One form for every industry (brief 18, A1; the 16 industries, 8 Dec
+// 2026): pick the industry, say what you're looking for. It is saved with
+// the same interest submissions the section pages collect, filed under the
+// industry, so it shows in the same list.
 export default async function TellUsPage() {
-  const [sections, live] = await Promise.all([getSectionOptions(), liveCountsByCategory().catch(() => new Map<string, number>())]);
-  // Sections that aren't open yet come first: they are what the link is for.
-  const ordered = [...sections].sort((a, b) => Number((live.get(a.slug) ?? 0) > 0) - Number((live.get(b.slug) ?? 0) > 0));
-  const choices: InterestChoice[] = ordered.map((section) => ({ label: section.name, category: isInterestCategory(section.slug) ? section.slug : "entertainment" }));
+  const industries = await getIndustryNav();
+  // Industries with nobody on them yet come first: they are what the link is for.
+  const ordered = [...industries.filter((industry) => industry.live === 0), ...industries.filter((industry) => industry.live !== 0)];
+  const choices: InterestChoice[] = [...ordered.map((industry) => ({ label: industry.name, category: industry.slug })), { label: "My industry isn't listed", category: NOT_LISTED_CATEGORY }];
 
   return (
     <main className="form-page">
@@ -32,7 +32,7 @@ export default async function TellUsPage() {
         <h1>Tell us what you need.</h1>
         <p>More of The Bahamas is joining PortPass every week. Say what you&rsquo;re looking for and we&rsquo;ll let you know when it opens. We&rsquo;ll only contact you about this.</p>
       </section>
-      <InterestForm category="entertainment" choices={choices} placeholder="What would you book? (optional)" />
+      <InterestForm category={NOT_LISTED_CATEGORY} choices={choices} placeholder="What would you book? (optional)" />
       <SiteFooter />
     </main>
   );
