@@ -8,9 +8,13 @@ import { getPaidProblem, methodLabel, type RequestMethod } from "@/lib/paymentRe
 // Kanoo isn't offered for now ("dont mention kanoo yet", Bex, 3 Dec): it
 // shows only for a business that already chose it, so its settings still
 // save. No business had chosen it when this changed.
-const OFFERED: RequestMethod[] = ["cash", "bank_transfer"];
+// Cash is "Pay in person" here and comes last (Adon's fixes, 8 Dec 2026):
+// it isn't the main way to pay. The stored method is still "cash".
+const OFFERED: RequestMethod[] = ["bank_transfer"];
+const IN_PERSON: RequestMethod = "cash";
+const LABEL: Partial<Record<RequestMethod, string>> = { cash: "Pay in person" };
 const METHOD_HINT: Record<RequestMethod, string> = {
-  cash: "Paid to you in person.",
+  cash: "Customers pay you in cash, face to face.",
   bank_transfer: "Customers transfer to your account and quote their reference.",
   kanoo_wallet_manual: "Customers send it from their own Kanoo app to your handle.",
 };
@@ -25,6 +29,12 @@ export function PaymentSettingsForm({ apiBase, initial, suggestedPrefix, canEdit
   const router = useRouter();
   const [methods, setMethods] = useState<RequestMethod[]>(initial?.acceptedMethods ?? []);
   const METHODS: RequestMethod[] = (initial?.acceptedMethods ?? []).includes("kanoo_wallet_manual") ? [...OFFERED, "kanoo_wallet_manual"] : OFFERED;
+  const methodRow = (method: RequestMethod) => (
+    <label className="preq-method" key={method}>
+      <input type="checkbox" checked={has(method)} onChange={(e) => toggle(method, e.target.checked)} />
+      <span><b>{LABEL[method] ?? methodLabel(method)}</b><small>{METHOD_HINT[method]}</small></span>
+    </label>
+  );
   const [form, setForm] = useState({
     referencePrefix: initial?.referencePrefix ?? suggestedPrefix,
     bankName: initial?.bankName ?? "",
@@ -40,7 +50,7 @@ export function PaymentSettingsForm({ apiBase, initial, suggestedPrefix, canEdit
   const [error, setError] = useState("");
   const set = (key: keyof typeof form) => (e: { target: { value: string } }) => setForm({ ...form, [key]: e.target.value });
   const has = (method: RequestMethod) => methods.includes(method);
-  const toggle = (method: RequestMethod, on: boolean) => setMethods(on ? METHODS.filter((m) => m === method || methods.includes(m)) : methods.filter((m) => m !== method));
+  const toggle = (method: RequestMethod, on: boolean) => setMethods(on ? [...METHODS, IN_PERSON].filter((m) => m === method || methods.includes(m)) : methods.filter((m) => m !== method));
 
   async function save(e: FormEvent) {
     e.preventDefault();
@@ -70,16 +80,12 @@ export function PaymentSettingsForm({ apiBase, initial, suggestedPrefix, canEdit
         <legend>How customers pay you</legend>
         <p className="preq-help">Customers pay you directly; PortPass never holds the money. Pick every way you accept.</p>
         <div className="preq-methods">
-          {METHODS.map((method) => (
-            <label className="preq-method" key={method}>
-              <input type="checkbox" checked={has(method)} onChange={(e) => toggle(method, e.target.checked)} />
-              <span><b>{methodLabel(method)}</b><small>{METHOD_HINT[method]}</small></span>
-            </label>
-          ))}
+          {METHODS.map(methodRow)}
           <label className="preq-method is-disabled">
             <input type="checkbox" disabled />
             <span><b>Card</b><small>Not available yet: coming with a licensed partner.</small></span>
           </label>
+          {methodRow(IN_PERSON)}
         </div>
       </fieldset>
 
@@ -105,7 +111,7 @@ export function PaymentSettingsForm({ apiBase, initial, suggestedPrefix, canEdit
 
       {has("cash") && (
         <fieldset className="preq-fieldset" disabled={!canEdit}>
-          <legend>Cash</legend>
+          <legend>Pay in person</legend>
           <label className="preq-field">
             <span>Where and when (optional)</span>
             <input value={form.cashNote} onChange={set("cashNote")} maxLength={300} placeholder="e.g. At the front desk, Mon–Fri 4–7 pm" />
