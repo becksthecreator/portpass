@@ -5927,7 +5927,7 @@ a.auth-door{text-decoration:none}
 .nav-panel-heading{margin:4px 12px 6px;color:var(--muted);font-size:.72rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
 .nav-panel-industries{grid-template-columns:repeat(2,minmax(0,1fr));min-width:440px}
 .nav-panel-industries a{font-size:.86rem;padding:8px 12px}
-.nav-panel-industries small{margin-left:auto;color:var(--muted);font-size:.75rem;font-weight:600}
+.nav-panel-industries small{margin-left:auto;color:var(--muted);font-size:.75rem;font-weight:600;white-space:nowrap;flex-shrink:0}
 .nav-panel-subs{list-style:none;margin:0 0 4px;padding:0 0 0 12px}
 .nav-panel-subs a{font-size:.8rem;padding:6px 12px;color:var(--muted)}
 .sheet-list>li>.sheet-industry{display:flex;align-items:center;gap:12px;padding:16px 8px;color:var(--ink);text-decoration:none;min-height:44px}

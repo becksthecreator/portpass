@@ -91,8 +91,9 @@ export async function fullNavTree(): Promise<NavSection[]> {
 // business that has its own domain or says "Be the first". Unknown counts
 // (null, a database hiccup) keep the section, as onlyLive does.
 // Sections whose pages leave portpassbahamas.com are never an industry's
-// link: weddings (Bahamas Weddings By The Sea's own domain, next.config.ts)
-// and the Shop while it is switched off (lib/hiddenFeatures.ts).
+// link: the Shop while it is switched off (lib/hiddenFeatures.ts). Weddings
+// is back on the site (8 Dec 2026, #339: every business has its own
+// PortPass page), so Events & weddings opens /weddings.
 export function industryTree(sections: NavSection[], offSite: readonly string[] = OFF_SITE_SECTIONS): NavSection[] {
   const shown = new Map(sections.filter((section) => !offSite.includes(section.slug)).map((section) => [section.slug, section]));
   return INDUSTRIES.map((industry) => {
@@ -104,7 +105,7 @@ export function industryTree(sections: NavSection[], offSite: readonly string[] 
   });
 }
 
-export const OFF_SITE_SECTIONS: readonly string[] = ["weddings", ...(SHOP_PUBLIC ? [] : ["shop"])];
+export const OFF_SITE_SECTIONS: readonly string[] = SHOP_PUBLIC ? [] : ["shop"];
 
 export async function getIndustryNav(): Promise<NavSection[]> {
   return industryTree(await fullNavTree());

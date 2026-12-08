@@ -4,7 +4,7 @@ vi.mock("@/db/categories", () => ({ listSections: async () => [] }));
 vi.mock("@/db/organizations", () => ({ liveCountsByCategory: async () => new Map() }));
 
 import { INDUSTRIES } from "./industries";
-import { industryTree } from "./navSections";
+import { industryTree, OFF_SITE_SECTIONS } from "./navSections";
 import type { NavSection } from "@/app/_components/SiteNav";
 
 const sports: NavSection = {
@@ -42,6 +42,12 @@ describe("Browse by industry", () => {
     const tree = industryTree([weddings, shop], ["weddings", "shop"]);
     expect(tree.find((entry) => entry.slug === "events-weddings")?.href).toBe("/industries/events-weddings");
     expect(tree.find((entry) => entry.slug === "retail-brands")?.href).toBe("/industries/retail-brands");
+  });
+
+  it("Events & weddings opens /weddings: Bahamas Weddings By The Sea has its PortPass page again", () => {
+    expect(OFF_SITE_SECTIONS).not.toContain("weddings");
+    const weddings: NavSection = { slug: "weddings", name: "Weddings", href: "/weddings", live: 1, subsections: [] };
+    expect(industryTree([weddings]).find((entry) => entry.slug === "events-weddings")).toMatchObject({ name: "Events & weddings", href: "/weddings", live: 1 });
   });
 
   it("keeps a section when its count is unknown (a database hiccup)", () => {
