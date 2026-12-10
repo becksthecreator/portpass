@@ -269,6 +269,27 @@ async function main() {
   if (boothOfferingError) throw new Error(`Could not seed the TEST perk offering: ${boothOfferingError.message}`);
   const { error: boothLiveError } = await db.from("organizations").update({ is_published: true, is_directory_listed: true, status: "live" }).eq("id", booth.id);
   if (boothLiveError) throw new Error(`Could not publish the TEST perk business: ${boothLiveError.message}`);
+
+  // Futprep's public PortPass page (10 Dec 2026, the futprep-live-* shots).
+  // The seed makes organisation 1 after the migrations that give it its
+  // listing, so on this throwaway database it has none: give it a TEST one,
+  // two class cards with the old per-session prices (the page shows the
+  // open term's instead) and publish it. Throwaway database only.
+  const { data: futprepOfferings } = await db.from("offerings").select("slug").eq("organization_id", org.id);
+  const haveOffering = new Set((futprepOfferings ?? []).map((row) => row.slug));
+  const futprepClasses = [
+    { slug: "lil-kickers", name: "Futprep Lil Kickers", price_cents: 3500, schedule_text: "Saturdays, 9:00-9:30 AM · TEST field", age_label: "1½–3" },
+    { slug: "kickers", name: "Futprep Kickers", price_cents: 4500, schedule_text: "Saturdays, 10:00-10:45 AM · TEST field", age_label: "3–6" },
+  ].filter((row) => !haveOffering.has(row.slug));
+  if (futprepClasses.length) {
+    const { error: futprepOfferingError } = await db.from("offerings").insert(futprepClasses.map((row, index) => ({
+      organization_id: org.id, type: "program", ...row, price_unit: "per_session", summary: "TEST — delete.", term_start: "2026-09-05", term_end: "2026-12-05",
+      action_url: `/futprep/register?program=${row.slug}`, sort_order: index + 1, is_published: true,
+    })));
+    if (futprepOfferingError) throw new Error(`Could not seed Futprep's TEST class cards: ${futprepOfferingError.message}`);
+  }
+  const { error: futprepLiveError } = await db.from("organizations").update({ primary_category: "sports-fitness", one_liner: "TEST — delete. Saturday football, for screenshots only.", whatsapp_e164: "+12425550101", is_published: true, is_directory_listed: true, status: "live" }).eq("id", org.id);
+  if (futprepLiveError) throw new Error(`Could not publish Futprep's TEST listing: ${futprepLiveError.message}`);
   const published = (minutesAgo: number) => new Date(Date.now() - minutesAgo * 60_000).toISOString();
   const { error: perkError } = await db.from("member_perks").insert([
     { organization_id: booth.id, title: "TEST 10% off your first booking", kind: "percent_off", percent: 10, first_booking_only: true, ends_on: "2099-12-31", status: "live", published_at: published(1) },

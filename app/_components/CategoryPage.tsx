@@ -3,6 +3,8 @@ import { Suspense } from "react";
 import type { Category, Section } from "@/db/categories";
 import { leadPerk, livePerksBySlug, type PublicPerk } from "@/db/memberPerks";
 import { PERKS } from "@/lib/hiddenFeatures";
+import { futprepTermPrices } from "@/db/futprepTermPrices";
+import { termBadge, withTermPrices } from "@/lib/futprepTermPrices";
 import { getOrganizationListingBySlug, listPublishedOrganizations, listSectionBusinesses, liveCountsByCategory, type OrganizationListing, type SectionBusiness } from "@/db/organizations";
 import { withOneRetry } from "@/db/supabase";
 import { isInterestCategory, type InterestCategory } from "@/lib/interestCategories";
@@ -124,7 +126,7 @@ async function bookableNow(exceptSlug: string): Promise<{ label: string; href: s
 // sees it. A page served from the cache arrives whole and shows no
 // skeleton at all.
 async function SectionCards({ published, comingSoon }: { published: SectionBusiness[]; comingSoon: SectionBusiness[] }) {
-  const [loaded, perksBySlug, { spotlight }] = await Promise.all([
+  const [loaded, perksBySlug, { spotlight }, futprepTerms] = await Promise.all([
     Promise.all(published.map((b) => safeListing(b.slug))),
     // Member perks (brief 10): a labelled chip on the card. It never
     // changes the order of the cards, and a failed read shows no chips
@@ -136,6 +138,9 @@ async function SectionCards({ published, comingSoon }: { published: SectionBusin
     // Brief 22 (M4): a listing is featured when the founders put it in the
     // homepage order (Admin -> Content); its vector logo mark may idle here.
     getSiteContent(),
+    // Futprep's card: its class prices from the term the registration form
+    // charges for, and the term in place of "Open now" (lib/futprepTermPrices.ts).
+    published.some((b) => b.slug === "futprep") ? futprepTermPrices() : Promise.resolve([]),
   ]);
   // One card per live business, as the heading counts them: a business
   // whose listing could not be read still gets its card, from the section
@@ -172,7 +177,8 @@ async function SectionCards({ published, comingSoon }: { published: SectionBusin
             />
           );
         }
-        const { organization: org, offerings } = listing;
+        const isFutprep = listing.organization.slug === "futprep";
+        const { organization: org, offerings } = isFutprep ? withTermPrices(listing, futprepTerms) : listing;
         const cheapest = offerings
           .filter((offering) => offering.priceCents !== null)
           .sort((a, b) => (a.priceCents as number) - (b.priceCents as number))[0];
@@ -187,7 +193,7 @@ async function SectionCards({ published, comingSoon }: { published: SectionBusin
             key={org.slug}
             photoUrl={org.heroImageUrl}
             photoAlt={org.name}
-            label="Open now"
+            label={(isFutprep && termBadge(futprepTerms, { short: true })) || "Open now"}
             name={org.name}
             logoUrl={org.logoUrl}
             brand={brand}

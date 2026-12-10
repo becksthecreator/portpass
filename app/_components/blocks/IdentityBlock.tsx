@@ -31,6 +31,7 @@ export function IdentityBlock({
   layout = "overlay",
   logoUrl = null,
   brandHeader = false,
+  badge: badgeText,
 }: {
   name: string;
   category: string | null;
@@ -43,9 +44,12 @@ export function IdentityBlock({
   // (brief 18, G2), instead of a plain card. The colours come from the
   // page's theme variables, which keep the text readable.
   brandHeader?: boolean;
+  // In place of "Open now" (Futprep: "Term 2 · registration open · starts
+  // Sat 9 Jan"); null shows no badge. Left out, isOpen decides.
+  badge?: string | null;
 }) {
   const meta = [category, location].filter(Boolean).join(" · ");
-  const badge = isOpen !== undefined && (
+  const badge = badgeText !== undefined ? badgeText !== null && <span className="tpl-badge">{badgeText}</span> : isOpen !== undefined && (
     <span className={`tpl-badge${isOpen ? "" : " tpl-badge-closed"}`}>{isOpen ? "Open now" : "Currently closed"}</span>
   );
 

@@ -38,7 +38,8 @@ import "./brand-theme.css";
 // priced offering with no link of its own gets "Request to book", which
 // goes to `${bookBase}/book?offering=<slug>`. Only the public page of a
 // live business passes it; a preview or the demo doesn't.
-export function OrganizationTemplate({ listing, enquiryForm = true, registerHref = null, share = true, bookBase = null }: { listing: OrganizationListing; enquiryForm?: boolean; registerHref?: string | null; share?: boolean; bookBase?: string | null }) {
+// `badge`: in place of "Open now" (IdentityBlock).
+export function OrganizationTemplate({ listing, enquiryForm = true, registerHref = null, share = true, bookBase = null, badge }: { listing: OrganizationListing; enquiryForm?: boolean; registerHref?: string | null; share?: boolean; bookBase?: string | null; badge?: string | null }) {
   const { organization: org, offerings, images, faqs } = listing;
 
   const practicalFacts = offerings
@@ -59,6 +60,7 @@ export function OrganizationTemplate({ listing, enquiryForm = true, registerHref
         category={categoryLabel(org.primaryCategory)}
         location={[org.area, org.island].filter(Boolean).join(", ") || null}
         isOpen
+        badge={badge}
         heroImageUrl={org.heroImageUrl}
         layout={org.identityLayout ?? "overlay"}
         logoUrl={org.logoUrl}

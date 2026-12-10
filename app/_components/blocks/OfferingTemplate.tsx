@@ -26,7 +26,8 @@ import "./brand-theme.css";
 //
 // This is also the SEO surface: a parent searching "football for 3 year
 // olds Nassau" should be able to land directly here.
-export function OfferingTemplate({ listing }: { listing: OfferingListing }) {
+// `badge`: in place of "Open now" (IdentityBlock).
+export function OfferingTemplate({ listing, badge }: { listing: OfferingListing; badge?: string | null }) {
   const { organization: org, offering, images, faqs } = listing;
 
   const practicalFacts: { label: string; value: string }[] = [];
@@ -52,6 +53,7 @@ export function OfferingTemplate({ listing }: { listing: OfferingListing }) {
         category={categoryLabel(org.primaryCategory)}
         location={[org.area, org.island].filter(Boolean).join(", ") || null}
         isOpen
+        badge={badge}
         heroImageUrl={offering.imageUrl ?? org.heroImageUrl}
         layout={org.identityLayout ?? "overlay"}
       />

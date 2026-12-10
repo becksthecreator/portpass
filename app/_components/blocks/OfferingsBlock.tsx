@@ -34,7 +34,7 @@ export function OfferingsBlock({ offerings, bookHref }: { offerings: Offering[];
               ))}
             <h2>{offering.name}</h2>
             {offering.summary && <p className="tpl-offering-summary">{offering.summary}</p>}
-            <p className="tpl-offering-price">{formatPrice(offering.priceCents as number, offering.priceUnit)}</p>
+            <p className="tpl-offering-price">{offering.priceLabel ?? formatPrice(offering.priceCents as number, offering.priceUnit)}</p>
             {ageRange && <p className="tpl-offering-ages">{ageRange}</p>}
             {offering.scheduleText && <p className="tpl-offering-schedule">{offering.scheduleText}</p>}
             {offering.inclusions.length > 0 && (

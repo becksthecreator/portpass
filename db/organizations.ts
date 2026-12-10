@@ -448,6 +448,9 @@ export type Offering = {
   summary: string | null;
   priceCents: number | null;
   priceUnit: string | null;
+  // Set only by lib/futprepTermPrices.ts: the price as the page shows it
+  // when it is more than one number ("$340 a term or $34 a session").
+  priceLabel?: string;
   inclusions: string[];
   scheduleText: string | null;
   ageMin: number | null;
