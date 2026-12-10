@@ -65,7 +65,7 @@ export function campDays(startIso: string, endIso: string, breakDates: readonly 
 
 // The one line a parent reads to know what they are signing up for:
 // "October Mid-Term Camp · 13–16 Oct · 9:00 AM–12:00 PM" for a camp,
-// "Futprep Lil Kickers · Term 2 · Saturdays 9:00 AM–9:35 AM" for a class.
+// "Futprep Lil Kickers · Term 2 · Saturdays 9:00 AM–9:30 AM" for a class.
 export function offerHeadline(offer: {
   name: string;
   programType: ProgramType;
