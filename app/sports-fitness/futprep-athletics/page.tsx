@@ -1,36 +1,50 @@
 import { notFound } from "next/navigation";
 import { getOrganizationListingBySlug } from "@/db/organizations";
-import { futprepTermPrices } from "@/db/futprepTermPrices";
+import { futprepOpenProgrammes, termPricesOf } from "@/db/futprepTermPrices";
+import { listComingProgrammes } from "@/db/programmeInterest";
 import { termBadge, withTermPrices } from "@/lib/futprepTermPrices";
-import { OrganizationTemplate } from "@/app/_components/blocks/OrganizationTemplate";
+import { withProgrammeCards } from "@/lib/futprepProgrammeCards";
+import { classCards, privateSessionLines, termStartsLine, waitlistCards } from "@/lib/futprepMatchday";
 import { SiteHeader } from "@/app/_components/SiteHeader";
 import { SiteFooter } from "@/app/_components/SiteFooter";
-import { bizDisplay, ppSans } from "@/app/fonts";
-import { FutprepCampsCard } from "@/app/_components/FutprepCampsCard";
-import { FutprepTasterCard } from "@/app/_components/FutprepTasterCard";
-import { FutprepTeamGrid } from "@/app/_components/FutprepTeamGrid";
+import { ppSans } from "@/app/fonts";
 import { JsonLd } from "@/app/_components/seo/JsonLd";
 import { RelatedInSection } from "@/app/_components/seo/RelatedInSection";
 import { InOurGuides } from "@/app/guides/InOurGuides";
 import "@/app/_components/seo/seo.css";
 import { fromPriceCents, listingJsonLd } from "@/lib/seo/fromListing";
 import { businessDescription, businessTitle } from "@/lib/seo/titles";
-import { themeTokens, tokenStyle } from "@/lib/futprepTheme";
-import type { CSSProperties } from "react";
+import { FutprepMatchday } from "./FutprepMatchday";
 
-// ISR (speed brief, 29 Sept): five-minute cache, rebuilt on demand. The
-// loader swallows a failed read so CI's credential-less build can still
-// prerender this static route (it renders the 404 there; Vercel's build
-// has the database).
+// ISR: five-minute cache, like every business page.
 export const revalidate = 300;
 
 const ORG_SLUG = "futprep";
+const REGISTER_PATH = "/futprep/register";
 
-// The class prices and term dates the registration form charges from
-// (lib/futprepTermPrices.ts), and the term badge.
+// Futprep's page, look B "Matchday" (Bex's pick, 10 Dec 2026). The class
+// cards are its public programmes with an open term, from the rows the
+// register form lists; programmes marked coming soon get a waitlist card
+// with no price, time or place (lib/futprepMatchday.ts).
 async function loadListing() {
-  const [listing, terms] = await Promise.all([getOrganizationListingBySlug(ORG_SLUG).catch(() => null), futprepTermPrices()]);
-  return listing ? { listing: withTermPrices(listing, terms), badge: termBadge(terms) } : null;
+  const [listing, programmes] = await Promise.all([getOrganizationListingBySlug(ORG_SLUG).catch(() => null), futprepOpenProgrammes()]);
+  if (!listing) return null;
+  const terms = termPricesOf(programmes);
+  const coming = await listComingProgrammes(listing.organization.id).catch((error: unknown) => {
+    console.error("futprep page: could not read the coming programmes", error instanceof Error ? error.message : "unknown error");
+    return [];
+  });
+  const priced = withProgrammeCards(withTermPrices(listing, terms), programmes);
+  const classes = classCards(programmes, listing.offerings, REGISTER_PATH);
+  return {
+    listing: priced,
+    badge: termBadge(terms),
+    classes,
+    waitlist: waitlistCards(coming, classes),
+    privateLines: privateSessionLines(listing.offerings),
+    termName: terms.length ? [...terms].sort((a, b) => a.termStartDate.localeCompare(b.termStartDate))[0].termName : null,
+    startsLine: termStartsLine(programmes),
+  };
 }
 
 export async function generateMetadata() {
@@ -51,18 +65,22 @@ export async function generateMetadata() {
 export default async function FutprepOrganizationPage() {
   const loaded = await loadListing();
   if (!loaded) notFound();
-  const { listing, badge } = loaded;
+  const { listing } = loaded;
 
   return (
-    // Flamingo Night (brief 27, D): Futprep's tokens from its own row, on
-    // this page only. PortPass's header and footer read the base tokens.
-    <div className={`${bizDisplay.variable} ${ppSans.variable}`} style={tokenStyle(themeTokens(listing.organization.theme)) as CSSProperties}>
+    <div className={ppSans.variable}>
       <JsonLd data={listingJsonLd(listing, "/sports-fitness/futprep-athletics")} />
       <SiteHeader breadcrumb={[{ label: "Sports & Fitness", href: "/sports-fitness" }, { label: listing.organization.name, href: "/sports-fitness/futprep-athletics" }]} />
-      <OrganizationTemplate listing={listing} enquiryForm={false} badge={badge} />
-      <FutprepTeamGrid />
-      <FutprepTasterCard />
-      <FutprepCampsCard />
+      <FutprepMatchday
+        listing={listing}
+        badge={loaded.badge}
+        classes={loaded.classes}
+        waitlist={loaded.waitlist}
+        privateLines={loaded.privateLines}
+        termName={loaded.termName}
+        startsLine={loaded.startsLine}
+        registerPath={REGISTER_PATH}
+      />
       <RelatedInSection section="sports-fitness" sectionName="Sports & Fitness" exceptSlug="futprep" />
       <InOurGuides organizationSlug="futprep" />
       <SiteFooter orgLine={`${listing.organization.name} · Booking and payments powered by PortPass`} />
