@@ -71,7 +71,9 @@ type Result = {
   amountDueCents: number;
 };
 
-export function BusinessRegistrationForm({ business, offers, initialOfferKey = null, attribution = EMPTY_ATTRIBUTION }: { business: FormBusiness; offers: Offer[]; initialOfferKey?: string | null; attribution?: Attribution }) {
+// `planLabels`: by offer key, how a term paid by the month is split ("$400 a
+// month · 4 months ($1,600)"), the same words as the business's page.
+export function BusinessRegistrationForm({ business, offers, initialOfferKey = null, attribution = EMPTY_ATTRIBUTION, planLabels = {} }: { business: FormBusiness; offers: Offer[]; initialOfferKey?: string | null; attribution?: Attribution; planLabels?: Record<string, string> }) {
   const [form, setForm] = useState<FormState>(() => {
     const chosen = offers.find((offer) => offerKey(offer) === initialOfferKey) ?? (offers.length === 1 ? offers[0] : undefined);
     return {
@@ -296,6 +298,10 @@ export function BusinessRegistrationForm({ business, offers, initialOfferKey = n
 
             {isCamp && !isWaitlist && selected && (
               <div className="registration-total"><span>Camp fee ({formatDateRange(selected.termStartDate, selected.termEndDate)})</span><strong>{formatPriceCents(selected.termFeeCents)}</strong></div>
+            )}
+
+            {selected && !isCamp && !isWaitlist && !weeklyOffered && (
+              <div className="registration-total"><span>{planLabels[offerKey(selected)] ?? `Term fee (${formatDateRange(selected.termStartDate, selected.termEndDate)})`}</span><strong>{formatPriceCents(selected.termFeeCents)}</strong></div>
             )}
 
             {selected && !isCamp && !isWaitlist && weeklyOffered && (

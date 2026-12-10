@@ -1,11 +1,12 @@
 import { listFutprepOffers } from "./registrations";
 import type { FutprepTermPrice } from "@/lib/futprepTermPrices";
 
-// Futprep's open public terms, as /futprep/register offers them
-// (lib/futprepTermPrices.ts says why). A failed read gives none, and the
-// pages fall back to the class offerings' own prices.
-export async function futprepTermPrices(): Promise<FutprepTermPrice[]> {
-  const offers = await listFutprepOffers({ publicOnly: true }).catch((error) => {
+// A business's open public terms (Futprep's when no id is given), as its
+// registration form offers them (lib/futprepTermPrices.ts says why). A
+// failed read gives none, and the pages fall back to the class offerings'
+// own prices.
+export async function futprepTermPrices(organizationId?: number): Promise<FutprepTermPrice[]> {
+  const offers = await listFutprepOffers({ publicOnly: true, organizationId }).catch((error) => {
     console.error("futprep term prices: could not read the open terms", error);
     return [];
   });

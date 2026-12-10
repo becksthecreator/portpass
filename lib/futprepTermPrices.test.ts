@@ -51,3 +51,27 @@ describe("Futprep's class prices on its PortPass page", () => {
     expect(termBadge([])).toBeNull();
   });
 });
+
+// Any business's classes (Tyra's Tutoring, 10 Dec 2026, D2): a term with no
+// weekly fee is paid for the term, and a class priced per month says how
+// the term fee is split.
+describe("a class paid for the term, or by the month", () => {
+  const tutoring: FutprepTermPrice = { slug: "bgcse-maths", termName: "Term 1", termStartDate: "2027-01-22", termEndDate: "2027-05-14", weeklyFeeCents: 0, termFeeCents: 160000 };
+  const monthly = (cents: number): Offering => ({ ...offering("bgcse-maths", "program", cents), priceUnit: "per_month", termStart: null, termEnd: null });
+
+  it("says the monthly plan, its months and the term fee", () => {
+    expect(termPriceLabel(tutoring, 40000)).toBe("$400 a month · 4 months ($1,600)");
+    expect(withTermPrice(monthly(40000), [tutoring])).toMatchObject({ priceCents: 40000, priceUnit: "per_month", priceLabel: "$400 a month · 4 months ($1,600)", termStart: "2027-01-22", termEnd: "2027-05-14" });
+  });
+
+  it("with no monthly price, or one that doesn't divide the term fee, shows the term fee alone", () => {
+    expect(termPriceLabel(tutoring)).toBe("$1,600 a term");
+    expect(termPriceLabel(tutoring, 45000)).toBe("$1,600 a term");
+    expect(termPriceLabel(tutoring, 160000)).toBe("$1,600 a term");
+    expect(withTermPrice(offering("bgcse-maths", "program", 40000), [tutoring])).toMatchObject({ priceCents: 160000, priceUnit: "per_term", priceLabel: "$1,600 a term" });
+  });
+
+  it("a class with a weekly fee keeps both prices, whatever its own unit", () => {
+    expect(withTermPrice(monthly(40000), [{ ...tutoring, weeklyFeeCents: 10000 }]).priceLabel).toBe("$1,600 a term or $100 a session");
+  });
+});

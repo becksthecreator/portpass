@@ -38,6 +38,7 @@ const PRICE_UNITS: { value: string; label: string }[] = [
   { value: "per_hour", label: "Per hour" },
   { value: "per_day", label: "Per day" },
   { value: "per_term", label: "Per term" },
+  { value: "per_month", label: "Per month" },
 ];
 
 async function api<T>(url: string, init: RequestInit): Promise<T> {
