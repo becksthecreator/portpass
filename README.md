@@ -19,7 +19,7 @@ The existing ChatGPT Sites deployment remains live only as the current public ve
 ### Futprep Lil Kickers
 - Ages 3–5
 - Co-ed
-- Saturdays, 9:00–9:35 AM
+- Saturdays, 9:00–9:30 AM
 - 20 spots
 - BSD $35 daily/weekly
 - BSD $300 full term
