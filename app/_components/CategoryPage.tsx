@@ -126,7 +126,7 @@ async function bookableNow(exceptSlug: string): Promise<{ label: string; href: s
 // sees it. A page served from the cache arrives whole and shows no
 // skeleton at all.
 async function SectionCards({ published, comingSoon }: { published: SectionBusiness[]; comingSoon: SectionBusiness[] }) {
-  const [loaded, perksBySlug, { spotlight }, futprepTerms] = await Promise.all([
+  const [loaded, perksBySlug, { spotlight }] = await Promise.all([
     Promise.all(published.map((b) => safeListing(b.slug))),
     // Member perks (brief 10): a labelled chip on the card. It never
     // changes the order of the cards, and a failed read shows no chips
@@ -138,10 +138,11 @@ async function SectionCards({ published, comingSoon }: { published: SectionBusin
     // Brief 22 (M4): a listing is featured when the founders put it in the
     // homepage order (Admin -> Content); its vector logo mark may idle here.
     getSiteContent(),
-    // Futprep's card: its class prices from the term the registration form
-    // charges for, and the term in place of "Open now" (lib/futprepTermPrices.ts).
-    published.some((b) => b.slug === "futprep") ? futprepTermPrices() : Promise.resolve([]),
   ]);
+  // A business with classes: their prices from the term the registration
+  // form charges for, and the term in place of "Open now"
+  // (lib/futprepTermPrices.ts).
+  const termsByCard = await Promise.all(loaded.map((listing) => (listing?.offerings.some((offering) => offering.type === "program") ? futprepTermPrices(listing.organization.id) : Promise.resolve([]))));
   // One card per live business, as the heading counts them: a business
   // whose listing could not be read still gets its card, from the section
   // list's own row (name, photo, logo, its line and its link) and with no
@@ -177,8 +178,8 @@ async function SectionCards({ published, comingSoon }: { published: SectionBusin
             />
           );
         }
-        const isFutprep = listing.organization.slug === "futprep";
-        const { organization: org, offerings } = isFutprep ? withTermPrices(listing, futprepTerms) : listing;
+        const terms = termsByCard[cardIndex];
+        const { organization: org, offerings } = withTermPrices(listing, terms);
         const cheapest = offerings
           .filter((offering) => offering.priceCents !== null)
           .sort((a, b) => (a.priceCents as number) - (b.priceCents as number))[0];
@@ -187,13 +188,14 @@ async function SectionCards({ published, comingSoon }: { published: SectionBusin
         // Both prices, both real: the business's own price and what a
         // member pays with its perk.
         const memberCents = cheapest && perk && (perk.offeringId === null || perk.offeringId === cheapest.id) ? memberPriceCents(cheapest.priceCents as number, perk, cheapest.priceUnit) : null;
-        const fromLabel = cheapest ? fromPriceLabel(cheapest.priceCents as number, cheapest.priceUnit) : null;
+        // A class paid by the month shows its whole plan: "$400 a month · 4 months ($1,600)".
+        const fromLabel = cheapest ? (cheapest.priceUnit === "per_month" && cheapest.priceLabel) || fromPriceLabel(cheapest.priceCents as number, cheapest.priceUnit) : null;
         return (
           <FeatureCard
             key={org.slug}
             photoUrl={org.heroImageUrl}
             photoAlt={org.name}
-            label={(isFutprep && termBadge(futprepTerms, { short: true })) || "Open now"}
+            label={termBadge(terms, { short: true }) || "Open now"}
             name={org.name}
             logoUrl={org.logoUrl}
             brand={brand}

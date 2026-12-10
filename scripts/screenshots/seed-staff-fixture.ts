@@ -326,6 +326,30 @@ async function main() {
   if (regProgramError || !regPrograms) throw new Error(`Could not seed the TEST registration programmes: ${regProgramError?.message}`);
   const { error: regTermError } = await db.from("program_terms").insert(regPrograms.map((program) => ({ program_id: program.id, name: "TEST Autumn term", start_date: regDay(-7), end_date: regDay(49), weekly_fee_cents: 2500, term_fee_cents: 18000, active: true })));
   if (regTermError) throw new Error(`Could not seed the TEST registration terms: ${regTermError.message}`);
+
+  // A class paid by the month (10 Dec 2026, Tyra's Tutoring's pattern, the
+  // tutor-month-* shots): a TEST tutor under Education & Tutoring (hidden,
+  // migration 0023) with one class whose term is $1,600 with no weekly fee
+  // and whose class card is priced $400 per month. Throwaway database only.
+  const { data: tutor, error: tutorError } = await db
+    .from("organizations")
+    .insert({ name: "TEST Tutoring (delete)", slug: "test-delete-tutoring", primary_category: "education", status: "approved", one_liner: "TEST — delete. An exam class, for screenshots only.", whatsapp_e164: "+12425550102", brand_color: "#1F5FA8", payment_methods: ["cash"], created_at: stamp })
+    .select("id")
+    .single();
+  if (tutorError || !tutor) throw new Error(`Could not seed the TEST tutor: ${tutorError?.message}`);
+  const tutorClass = { slug: "test-delete-exam-maths", name: "TEST Exam Maths" };
+  const { error: tutorOfferingError } = await db.from("offerings").insert({ organization_id: tutor.id, type: "program", ...tutorClass, summary: "TEST — delete.", price_cents: 40000, price_unit: "per_month", schedule_text: "Fridays, 4:00-6:00 PM", age_min: 14, age_max: 17, action_url: `/education/test-delete-tutoring/register?program=${tutorClass.slug}`, is_published: true });
+  if (tutorOfferingError) throw new Error(`Could not seed the TEST tutor's class card: ${tutorOfferingError.message}`);
+  const { data: tutorProgram, error: tutorProgramError } = await db
+    .from("programs")
+    .insert({ organization_id: tutor.id, ...tutorClass, program_type: "term", audience: "children", is_public: true, age_min: 14, age_max: 17, coed: true, location: "Location to be confirmed", day_of_week: "Friday", start_time: "4:00 PM", end_time: "6:00 PM", capacity: 12, active: true })
+    .select("id")
+    .single();
+  if (tutorProgramError || !tutorProgram) throw new Error(`Could not seed the TEST tutor's class: ${tutorProgramError?.message}`);
+  const { error: tutorTermError } = await db.from("program_terms").insert({ program_id: tutorProgram.id, name: "TEST Term 1", start_date: regDay(14), end_date: regDay(126), weekly_fee_cents: 0, term_fee_cents: 160000, active: true });
+  if (tutorTermError) throw new Error(`Could not seed the TEST tutor's term: ${tutorTermError.message}`);
+  const { error: tutorLiveError } = await db.from("organizations").update({ is_published: true, is_directory_listed: true, status: "live" }).eq("id", tutor.id);
+  if (tutorLiveError) throw new Error(`Could not publish the TEST tutor: ${tutorLiveError.message}`);
   // Rule 3 (Ponytail audit, 11 Oct, finding 3): one TEST child with a note
   // from the parent, so the registration record shows the note stays
   // hidden from anyone without the medical permission (PortPass staff too).

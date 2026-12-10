@@ -8,6 +8,8 @@ import { BusinessRegistrationForm } from "@/app/_components/registration/Busines
 import "@/app/_components/registration/registration-theme.css";
 import { getRegistrationBusiness } from "@/db/registrationBusiness";
 import { getFutprepOffer, listFutprepOffers, type FutprepAvailability } from "@/db/registrations";
+import { getOrganizationListingBySlug } from "@/db/organizations";
+import { monthlyCentsOf, termPriceLabel } from "@/lib/futprepTermPrices";
 import { attributionFromRequest, EMPTY_ATTRIBUTION, type Attribution } from "@/lib/attribution";
 import { businessTheme, themeVars } from "@/lib/businessTheme";
 import { offerHeadline } from "@/lib/futprepTerms";
@@ -28,13 +30,24 @@ async function load(params: Params, searchParams: SearchParams) {
   if (!business || business.primaryCategory !== category) return null;
   const programSlug = typeof query.program === "string" ? query.program.trim().toLowerCase().slice(0, 40) : "";
   const termId = typeof query.term === "string" && /^\d+$/.test(query.term) ? Number(query.term) : null;
-  const [offers, requested] = await Promise.all([
+  const [offers, requested, listing] = await Promise.all([
     listFutprepOffers({ publicOnly: true, organizationId: business.id }).catch((): FutprepAvailability[] => []),
     programSlug ? getFutprepOffer(programSlug, termId, { organizationId: business.id }).catch(() => null) : Promise.resolve(null),
+    getOrganizationListingBySlug(slug).catch(() => null),
   ]);
   // A direct link also opens a programme that isn't on the public list.
   const all = requested && !offers.some((o) => o.programId === requested.programId && o.termId === requested.termId) ? [requested, ...offers] : offers;
-  return { category, slug, business, offers: all, requested, query };
+  // A class paid by the month (its class offering is priced per month):
+  // the form says the plan in the page's words.
+  const planLabels: Record<string, string> = {};
+  for (const offer of all) {
+    const offering = listing?.offerings.find((o) => o.type === "program" && o.slug === offer.slug);
+    const monthly = offering ? monthlyCentsOf(offering) : null;
+    if (monthly === null || offer.programType !== "term" || offer.weeklyFeeCents > 0) continue;
+    const label = termPriceLabel(offer, monthly);
+    if (label.includes(" a month")) planLabels[`${offer.programId}:${offer.termId}`] = label;
+  }
+  return { category, slug, business, offers: all, requested, query, planLabels };
 }
 
 export async function generateMetadata({ params, searchParams }: { params: Params; searchParams: SearchParams }) {
@@ -59,7 +72,7 @@ export default async function BusinessRegisterPage({ params, searchParams }: { p
   }
   const loaded = await load(params, searchParams);
   if (!loaded) notFound();
-  const { business, offers, requested, query } = loaded;
+  const { business, offers, requested, query, planLabels } = loaded;
   const pageHref = directoryHref(business.slug, business.primaryCategory);
 
   // What this one request says about where the person came from (a tagged
@@ -84,6 +97,7 @@ export default async function BusinessRegisterPage({ params, searchParams }: { p
         offers={offers}
         initialOfferKey={requested ? `${requested.programId}:${requested.termId}` : null}
         attribution={attribution}
+        planLabels={planLabels}
       />
     </main>
   );

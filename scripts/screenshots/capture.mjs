@@ -258,6 +258,11 @@ const SHOTS = [
   ["futprep-live-class-375", "anon", "/sports-fitness/futprep-athletics/lil-kickers", "#offerings"],
   ["futprep-live-card-375", "anon", "/sports-fitness", ".feature-card-grid"],
   ["futprep-live-register-375", "anon", "/futprep/register?program=lil-kickers", null],
+  // A class paid by the month (10 Dec 2026, Tyra's Tutoring's pattern): the TEST tutor's page and register form.
+  ["tutor-month-page-375", "anon", "/education/test-delete-tutoring", "#offerings"],
+  ["tutor-month-page-1440", "anon", "/education/test-delete-tutoring", "#offerings", null, closeBrowseMenu],
+  ["tutor-month-register-375", "anon", "/education/test-delete-tutoring/register?program=test-delete-exam-maths", null],
+  ["tutor-month-register-1440", "anon", "/education/test-delete-tutoring/register?program=test-delete-exam-maths", null, null, closeBrowseMenu],
   // Brief 18, part B: the demo business. Its front door, then every screen
   // a visitor reaches with a demo session (example data only).
   ["brief18-demo-375", "anon", "/demo", ".demo-start"],

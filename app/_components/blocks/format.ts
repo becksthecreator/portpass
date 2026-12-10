@@ -20,6 +20,7 @@ export function formatPriceCents(cents: number, options: { currency?: boolean } 
 const PRICE_UNIT_SUFFIX: Record<string, string> = {
   per_session: " per session",
   per_term: " per term",
+  per_month: " per month",
   per_hour: " per hour",
   per_day: " per day",
   per_person: " per person",

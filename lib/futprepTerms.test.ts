@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { amountDueCents, campDays, formatDateRange, isTermOpen, nassauToday, offerHeadline } from "./futprepTerms";
+import { amountDueCents, campDays, formatDateRange, isTermOpen, nassauToday, offerHeadline, paymentPlanFor } from "./futprepTerms";
 
 const NOW = new Date("2026-10-05T15:00:00Z"); // Mon 5 Oct, 11:00 in Nassau
 
@@ -49,6 +49,15 @@ describe("camp days and labels", () => {
     const camp = { name: "October Mid-Term Camp", programType: "camp" as const, termName: "October 2026", termStartDate: "2026-10-13", termEndDate: "2026-10-16", day: "Daily", time: "9:00 AM", endTime: "12:00 PM", dailyStartTime: "9:00 AM", dailyEndTime: "12:00 PM" };
     expect(offerHeadline(camp)).toBe("October Mid-Term Camp · 13–16 Oct · 9:00 AM–12:00 PM");
     expect(offerHeadline({ ...camp, name: "Futprep Kickers", programType: "term", termName: "Term 2", day: "Saturday", time: "10:00 AM", endTime: "10:45 AM" })).toBe("Futprep Kickers · Term 2 · Saturdays 10:00 AM–10:45 AM");
+  });
+});
+
+describe("paymentPlanFor", () => {
+  it("charges a camp, and a term with no weekly fee, for the term whatever the form sent", () => {
+    expect(paymentPlanFor({ programType: "camp", weeklyFeeCents: 3500 }, "weekly")).toBe("term");
+    expect(paymentPlanFor({ programType: "term", weeklyFeeCents: 0 }, "weekly")).toBe("term");
+    expect(paymentPlanFor({ programType: "term", weeklyFeeCents: 3400 }, "weekly")).toBe("weekly");
+    expect(paymentPlanFor({ programType: "term", weeklyFeeCents: 3400 }, "term")).toBe("term");
   });
 });
 
