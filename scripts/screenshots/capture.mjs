@@ -251,6 +251,13 @@ const SHOTS = [
   ["fixes2-search-results-1440", "anon", "/search?q=wedding", ".search-results", null, closeBrowseMenu],
   ["fixes2-search-none-1440", "anon", "/search?q=zzzz", ".search-none", null, closeBrowseMenu],
   ["fixes2-industry-empty-1440", "anon", "/industries/financial-services", ".category-notify", null, closeBrowseMenu],
+  // Futprep's PortPass page matches /futprep/register (10 Dec 2026): the
+  // term's prices, and the term in place of "Open now".
+  ["futprep-live-page-375", "anon", "/sports-fitness/futprep-athletics", "#offerings"],
+  ["futprep-live-page-1440", "anon", "/sports-fitness/futprep-athletics", "#offerings", null, closeBrowseMenu],
+  ["futprep-live-class-375", "anon", "/sports-fitness/futprep-athletics/lil-kickers", "#offerings"],
+  ["futprep-live-card-375", "anon", "/sports-fitness", ".feature-card-grid"],
+  ["futprep-live-register-375", "anon", "/futprep/register?program=lil-kickers", null],
   // Brief 18, part B: the demo business. Its front door, then every screen
   // a visitor reaches with a demo session (example data only).
   ["brief18-demo-375", "anon", "/demo", ".demo-start"],

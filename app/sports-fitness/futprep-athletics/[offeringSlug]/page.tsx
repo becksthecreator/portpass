@@ -1,5 +1,7 @@
 import { notFound } from "next/navigation";
 import { getOfferingListingBySlug } from "@/db/organizations";
+import { futprepTermPrices } from "@/db/futprepTermPrices";
+import { termBadge, withTermPrice } from "@/lib/futprepTermPrices";
 import { ProgramTemplate } from "@/app/_components/blocks/OfferingTemplate";
 import { SiteHeader } from "@/app/_components/SiteHeader";
 import { SiteFooter } from "@/app/_components/SiteFooter";
@@ -40,8 +42,11 @@ export async function generateMetadata({ params }: { params: Promise<{ offeringS
 
 export default async function FutprepOfferingPage({ params }: { params: Promise<{ offeringSlug: string }> }) {
   const { offeringSlug } = await params;
-  const listing = await getOfferingListingBySlug(ORG_SLUG, offeringSlug).catch(() => null);
-  if (!listing) notFound();
+  const [found, terms] = await Promise.all([getOfferingListingBySlug(ORG_SLUG, offeringSlug).catch(() => null), futprepTermPrices()]);
+  if (!found) notFound();
+  // The price and term dates the registration form charges from
+  // (lib/futprepTermPrices.ts).
+  const listing = { ...found, offering: withTermPrice(found.offering, terms) };
 
   const { organization, offering } = listing;
   const courseSchema = offering.priceCents !== null ? {
@@ -67,7 +72,7 @@ export default async function FutprepOfferingPage({ params }: { params: Promise<
         <JsonLd data={courseSchema} />
       )}
       <SiteHeader breadcrumb={[{ label: "Sports & Fitness", href: "/sports-fitness" }, { label: organization.name, href: "/sports-fitness/futprep-athletics" }, { label: offering.name, href: `/sports-fitness/futprep-athletics/${offering.slug}` }]} />
-      <ProgramTemplate listing={listing} />
+      <ProgramTemplate listing={listing} badge={offering.type === "program" ? termBadge(terms.filter((term) => term.slug === offering.slug)) : undefined} />
       <SiteFooter orgLine={`${organization.name} · Booking and payments powered by PortPass`} />
     </div>
   );
