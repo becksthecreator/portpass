@@ -1,0 +1,266 @@
+/* The easy private session form (Bex, 11 Dec 2026): one month calendar of
+   open days, the day's times as buttons, segmented choices and age chips.
+   Futprep's matchday tokens; the drawer on /futprep/coaches falls back to
+   the same values. Every target is 44px or more, every input 16px so an
+   iPhone never zooms, and nothing moves for prefers-reduced-motion. */
+
+.book-easy {
+  --be-ink: var(--fp-navy, #121212);
+  --be-accent: var(--fp-pink-deep, #B81F55);
+  --be-soft: var(--fp-pink-soft, #F2EFEA);
+  --be-line: #D9D4CE;
+  --be-muted: #5E5A55;
+  --be-closed: #A9A39C;
+}
+
+.book-easy label > span,
+.book-easy .book-label {
+  font-size: 0.8125rem;
+  font-weight: 800;
+  color: var(--be-ink);
+}
+.book-easy input,
+.book-easy select,
+.book-easy textarea {
+  font-size: 16px;
+  border-radius: 10px;
+}
+.book-easy input:focus-visible,
+.book-easy select:focus-visible,
+.book-easy textarea:focus-visible,
+.book-easy button:focus-visible {
+  outline: 3px solid var(--be-accent);
+  outline-offset: 2px;
+}
+
+.book-field { display: flex; flex-direction: column; gap: 8px; }
+.book-label {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 800;
+  color: var(--be-ink);
+}
+.book-hint { margin: 0; color: var(--be-muted); font-size: 0.9375rem; align-self: center; }
+
+/* Segmented buttons and chips share one look: white, ink when pressed. */
+.book-segmented,
+.book-times,
+.book-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.book-segmented { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 0; border: 1px solid var(--be-ink); border-radius: 12px; overflow: hidden; }
+.book-segmented button,
+.book-times button,
+.book-chips button {
+  appearance: none;
+  min-height: 44px;
+  border: 1px solid var(--be-line);
+  background: #fff;
+  color: var(--be-ink);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease, transform 120ms ease;
+}
+.book-segmented button {
+  border: 0;
+  border-radius: 0;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+.book-segmented button + button { border-left: 1px solid var(--be-ink); }
+.book-segmented button span { font-size: 0.8125rem; font-weight: 600; color: var(--be-muted); }
+.book-times button { min-width: 104px; padding: 0 14px; }
+.book-chips button { width: 48px; padding: 0; }
+.book-chips button:last-child { width: auto; padding: 0 14px; }
+.book-segmented button:hover,
+.book-times button:hover,
+.book-chips button:hover { border-color: var(--be-ink); }
+.book-segmented button:active,
+.book-times button:active,
+.book-chips button:active { transform: scale(0.97); }
+.book-segmented button[aria-pressed="true"],
+.book-times button[aria-pressed="true"],
+.book-chips button[aria-pressed="true"] {
+  background: var(--be-ink);
+  border-color: var(--be-ink);
+  color: #fff;
+}
+.book-segmented button[aria-pressed="true"] span { color: #E9E6E2; }
+
+/* The month. */
+.slot-calendar {
+  border: 1px solid var(--be-line);
+  border-radius: 14px;
+  background: #fff;
+  padding: 8px 8px 12px;
+}
+.slot-calendar-head {
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  align-items: center;
+  margin-bottom: 4px;
+}
+.slot-calendar-head p { margin: 0; text-align: center; font-weight: 800; font-size: 1rem; color: var(--be-ink); }
+.slot-calendar-nav {
+  appearance: none;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--be-ink);
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.slot-calendar-nav:hover:not(:disabled) { background: var(--be-soft); }
+.slot-calendar-nav:disabled { color: var(--be-line); cursor: default; }
+.slot-calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  text-align: center;
+}
+.slot-calendar-weekday { font-size: 0.75rem; font-weight: 700; color: var(--be-muted); padding: 4px 0; }
+.slot-calendar-day {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  border-radius: 10px;
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+.slot-calendar-day.is-closed { color: var(--be-closed); }
+.slot-calendar-day.is-open {
+  appearance: none;
+  position: relative;
+  border: 1px solid var(--be-ink);
+  background: #fff;
+  color: var(--be-ink);
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+.slot-calendar-day.is-open::after {
+  content: "";
+  position: absolute;
+  bottom: 5px;
+  left: 50%;
+  width: 4px;
+  height: 4px;
+  margin-left: -2px;
+  border-radius: 50%;
+  background: var(--be-accent);
+}
+.slot-calendar-day.is-open:hover { background: var(--be-soft); }
+.slot-calendar-day.is-open[aria-pressed="true"] { background: var(--be-ink); color: #fff; }
+.slot-calendar-day.is-open[aria-pressed="true"]::after { background: #fff; }
+
+/* Times: one row reserved, so picking a day never makes the page jump. */
+.book-times { min-height: 44px; }
+
+.book-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 64px;
+  justify-content: center;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--be-soft);
+  color: var(--be-muted);
+  font-size: 0.9375rem;
+  line-height: 1.4;
+}
+.book-summary.is-set { background: var(--be-ink); color: #E9E6E2; }
+.book-summary strong { color: #fff; font-size: 1rem; }
+
+.book-coach { margin: 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 1rem; color: var(--be-ink); }
+.book-link-button {
+  appearance: none;
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: var(--be-accent);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.book-other-age { max-width: 160px; }
+
+.book-extra {
+  display: grid;
+  grid-template-columns: 1fr 96px;
+  gap: 10px;
+  align-items: end;
+  margin: 0;
+  padding: 12px;
+  border: 1px solid var(--be-line);
+  border-radius: 12px;
+}
+.book-extra legend { padding: 0 4px; font-size: 0.8125rem; font-weight: 800; color: var(--be-ink); }
+.book-extra .book-link-button { grid-column: 1 / -1; justify-self: start; }
+
+.book-add,
+.book-details-toggle {
+  appearance: none;
+  min-height: 48px;
+  border: 1px dashed var(--be-ink);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--be-ink);
+  font: inherit;
+  font-weight: 700;
+  font-size: 1rem;
+  cursor: pointer;
+}
+.book-details-toggle { border-style: solid; border-color: var(--be-line); text-align: left; padding: 0 14px; }
+.book-add:hover,
+.book-details-toggle:hover { background: var(--be-soft); }
+.book-details { display: flex; flex-direction: column; gap: 14px; }
+.book-details[hidden] { display: none; }
+
+.book-pay { margin: 0; color: var(--be-muted); font-size: 0.9375rem; }
+
+.book-easy .private-session-submit {
+  min-height: 52px;
+  border-radius: 12px;
+  background: var(--be-ink);
+  font-size: 1.0625rem;
+  transition: transform 120ms ease, background-color 140ms ease;
+}
+.book-easy .private-session-submit:hover:not(:disabled) { background: #000; }
+.book-easy .private-session-submit:active:not(:disabled) { transform: scale(0.98); }
+
+.book-next-step {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  margin-top: 20px;
+  padding: 0 18px;
+  border-radius: 12px;
+  background: var(--fp-navy, #121212);
+  color: #fff;
+  font-weight: 800;
+  text-decoration: none;
+}
+/* #fm-look sets every link to inherit its colour. */
+#fm-look .book-next-step,
+.book-next-step { color: #fff; }
+.book-next-step:hover { background: #000; }
+
+@media (prefers-reduced-motion: reduce) {
+  .book-easy *,
+  .book-next-step { transition: none !important; }
+}
