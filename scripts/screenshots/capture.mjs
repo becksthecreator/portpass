@@ -101,6 +101,23 @@ async function quickDoneWithEmail(page) {
 // account. An account ending "@1440" is the same account on a 1440px-wide
 // screen. The fifth item, when there is one, is pressed after the page
 // loads and the screen it opens is the one captured.
+// The strip under the coaches: its photos loaded, none of them the hero,
+// at most four, and none reaching outside it. The shot fails otherwise.
+async function checkStrip(page) {
+  await page.locator(".fm-strip").scrollIntoViewIfNeeded();
+  await page.waitForFunction(() => [...document.querySelectorAll(".fm-strip img")].every((img) => img.complete && img.naturalWidth > 0), null, { timeout: 30_000 });
+  const problem = await page.evaluate(() => {
+    const strip = document.querySelector(".fm-strip").getBoundingClientRect();
+    const imgs = [...document.querySelectorAll(".fm-strip img")];
+    const hero = document.querySelector(".fm-hero-photo")?.getAttribute("src");
+    if (imgs.length === 0 || imgs.length > 4) return `${imgs.length} photos in the strip`;
+    if (hero && imgs.some((img) => img.getAttribute("src") === hero)) return "the hero is in the strip";
+    const out = imgs.find((img) => { const r = img.getBoundingClientRect(); return r.bottom > strip.bottom + 1 || r.right > strip.right + 1; });
+    return out ? "a photo reaches outside the strip" : null;
+  });
+  if (problem) throw new Error(problem);
+}
+
 // Adon's look review (8 Dec 2026): close the Browse dropdown before a
 // 1440px page shot, so it never covers the page.
 const closeBrowseMenu = async (page) => {
@@ -264,6 +281,10 @@ const SHOTS = [
   ["futprep-matchday-schedule-375", "anon", "/sports-fitness/futprep-athletics", ".fm-card-soon:has(dl)"],
   ["futprep-matchday-coaches-375", "anon", "/sports-fitness/futprep-athletics", ".fm-dark"],
   ["futprep-matchday-coaches-1440", "anon", "/sports-fitness/futprep-athletics", ".fm-dark", null, closeBrowseMenu],
+  // Eight gallery photos (HQ, 12 Dec): one row of four under the coaches,
+  // the hero not among them, nothing hanging into the band below.
+  ["futprep-matchday-strip-375", "anon", "/sports-fitness/futprep-athletics", ".fm-strip", null, checkStrip],
+  ["futprep-matchday-strip-1440", "anon", "/sports-fitness/futprep-athletics", ".fm-strip", null, async (page) => { await closeBrowseMenu(page); await checkStrip(page); }],
   ["futprep-matchday-waitlist-375", "anon", "/sports-fitness/futprep-athletics", ".fm-card-soon", null, async (page) => { await page.locator(".fm-card-soon .fm-btn-soon").first().click(); await page.locator(".fm-waitlist").first().waitFor(); }],
   ["futprep-staff-waitlist-375", "test-desk", "/futprep/staff/programs", "#programme-waitlist-title"],
   // Brief 18, part B: the demo business. Its front door, then every screen

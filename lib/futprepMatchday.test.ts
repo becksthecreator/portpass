@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Offering } from "@/db/organizations";
 import type { ComingProgramme } from "@/db/programmeInterest";
 import type { OpenProgramme } from "./futprepProgrammeCards";
-import { agesOf, classCards, privateSessionLines, shortName, termStartsLine, timeRange, waitlistCards } from "./futprepMatchday";
+import { agesOf, classCards, pagePhotos, privateSessionLines, shortName, termStartsLine, timeRange, waitlistCards } from "./futprepMatchday";
 
 // Look B "Matchday" (Bex's pick, 10 Dec 2026): every word on a card is the
 // programme's own data; a programme that isn't confirmed shows none.
@@ -60,5 +60,18 @@ describe("Futprep's Matchday cards", () => {
     expect(privateSessionLines([offering("private-1on1", "service", { name: "Private session · 30 min", priceCents: 3500 }), offering("lil-kickers", "program")])).toEqual(["30 min · $35"]);
     expect(termStartsLine([lil])).toBe("Term 2 starts Saturday 9 January");
     expect(termStartsLine([])).toBeNull();
+  });
+});
+
+describe("pagePhotos", () => {
+  const urls = ["a", "b", "hero", "c", "d", "e", "f", "g"];
+  it("never repeats the hero, puts the first other photo beside the coaches and caps the strip at four", () => {
+    expect(pagePhotos(urls, "hero")).toEqual({ coaches: "a", strip: ["b", "c", "d", "e"] });
+    expect(pagePhotos(urls, "hero").strip).not.toContain("hero");
+  });
+  it("copes with few photos and no hero", () => {
+    expect(pagePhotos(["hero"], "hero")).toEqual({ coaches: null, strip: [] });
+    expect(pagePhotos(["a", "b"], null)).toEqual({ coaches: "a", strip: ["b"] });
+    expect(pagePhotos(["a", "a", "b"], null)).toEqual({ coaches: "a", strip: ["b"] });
   });
 });

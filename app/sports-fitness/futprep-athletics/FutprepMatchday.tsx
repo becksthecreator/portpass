@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { OrganizationListing } from "@/db/organizations";
 import { listPublicCoachProfiles } from "@/db/coaches";
 import type { ClassCard, WaitlistCard } from "@/lib/futprepMatchday";
-import { shortName } from "@/lib/futprepMatchday";
+import { pagePhotos, shortName } from "@/lib/futprepMatchday";
 import { WaitlistButton } from "./WaitlistButton";
 import "./futprep-matchday.css";
 
@@ -45,7 +45,7 @@ export async function FutprepMatchday({ listing, badge, classes, waitlist, priva
   registerPath: string;
 }) {
   const org = listing.organization;
-  const photos = listing.images.map((image) => image.url);
+  const photos = pagePhotos(listing.images.map((image) => image.url), org.heroImageUrl);
   const coaches = await coachNames();
   const registerLabel = termName ? `Register for ${termName}` : "Register";
 
@@ -155,7 +155,7 @@ export async function FutprepMatchday({ listing, badge, classes, waitlist, priva
       {coaches.length > 0 && (
         <section className="fm-dark" aria-labelledby="fm-coaches-title">
           <div className="fm-wrap fm-dark-inner">
-            <Photo url={photos[0] ?? null} className="fm-dark-img" />
+            <Photo url={photos.coaches} className="fm-dark-img" />
             <div>
               <div className="fm-kicker">The coaches</div>
               <h2 id="fm-coaches-title">Meet the Futprep coaches</h2>
@@ -169,11 +169,12 @@ export async function FutprepMatchday({ listing, badge, classes, waitlist, priva
         </section>
       )}
 
-      {photos.length > 1 && (
-        // As many columns as photos (1 to 4), so a short set leaves no
-        // empty white column (HQ, 11 Dec: three photos in four columns).
-        <div className="fm-strip" aria-hidden="true" style={{ "--fm-strip-n": Math.min(photos.length - 1, 4) } as React.CSSProperties}>
-          {photos.slice(1, 5).map((url) => (
+      {photos.strip.length > 0 && (
+        // One row of as many columns as photos (1 to 4): no empty white
+        // column (HQ, 11 Dec), and a fixed row height so no photo hangs
+        // out of the strip (HQ, 12 Dec, eight photos at 1440).
+        <div className="fm-strip" aria-hidden="true" style={{ "--fm-strip-n": photos.strip.length } as React.CSSProperties}>
+          {photos.strip.map((url) => (
             // eslint-disable-next-line @next/next/no-img-element -- consent-confirmed gallery photo
             <img key={url} src={url} alt="" loading="lazy" decoding="async" />
           ))}
