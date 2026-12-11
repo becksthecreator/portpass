@@ -314,6 +314,10 @@ const SHOTS = [
   ["futprep-polish-coming-1440", "anon", "/sports-fitness/futprep-athletics", ".fm-coming", null, closeBrowseMenu],
   ["futprep-polish-coaches-375", "anon", "/sports-fitness/futprep-athletics", ".fm-dark"],
   ["futprep-polish-coaches-1440", "anon", "/sports-fitness/futprep-athletics", ".fm-dark", null, closeBrowseMenu],
+  // Futprep's name on the first screen, and the register button above the
+  // fold (HQ for Bex, 11 Dec 2026): the whole first screen.
+  ["futprep-first-screen-375", "anon", "/sports-fitness/futprep-athletics", null],
+  ["futprep-first-screen-1440", "anon", "/sports-fitness/futprep-athletics", null, null, closeBrowseMenu],
   // The home page's first move (11 Dec 2026): "Explore live listings", the
   // Live now row under the search, and "Coming soon" on the industries.
   ["home-first-move-hero-375", "anon", "/", ".fd"],
