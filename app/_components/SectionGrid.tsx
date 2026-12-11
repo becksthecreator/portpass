@@ -99,6 +99,7 @@ export function SectionIcon({ slug }: { slug: string }) {
           <path d="M18 14l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z" />
         </svg>
       );
+    case "education":
     case "education-tutoring":
       return (
         <svg {...common}>

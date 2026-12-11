@@ -58,7 +58,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // the Shop, Member Pass and Perks are switched off, so none is listed.
 
   try {
-    const [sections, live] = await Promise.all([listSections(), liveCountsByCategory()]);
+    // Hidden sections too: their pages stay out, their live businesses' own
+    // pages are listed (app/[category]/[slug]).
+    const [sections, live] = await Promise.all([listSections({ includeHidden: true }), liveCountsByCategory()]);
     // Indexable means "has something to book": a section or subcategory
     // with no live business is a coming-soon page (noindex, see
     // app/[category]) and stays out of the sitemap. The coming-soon
@@ -68,9 +70,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       // A business listed under two sections has one page (its primary
       // section's), so it is listed once.
       const businesses = (await listSectionBusinesses(section.slug).catch(() => [])).filter((business) => business.isPublished);
-      if ((live.get(section.slug) ?? 0) > 0) entries.push({ url: `https://${PLATFORM_HOST}/${section.slug}`, lastModified: newest(businesses.map((b) => b.updatedAt)) });
+      if (section.isVisible && (live.get(section.slug) ?? 0) > 0) entries.push({ url: `https://${PLATFORM_HOST}/${section.slug}`, lastModified: newest(businesses.map((b) => b.updatedAt)) });
       for (const sub of section.subcategories) {
-        if ((live.get(sub.slug) ?? 0) === 0) continue;
+        if (!section.isVisible || !sub.isVisible || (live.get(sub.slug) ?? 0) === 0) continue;
         // The same list the subsection's page shows (organization_categories
         // as well as a business's own subsection).
         const inSub = (await listSectionBusinesses(section.slug, sub.slug).catch(() => [])).filter((b) => b.isPublished);

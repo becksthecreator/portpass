@@ -15,3 +15,12 @@ const ROUTE_OVERRIDES: Record<string, string> = {
 export function directoryHref(slug: string, category: string | null): string {
   return ROUTE_OVERRIDES[slug] ?? (category ? `/${category}/${slug}` : `/${slug}`);
 }
+
+// The generic /{section}/{slug} page of a business that has its own page
+// elsewhere (Futprep, Bahamas Weddings By The Sea) sends people to that
+// page, so one business never has two addresses: where to send them, or
+// null when the generic page is its page.
+export function ownPageElsewhere(slug: string, category: string | null, path: string): string | null {
+  const href = directoryHref(slug, category);
+  return href === path ? null : href;
+}

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { NOT_FOUND_METADATA } from "@/lib/notFoundMetadata";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
+import { sectionForPath } from "@/lib/sectionPath";
 import { CategoryPage, liveBusinessNames } from "@/app/_components/CategoryPage";
 import { OrganizationTemplate } from "@/app/_components/blocks/OrganizationTemplate";
 import { JsonLd } from "@/app/_components/seo/JsonLd";
@@ -9,7 +10,7 @@ import { InOurGuides } from "@/app/guides/InOurGuides";
 import "@/app/_components/seo/seo.css";
 import { fromPriceCents, listingJsonLd } from "@/lib/seo/fromListing";
 import { absoluteUrl } from "@/lib/seo/jsonLd";
-import { directoryHref } from "@/app/_components/blocks/directoryHref";
+import { directoryHref, ownPageElsewhere } from "@/app/_components/blocks/directoryHref";
 import { businessDescription, businessTitle, sectionDescription, sectionTitle } from "@/lib/seo/titles";
 import { SiteFooter } from "@/app/_components/SiteFooter";
 import { SiteHeader } from "@/app/_components/SiteHeader";
@@ -24,6 +25,10 @@ import { BOOKING_EXCLUDED_SLUGS } from "@/lib/bookings/rules";
 // Slugs are kept from colliding at write time (lib/reservedSlugs.ts plus a
 // check against the categories table), so the order here is a tie-break
 // that should never actually matter.
+// A hidden section (Admin -> Sections) has no section or subsection pages,
+// but a live business filed under it keeps its own page and register page
+// (Education & Tutoring goes in hidden, 10 Dec 2026: Tyra's Tutoring is live
+// before the section is shown).
 // ISR (speed brief, 29 Sept): five-minute cache, rebuilt on demand; no
 // build-time prerender (the params list is empty), so CI's credential-less
 // build never has to reach the database.
@@ -36,14 +41,9 @@ export function generateStaticParams() {
 type Params = Promise<{ category: string; slug: string }>;
 
 async function resolve(category: string, slug: string) {
-  let section = null;
-  try {
-    section = (await listSections()).find((s) => s.slug === category) ?? null;
-  } catch {
-    section = null;
-  }
-  if (!section) return null;
-  const subcategory = section.subcategories.find((c) => c.slug === slug) ?? null;
+  const found = sectionForPath(await listSections({ includeHidden: true }).catch(() => []), category, slug);
+  if (!found) return null;
+  const { section, subcategory } = found;
   if (subcategory) return { section, subcategory, listing: null };
   const listing = await getOrganizationListingBySlug(slug).catch(() => null);
   if (!listing || listing.organization.primaryCategory !== category) return null;
@@ -100,10 +100,15 @@ export default async function SectionSlugPage({ params }: { params: Params }) {
   if (resolved.subcategory) return <CategoryPage section={resolved.section} subcategory={resolved.subcategory} />;
 
   const listing = resolved.listing!;
+  // Futprep's and Bahamas Weddings By The Sea's generic addresses open
+  // their own pages (a business under a hidden section has a page here
+  // since 10 Dec, so /weddings/bahamas-weddings would otherwise be a copy).
+  const elsewhere = ownPageElsewhere(listing.organization.slug, listing.organization.primaryCategory, `/${category}/${slug}`);
+  if (elsewhere) permanentRedirect(elsewhere);
   return (
     <div className={`${bizDisplay.variable} ${ppSans.variable}`}>
       <JsonLd data={listingJsonLd(listing, directoryHref(listing.organization.slug, listing.organization.primaryCategory))} />
-      <SiteHeader breadcrumb={[{ label: resolved.section.name, href: `/${category}` }, { label: listing.organization.name, href: `/${category}/${slug}` }]} />
+      <SiteHeader breadcrumb={[...(resolved.section.isVisible ? [{ label: resolved.section.name, href: `/${category}` }] : []), { label: listing.organization.name, href: `/${category}/${slug}` }]} />
       <OrganizationTemplate
         listing={listing}
         registerHref={(await hasOpenRegistration(listing.organization.id)) ? `/${category}/${slug}/register` : null}
