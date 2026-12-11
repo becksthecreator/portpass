@@ -1,0 +1,96 @@
+name: Futprep Term 2 registration, end to end (TEST data)
+
+# One Futprep Term 2 registration on a throwaway local Supabase stack with
+# TEST data (Bex via HQ, 11 Dec 2026): the parent's Done screen, the emails
+# in the Messages log, the staff list and marking it paid, and the register
+# page's address and title when the class changes. Never a preview or
+# production: scripts/e2e/futprep-term2.mjs refuses any non-local address.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["e2e/futprep-term2-*"]
+  pull_request:
+    branches: [main]
+    paths:
+      - "scripts/e2e/futprep-term2.mjs"
+      - ".github/workflows/futprep-term2-e2e.yml"
+
+concurrency:
+  group: futprep-term2-e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+      - name: Install dependencies
+        run: npm ci
+      - uses: supabase/setup-cli@45a513f8c64c0bc8e0e3dfe572b5c95be85f6359 # v1
+        with:
+          version: latest
+      - name: Start local Supabase
+        # The Supabase CLI pulls its images from public.ecr.aws, which at times
+        # rate-limits GitHub's runners ("toomanyrequests"). When that happens
+        # the same images are pulled from GitHub's own registry instead.
+        run: |
+          supabase start || {
+            echo "The default image registry refused the pull; trying ghcr.io."
+            supabase stop --no-backup || true
+            SUPABASE_INTERNAL_IMAGE_REGISTRY=ghcr.io supabase start
+          }
+      - name: Export local Supabase credentials
+        run: |
+          supabase status -o env > supabase-status.env
+          API_URL=$(grep -E '^(API_URL|SUPABASE_URL)=' supabase-status.env | head -1 | cut -d'=' -f2- | tr -d '"')
+          SERVICE_ROLE_KEY=$(grep -E '^(SERVICE_ROLE_KEY|SUPABASE_SERVICE_ROLE_KEY|SECRET_KEY|SUPABASE_SECRET_KEY)=' supabase-status.env | head -1 | cut -d'=' -f2- | tr -d '"')
+          ANON_KEY=$(grep -E '^(ANON_KEY|SUPABASE_ANON_KEY|PUBLISHABLE_KEY|SUPABASE_PUBLISHABLE_KEY)=' supabase-status.env | head -1 | cut -d'=' -f2- | tr -d '"')
+          echo "::add-mask::$SERVICE_ROLE_KEY"
+          echo "SUPABASE_URL=$API_URL" >> "$GITHUB_ENV"
+          echo "SUPABASE_SECRET_KEY=$SERVICE_ROLE_KEY" >> "$GITHUB_ENV"
+          echo "SUPABASE_PUBLISHABLE_KEY=$ANON_KEY" >> "$GITHUB_ENV"
+          PIN=$(shuf -i 10000000-99999999 -n 1)
+          echo "::add-mask::$PIN"
+          echo "SCREENSHOT_PIN=$PIN" >> "$GITHUB_ENV"
+          echo "SCREENSHOT_FIXTURE=$RUNNER_TEMP/staff-fixture.json" >> "$GITHUB_ENV"
+          # The TEST platform owner seeded by seed-staff-fixture.ts (local stack only).
+          echo "PLATFORM_OWNER_EMAILS=test-delete-admin@test.portpass.local" >> "$GITHUB_ENV"
+      - name: Seed test data
+        run: |
+          npx tsx scripts/seed-test-data.ts
+          npx tsx scripts/screenshots/seed-staff-fixture.ts
+      - name: Build
+        # One retry: next/font's Google Fonts fetch occasionally fails in CI
+        # (a known upstream flake, see ci.yml).
+        run: npx next build --webpack || npx next build --webpack
+      - name: Start the app on localhost
+        run: |
+          npx next start -p 3000 > next.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://localhost:3000/futprep/staff/login > /dev/null && break; sleep 2; done
+          curl -sf http://localhost:3000/futprep/staff/login > /dev/null
+      - name: Install Playwright (Chromium)
+        run: |
+          npm install --no-save playwright@1.49.1
+          npx playwright install --with-deps chromium
+      - name: Run one Term 2 registration end to end
+        run: node scripts/e2e/futprep-term2.mjs
+      - name: Server log on failure
+        if: failure()
+        run: tail -n 80 next.log || true
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: always()
+        with:
+          name: futprep-term2-e2e
+          path: screenshots/futprep-term2/
+          if-no-files-found: warn
+      - name: Stop local Supabase
+        if: always()
+        run: supabase stop
