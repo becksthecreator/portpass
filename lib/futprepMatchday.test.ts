@@ -1,0 +1,50 @@
+import { describe, expect, it } from "vitest";
+import type { Offering } from "@/db/organizations";
+import type { OpenProgramme } from "./futprepProgrammeCards";
+import { agesOf, classCards, privateSessionLines, shortName, termStartsLine, timeRange, waitlistCards } from "./futprepMatchday";
+
+// Look B "Matchday" (Bex's pick, 10 Dec 2026): every word on a card is the
+// programme's own data; a programme that isn't confirmed shows none.
+const lil: OpenProgramme = {
+  programId: 1, termId: 158, slug: "lil-kickers", name: "Futprep Lil Kickers", programType: "term", ageMin: 1, ageMax: 3, ageLabel: "1½–3",
+  day: "Saturday", time: "9:00 AM", endTime: "9:30 AM", location: "Lyford Cay Lower Campus", weeklyFeeCents: 3400, termFeeCents: 34000,
+  termName: "Term 2", termStartDate: "2027-01-09", termEndDate: "2027-03-13", dailyStartTime: null, dailyEndTime: null,
+};
+
+function offering(slug: string, type: Offering["type"], extra: Partial<Offering> = {}): Offering {
+  return {
+    id: 7, organizationId: 1, type, slug, name: slug, summary: null, priceCents: 3500, priceUnit: "per_session", inclusions: [], scheduleText: null,
+    ageMin: null, ageMax: null, ageLabel: null, termStart: null, termEnd: null, eventDate: null, doorsTime: null, ticketUrl: null, capacity: null,
+    hourlyRateCents: null, dayRateCents: null, amenities: [], leadTimeText: null, imageUrl: null, actionUrl: null, isFeatured: false, ...extra,
+  };
+}
+
+describe("Futprep's Matchday cards", () => {
+  it("builds a class card from the programme's rows, with its offering's approved photo", () => {
+    const [card] = classCards([lil], [offering("lil-kickers", "program", { name: "Futprep Lil Kickers", imageUrl: "https://example.com/ok.jpg" })]);
+    expect(card).toEqual({
+      kind: "class", slug: "lil-kickers", name: "Futprep Lil Kickers", ages: "Ages 1½–3", when: "Saturdays, 9:00–9:30 AM", where: "Lyford Cay Lower Campus",
+      price: "$340 a term", priceNote: "or $34 a session", href: "/futprep/register?program=lil-kickers&term=158", action: "Register", imageUrl: "https://example.com/ok.jpg",
+    });
+  });
+
+  it("says a camp's price and days as they are, and a term with no weekly fee as the term", () => {
+    const camp = { ...lil, slug: "camp", programType: "camp" as const, day: "Thu–Fri", dailyStartTime: "9:00 AM", dailyEndTime: "12:00 PM", termFeeCents: 10000 };
+    expect(classCards([camp], [])[0]).toMatchObject({ when: "Thu–Fri, 9:00 AM–12:00 PM", price: "$100 for the camp", priceNote: null, imageUrl: null });
+    expect(classCards([{ ...lil, weeklyFeeCents: 0 }], [])[0]).toMatchObject({ price: "$340 a term", priceNote: null });
+  });
+
+  it("gives a coming programme a waitlist card with its name and ages only, until it opens", () => {
+    const coming = [{ id: 174, slug: "juniors", name: "Futprep Juniors", ageMin: 6, ageMax: 9 }, { id: 1, slug: "lil-kickers", name: "Futprep Lil Kickers", ageMin: 1, ageMax: 3 }];
+    expect(waitlistCards(coming, classCards([lil], []))).toEqual([{ kind: "waitlist", slug: "juniors", name: "Futprep Juniors", ages: "Ages 6–9" }]);
+  });
+
+  it("formats times, ages, names, private sessions and the closing line", () => {
+    expect(timeRange("11:00 AM", "12:00 PM")).toBe("11:00 AM–12:00 PM");
+    expect(agesOf(null, null)).toBeNull();
+    expect(shortName("FutPrep Fundamentals (ages 3-5)")).toBe("Fundamentals (ages 3-5)");
+    expect(privateSessionLines([offering("private-1on1", "service", { name: "Private session · 30 min", priceCents: 3500 }), offering("lil-kickers", "program")])).toEqual(["30 min · $35"]);
+    expect(termStartsLine([lil])).toBe("Term 2 starts Saturday 9 January");
+    expect(termStartsLine([])).toBeNull();
+  });
+});

@@ -290,6 +290,16 @@ async function main() {
   }
   const { error: futprepLiveError } = await db.from("organizations").update({ primary_category: "sports-fitness", one_liner: "TEST — delete. Saturday football, for screenshots only.", whatsapp_e164: "+12425550101", is_published: true, is_directory_listed: true, status: "live" }).eq("id", org.id);
   if (futprepLiveError) throw new Error(`Could not publish Futprep's TEST listing: ${futprepLiveError.message}`);
+  // A programme that isn't open yet (look B, 10 Dec 2026): its waitlist card
+  // on the page, and one TEST parent on the desk's waitlist.
+  const { data: comingProgramme, error: comingError } = await db
+    .from("programs")
+    .insert({ organization_id: org.id, slug: "test-delete-juniors", name: "Futprep TEST Juniors", program_type: "term", audience: "children", is_public: false, coming_soon: true, age_min: 6, age_max: 9, coed: true, location: "TEST field", day_of_week: "Saturday", start_time: "11:00 AM", end_time: "12:00 PM", capacity: 16, active: true })
+    .select("id")
+    .single();
+  if (comingError || !comingProgramme) throw new Error(`Could not seed the TEST coming programme: ${comingError?.message}`);
+  const { error: interestError } = await db.from("programme_interest").insert({ organization_id: org.id, program_id: comingProgramme.id, parent_name: `${MARK} Parent`, parent_email: "waitlist-parent@example.com", parent_phone: "242-555-0103" });
+  if (interestError) throw new Error(`Could not seed the TEST waitlist entry: ${interestError.message}`);
   const published = (minutesAgo: number) => new Date(Date.now() - minutesAgo * 60_000).toISOString();
   const { error: perkError } = await db.from("member_perks").insert([
     { organization_id: booth.id, title: "TEST 10% off your first booking", kind: "percent_off", percent: 10, first_booking_only: true, ends_on: "2099-12-31", status: "live", published_at: published(1) },
