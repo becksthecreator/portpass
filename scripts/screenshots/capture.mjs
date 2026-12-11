@@ -296,6 +296,10 @@ const SHOTS = [
   ["futprep-polish-coming-1440", "anon", "/sports-fitness/futprep-athletics", ".fm-coming", null, closeBrowseMenu],
   ["futprep-polish-coaches-375", "anon", "/sports-fitness/futprep-athletics", ".fm-dark"],
   ["futprep-polish-coaches-1440", "anon", "/sports-fitness/futprep-athletics", ".fm-dark", null, closeBrowseMenu],
+  // Futprep's name on the first screen, and the register button above the
+  // fold (HQ for Bex, 11 Dec 2026): the whole first screen.
+  ["futprep-first-screen-375", "anon", "/sports-fitness/futprep-athletics", null],
+  ["futprep-first-screen-1440", "anon", "/sports-fitness/futprep-athletics", null, null, closeBrowseMenu],
   ["futprep-staff-waitlist-375", "test-desk", "/futprep/staff/programs", "#programme-waitlist-title"],
   // Brief 18, part B: the demo business. Its front door, then every screen
   // a visitor reaches with a demo session (example data only).

@@ -17,13 +17,15 @@
 /* The black and pink panel wherever a photo slot has no approved photo. */
 .fm-fallback{display:block;background:radial-gradient(circle at 82% 18%,rgba(214,51,108,.55) 0,rgba(214,51,108,0) 42%),linear-gradient(135deg,#121212 0%,#1d1d1f 60%,#2a0f1b 100%)}
 
-.fm-hero{position:relative;min-height:620px;display:flex;color:#fff;background:var(--fm-black);overflow:hidden}
+.fm-hero{position:relative;min-height:580px;display:flex;color:#fff;background:var(--fm-black);overflow:hidden}
 .fm-hero:not(.has-photo){background:radial-gradient(circle at 85% 20%,rgba(214,51,108,.45) 0,rgba(214,51,108,0) 45%),var(--fm-black)}
 .fm-hero-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 32%}
 .fm-hero.has-photo::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,rgba(18,18,18,.92) 0%,rgba(18,18,18,.62) 45%,rgba(18,18,18,.1) 100%)}
 .fm-hero-inner{position:relative;z-index:2;width:100%;display:flex;flex-direction:column;justify-content:flex-end;padding-top:28px;padding-bottom:46px}
-.fm-hero-mark{height:60px;width:auto;align-self:flex-start;margin-bottom:auto;padding-bottom:40px}
-.fm-hero h1{font-size:128px;max-width:760px}
+.fm-hero-brand{display:flex;align-items:center;gap:14px;align-self:flex-start;margin-bottom:auto;padding-bottom:32px}
+.fm-hero-mark{height:64px;width:64px;object-fit:contain;background:#fff;border-radius:12px;padding:5px}
+.fm-hero-name{font-family:var(--font-pp-display),Archivo,sans-serif;font-stretch:62%;font-weight:900;font-size:34px;line-height:1;letter-spacing:.02em;text-transform:uppercase}
+.fm-hero h1{font-size:116px;max-width:760px}
 .fm-hero h1 em{font-style:normal;color:var(--fm-pink)}
 .fm-hero p{font-size:18px;max-width:520px;margin:18px 0 22px;opacity:.92}
 .fm-cta{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
@@ -103,10 +105,12 @@
 
 @media (max-width:760px){
   .fm-wrap{padding:0 16px}
-  .fm-hero{min-height:560px}
+  .fm-hero{min-height:540px}
   .fm-hero.has-photo::before{background:linear-gradient(0deg,rgba(18,18,18,.95) 12%,rgba(18,18,18,.45) 60%,rgba(18,18,18,.25) 100%)}
-  .fm-hero-mark{height:44px}
-  .fm-hero h1{font-size:66px}
+  .fm-hero-brand{gap:10px;padding-bottom:22px}
+  .fm-hero-mark{height:48px;width:48px;border-radius:10px;padding:4px}
+  .fm-hero-name{font-size:26px}
+  .fm-hero h1{font-size:60px}
   .fm-hero p{font-size:16px}
   .fm-hero-inner{padding-bottom:28px}
   .fm-sec{padding:36px 0 10px}

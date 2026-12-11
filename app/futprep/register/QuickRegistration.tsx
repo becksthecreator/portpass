@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useRef, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import { formatPriceCents } from "@/app/_components/blocks/format";
 import { recordGrowthEvent } from "@/app/_components/GrowthBeacon";
 import { PhoneInput } from "@/app/_components/PhoneInput";
@@ -14,6 +14,7 @@ import { birthdayProblem, howToPayLines, mapsUrl, nextSessionDate, type QuickHow
 import { programTimeRange } from "../config";
 import { TapProgress } from "../TapProgress";
 import { FUTPREP_PORTPASS_PAGE } from "@/lib/futprepOffSite";
+import { showProgramInAddress } from "@/lib/registerProgramUrl";
 
 // Booking in three taps (brief 27, C). Pick: one card per open class. Who:
 // the parent, the child, one health-notes box, how they will pay, one
@@ -75,6 +76,10 @@ export function QuickRegistration({ offers, attribution = EMPTY_ATTRIBUTION, ini
   const [result, setResult] = useState<Result | null>(null);
   const started = useRef(false);
   const offer = offers.find((o) => offerKey(o) === chosen) ?? null;
+  // The address and the tab title follow the class picked (no reload).
+  useEffect(() => {
+    if (offer) showProgramInAddress(offer);
+  }, [offer]);
   const set = <K extends keyof Form>(field: K, value: Form[K]) => setForm((f) => ({ ...f, [field]: value }));
 
   function pick(o: Offer) {
@@ -248,9 +253,14 @@ export function QuickRegistration({ offers, attribution = EMPTY_ATTRIBUTION, ini
           </label>
           <PrivacyNote about="registration" childDetails />
           {error && <p className="tap-error" role="alert">{error}</p>}
+          {/* What happens after (HQ for Bex, 11 Dec 2026): only what the
+              system does. The next screen (and the email copy, if an email
+              was given) has the reference and how to pay; nothing is paid
+              until the parent pays Futprep and a coach marks it paid. */}
+          <p className="tap-note tap-after" id="tap-after">After you register, the next screen shows your reference and how to pay Futprep{form.parentEmail.trim() ? ", and a copy comes by email" : ""}. Nothing is paid until you pay Futprep directly; a coach then marks it paid.</p>
           <div className="tap-actions">
             <button type="button" className="tap-back" onClick={() => { setStep(1); setError(""); }}>← Back</button>
-            <button type="submit" className="tap-submit" disabled={busy}>{busy ? "Sending…" : "Register →"}</button>
+            <button type="submit" className="tap-submit" disabled={busy} aria-describedby="tap-after">{busy ? "Sending…" : "Register →"}</button>
           </div>
         </form>
       </section>
@@ -262,7 +272,7 @@ export function QuickRegistration({ offers, attribution = EMPTY_ATTRIBUTION, ini
     <section className="tap-screen">
       <TapProgress step={1} />
       <h1>Pick a class.</h1>
-      <p>{classDaysLine(offers) && `${classDaysLine(offers)} `}Three taps and your child is registered; you pay Futprep directly, by bank transfer or cash at the field.</p>
+      <p>{classDaysLine(offers) && `${classDaysLine(offers)} `}Pick a class, fill in one form, then pay Futprep directly, by bank transfer or cash at the field.</p>
       {offers.length === 0 ? (
         <p className="tap-closed">{closedNotice ?? "Nothing is open for registration right now."} Private sessions run all year: <a href="/futprep/book">book one with a coach</a>.</p>
       ) : (

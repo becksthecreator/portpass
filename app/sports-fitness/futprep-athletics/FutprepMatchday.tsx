@@ -53,13 +53,17 @@ export async function FutprepMatchday({ listing, badge, classes, waitlist, priva
           <img className="fm-hero-photo" src={org.heroImageUrl} alt="" fetchPriority="high" />
         )}
         <div className="fm-wrap fm-hero-inner">
-          {org.logoUrl && (
-            // eslint-disable-next-line @next/next/no-img-element -- the business's own mark
-            <img className="fm-hero-mark" src={org.logoUrl} alt={org.name} />
-          )}
+          {/* Futprep's crest and name on the first screen (HQ for Bex, 11 Dec 2026). */}
+          <div className="fm-hero-brand">
+            {org.logoUrl && (
+              // eslint-disable-next-line @next/next/no-img-element -- the business's own mark
+              <img className="fm-hero-mark" src={org.logoUrl} alt="" />
+            )}
+            <span className="fm-hero-name">{org.name}</span>
+          </div>
           {badge && <span className="fm-chip">{badge}</span>}
           <h1 id="fm-hero-title">Football, <em>properly</em> taught.</h1>
-          <p>Saturday football at Lyford Cay Lower Campus, for ages 1½ and up.</p>
+          <p>Saturday football at Lyford Cay Lower Campus, for ages 1½–6.</p>
           <div className="fm-cta">
             {classes.length > 0 && <Link className="fm-btn" href={registerPath}>{registerLabel}</Link>}
             <a className="fm-btn fm-btn-ghost" href="#programmes">See programmes</a>
@@ -106,7 +110,7 @@ export async function FutprepMatchday({ listing, badge, classes, waitlist, priva
                   </dl>
                   <div className="fm-card-foot">
                     <div><b>{privateLines[0]}</b>{privateLines.slice(1).map((line) => <small key={line}>{line}</small>)}</div>
-                    <Link className="fm-btn" href="/futprep/coaches">Book a session</Link>
+                    <Link className="fm-btn" href="/futprep/coaches">Request a private session</Link>
                   </div>
                 </div>
               </article>
@@ -146,9 +150,9 @@ export async function FutprepMatchday({ listing, badge, classes, waitlist, priva
           <div className="fm-kicker">How it works</div>
           <h2 id="fm-steps-title">Three steps. About two minutes.</h2>
           <ol className="fm-steps">
-            <li><span className="fm-step-n">01</span><b>Pick a programme</b><p>Choose by your child&apos;s age.</p></li>
+            <li><span className="fm-step-n">01</span><b>Pick a class</b><p>Choose by your child&apos;s age.</p></li>
             <li><span className="fm-step-n">02</span><b>Fill in one form</b><p>Your details and your child&apos;s. It takes about two minutes.</p></li>
-            <li><span className="fm-step-n">03</span><b>Pay your way</b><p>The whole term or each session, in cash or by bank transfer.</p></li>
+            <li><span className="fm-step-n">03</span><b>Pay Futprep directly</b><p>In cash or by bank transfer, for the whole term or each session.</p></li>
           </ol>
         </div>
       </section>
