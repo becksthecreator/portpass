@@ -95,6 +95,15 @@ export function privateSessionLines(offerings: Offering[]): string[] {
     .map((offering) => `${offering.name.replace(/^private session\s*·\s*/i, "")} · ${formatPriceCents(offering.priceCents as number)}`);
 }
 
+// The page's gallery photos, in order, without the hero: the first one sits
+// beside the coaches, and the strip under them takes up to four more, so no
+// photo shows twice (HQ, 12 Dec: the hero repeated in the strip).
+export const STRIP_MAX = 4;
+export function pagePhotos(urls: string[], heroUrl: string | null): { coaches: string | null; strip: string[] } {
+  const rest = [...new Set(urls)].filter((url) => url !== heroUrl);
+  return { coaches: rest[0] ?? null, strip: rest.slice(1, 1 + STRIP_MAX) };
+}
+
 // "Futprep Lil Kickers" reads "Lil Kickers" on Futprep's own page.
 export function shortName(name: string): string {
   return name.replace(/^futprep\s+/i, "") || name;

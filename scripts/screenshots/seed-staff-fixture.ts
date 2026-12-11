@@ -290,6 +290,17 @@ async function main() {
   }
   const { error: futprepLiveError } = await db.from("organizations").update({ primary_category: "sports-fitness", one_liner: "TEST — delete. Saturday football, for screenshots only.", whatsapp_e164: "+12425550101", is_published: true, is_directory_listed: true, status: "live" }).eq("id", org.id);
   if (futprepLiveError) throw new Error(`Could not publish Futprep's TEST listing: ${futprepLiveError.message}`);
+  // Eight consent-confirmed gallery photos with the hero in the middle (HQ,
+  // 12 Dec: the strip's photos hung into the band below, and the hero
+  // repeated). Adult wedding photos from public/, never a child.
+  const { count: futprepImageCount } = await db.from("organization_images").select("id", { count: "exact", head: true }).eq("organization_id", org.id);
+  if (!futprepImageCount) {
+    const gallery = [9, 10, 11, 12, 13, 14, 15, 16].map((n, index) => ({ organization_id: org.id, url: `/weddings/bahamas-by-the-sea/bws-${n}.webp`, alt: `${MARK} photo ${index + 1}`, sort_order: index + 1, consent_confirmed: true }));
+    const { error: galleryError } = await db.from("organization_images").insert(gallery);
+    if (galleryError) throw new Error(`Could not seed Futprep's TEST gallery: ${galleryError.message}`);
+    const { error: heroError } = await db.from("organizations").update({ photo_consent_required: true, hero_image_url: gallery[3].url }).eq("id", org.id);
+    if (heroError) throw new Error(`Could not set Futprep's TEST hero: ${heroError.message}`);
+  }
   // A programme that isn't open yet (look B, 10 Dec 2026): its waitlist card
   // on the page, and one TEST parent on the desk's waitlist.
   const { data: comingProgramme, error: comingError } = await db
