@@ -83,7 +83,7 @@ export default async function FutprepOrganizationPage() {
       />
       <RelatedInSection section="sports-fitness" sectionName="Sports & Fitness" exceptSlug="futprep" />
       <InOurGuides organizationSlug="futprep" />
-      <SiteFooter orgLine={`${listing.organization.name} · Booking and payments powered by PortPass`} />
+      <SiteFooter orgLine={`${listing.organization.name} · Bookings by PortPass`} />
     </div>
   );
 }

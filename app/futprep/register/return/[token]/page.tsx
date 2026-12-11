@@ -5,6 +5,7 @@ import { RegistrationForm } from "../../RegistrationForm";
 import { openReturnLink } from "@/db/registrations";
 import { EMPTY_ATTRIBUTION } from "@/lib/attribution";
 import { FUTPREP_PORTPASS_PAGE } from "@/lib/futprepOffSite";
+import { MATCHDAY_ID, matchdayStyle } from "@/app/futprep/matchdayLook";
 import { loadFutprepHowToPay } from "@/db/futprepHowToPay";
 
 // A returning family's early-access link (brief 06 v2, Part C). Staff send
@@ -24,7 +25,7 @@ type Params = Promise<{ token: string }>;
 
 function Shell({ children }: { children: ReactNode }) {
   return (
-    <main className="registration-page futprep-theme">
+    <main id={MATCHDAY_ID} className="registration-page futprep-theme" style={matchdayStyle}>
       <header className="site-header form-header registration-header">
         <Link className="brand" href="/"><BrandLogo /></Link>
         <div className="registration-header-right">

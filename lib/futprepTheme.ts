@@ -23,6 +23,22 @@ export const FLAMINGO_NIGHT = {
 } as const;
 
 export type FutprepToken = keyof typeof FLAMINGO_NIGHT;
+
+// Look B "Matchday" (Bex's pick, 10 Dec 2026; on the registration pages
+// from 12 Dec): Futprep black, pink and bone, as on its PortPass page. Mapped
+// onto the same eight tokens so the older Futprep rules turn black, pink and
+// bone without a rewrite. Buttons carry white words on this pink (6.1:1);
+// app/futprep/matchday-look.css sets that.
+export const MATCHDAY = {
+  "--fp-pink": "#D6336C",
+  "--fp-pink-deep": "#B81F55",
+  "--fp-pink-soft": "#F2EFEA",
+  "--fp-mint": "#F06A9A",
+  "--fp-mint-deep": "#B81F55",
+  "--fp-mint-soft": "#F2EFEA",
+  "--fp-navy": "#121212",
+  "--fp-base": "#FFFFFF",
+} as const satisfies Record<FutprepToken, string>;
 export type FutprepTokens = Record<FutprepToken, string>;
 
 const TOKEN_NAMES = Object.keys(FLAMINGO_NIGHT) as FutprepToken[];
