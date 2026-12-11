@@ -57,15 +57,21 @@ function price(programme: OpenProgramme): { price: string; priceNote: string | n
   return { price: `${formatMoney(programme.termFeeCents)} a term`, priceNote: `or ${formatMoney(programme.weeklyFeeCents)} a session` };
 }
 
-// One card per open public programme (its first open term), in the order
-// the register form lists them. A class offering with the same slug lends
-// its photo (already consent-checked by the listing).
+// Youngest first (HQ for Bex, 12 Dec); a programme with no ages after
+// those with them, then by name.
+function byAge(a: { ageMin: number | null; name: string }, b: { ageMin: number | null; name: string }): number {
+  return (a.ageMin ?? Infinity) - (b.ageMin ?? Infinity) || a.name.localeCompare(b.name);
+}
+
+// One card per open public programme (its first open term), youngest
+// first. A class offering with the same slug lends its photo (already
+// consent-checked by the listing).
 export function classCards(programmes: OpenProgramme[], offerings: Offering[], registerPath = "/futprep/register"): ClassCard[] {
   const first = new Map<string, OpenProgramme>();
   for (const programme of [...programmes].sort((a, b) => a.termStartDate.localeCompare(b.termStartDate))) {
     if (!first.has(programme.slug)) first.set(programme.slug, programme);
   }
-  return [...new Set(programmes.map((programme) => programme.slug))].map((slug) => {
+  return [...first.values()].sort(byAge).map(({ slug }) => {
     const programme = first.get(slug) as OpenProgramme;
     const own = offerings.find((offering) => offering.type === "program" && offering.slug === slug);
     return {
@@ -89,7 +95,9 @@ export function classCards(programmes: OpenProgramme[], offerings: Offering[], r
 // rows have them ("Tuesdays and Thursdays, 3:45–4:30 PM").
 export function waitlistCards(coming: ComingProgramme[], open: ClassCard[]): WaitlistCard[] {
   const openSlugs = new Set(open.map((card) => card.slug));
-  return coming.filter((programme) => !openSlugs.has(programme.slug)).map((programme) => {
+  // Youngest first; one whose ages are hidden goes after those that show them.
+  const shown = (programme: ComingProgramme) => ({ ageMin: programme.showAges ? programme.ageMin : null, name: programme.name });
+  return coming.filter((programme) => !openSlugs.has(programme.slug)).sort((a, b) => byAge(shown(a), shown(b))).map((programme) => {
     const time = programme.startTime.trim() ? timeRange(programme.startTime, programme.endTime ?? "") : "";
     const when = programme.showSchedule ? [programme.day.trim(), time].filter(Boolean).join(", ") || null : null;
     const where = programme.showSchedule ? programme.location.trim() || null : null;
@@ -117,6 +125,22 @@ export function pagePhotos(urls: string[], heroUrl: string | null): { coaches: s
 // "Futprep Lil Kickers" reads "Lil Kickers" on Futprep's own page.
 export function shortName(name: string): string {
   return name.replace(/^futprep\s+/i, "") || name;
+}
+
+// A card's title: the short name without an "(ages 3-5)" the row carries in
+// its name, since the card's age tag says it ("Fundamentals", "Ages 3–5").
+export function cardTitle(name: string): string {
+  return shortName(name).replace(/\s*\(\s*ages?\b[^)]*\)\s*$/i, "").trim() || shortName(name);
+}
+
+// The coaches section: the coaches' own order, names and titles as stored.
+// The first (Futprep's founder, sort order 10) shows the whole stored bio;
+// the rest show a name and a title. Nothing is written by hand here.
+export type CoachLine = { name: string; title: string | null; bio: string | null };
+export function coachLineup(coaches: { display_name: string; position_title: string | null; bio: string | null }[]): { lead: CoachLine | null; others: CoachLine[] } {
+  const lines = coaches.map((coach) => ({ name: coach.display_name.trim(), title: coach.position_title?.trim() || null, bio: coach.bio?.trim() || null })).filter((coach) => coach.name);
+  const [lead, ...others] = lines;
+  return { lead: lead ?? null, others: others.map((coach) => ({ ...coach, bio: null })) };
 }
 
 // "Sat 9 Jan" style heading for the closing block: "Term 2 starts Saturday 9 January".

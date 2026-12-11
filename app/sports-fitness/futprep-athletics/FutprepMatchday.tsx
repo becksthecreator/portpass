@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { OrganizationListing } from "@/db/organizations";
 import { listPublicCoachProfiles } from "@/db/coaches";
 import type { ClassCard, WaitlistCard } from "@/lib/futprepMatchday";
-import { pagePhotos, shortName } from "@/lib/futprepMatchday";
+import { cardTitle, coachLineup, pagePhotos } from "@/lib/futprepMatchday";
 import { WaitlistButton } from "./WaitlistButton";
 import "./futprep-matchday.css";
 
@@ -20,17 +20,13 @@ function Photo({ url, className }: { url: string | null; className: string }) {
   );
 }
 
-// Alex's title, exactly as Bex confirmed it (10 Dec 2026, via HQ). Other
-// titles in the mock-up (University of The Bahamas, USA Soccer) are not
-// confirmed and are left out.
-const LEAD_COACH_LINE = "Coach Alexander Thompson, Head Coach of the Bahamas U14 Boys National Team.";
-
-async function coachNames(): Promise<string[]> {
+// The coaches as stored: names, titles and the first coach's whole bio
+// (Bex, 12 Dec: "keep the full bio"). No initials or empty photo boxes.
+async function coaches() {
   try {
-    const { coaches } = await listPublicCoachProfiles();
-    return coaches.map((coach) => coach.display_name);
+    return coachLineup((await listPublicCoachProfiles()).coaches);
   } catch {
-    return [];
+    return { lead: null, others: [] };
   }
 }
 
@@ -46,7 +42,7 @@ export async function FutprepMatchday({ listing, badge, classes, waitlist, priva
 }) {
   const org = listing.organization;
   const photos = pagePhotos(listing.images.map((image) => image.url), org.heroImageUrl);
-  const coaches = await coachNames();
+  const team = await coaches();
   const registerLabel = termName ? `Register for ${termName}` : "Register";
 
   return (
@@ -84,7 +80,7 @@ export async function FutprepMatchday({ listing, badge, classes, waitlist, priva
                   {card.ages && <span className="fm-card-age">{card.ages}</span>}
                 </div>
                 <div className="fm-card-body">
-                  <h3>{shortName(card.name)}</h3>
+                  <h3>{cardTitle(card.name)}</h3>
                   <dl>
                     <dt>When</dt><dd>{card.when}</dd>
                     {card.where && <><dt>Where</dt><dd>{card.where}</dd></>}
@@ -92,28 +88,6 @@ export async function FutprepMatchday({ listing, badge, classes, waitlist, priva
                   <div className="fm-card-foot">
                     <div><b>{card.price}</b>{card.priceNote && <small>{card.priceNote}</small>}</div>
                     <Link className="fm-btn" href={card.href}>{card.action}</Link>
-                  </div>
-                </div>
-              </article>
-            ))}
-            {waitlist.map((card) => (
-              <article className="fm-card fm-card-soon" key={card.slug}>
-                <div className="fm-card-ph">
-                  <span className="fm-card-img fm-fallback" aria-hidden="true" />
-                  {card.ages && <span className="fm-card-age">{card.ages}</span>}
-                </div>
-                <div className="fm-card-body">
-                  <h3>{shortName(card.name)}</h3>
-                  {card.note && <p className="fm-card-note">{card.note}</p>}
-                  {(card.when || card.where) && (
-                    <dl>
-                      {card.when && <><dt>When</dt><dd>{card.when}</dd></>}
-                      {card.where && <><dt>Where</dt><dd>{card.where}</dd></>}
-                    </dl>
-                  )}
-                  <p className="fm-card-soon-line">{card.when ? "Coming soon. The price is not confirmed yet." : "Coming soon. Days, times, place and price are not confirmed yet."}</p>
-                  <div className="fm-card-foot fm-card-foot-soon">
-                    <WaitlistButton organizationSlug={org.slug} programSlug={card.slug} programName={shortName(card.name)} businessName={org.name} />
                   </div>
                 </div>
               </article>
@@ -141,6 +115,32 @@ export async function FutprepMatchday({ listing, badge, classes, waitlist, priva
         </div>
       </section>
 
+      {waitlist.length > 0 && (
+        // Programmes not open yet, in one compact block with one waitlist
+        // form (HQ for Bex, 12 Dec). Only what the business confirmed shows:
+        // ages unless switched off, days and place only when switched on.
+        <section className="fm-sec fm-coming" aria-labelledby="fm-coming-title">
+          <div className="fm-wrap">
+            <div className="fm-kicker">Not open yet</div>
+            <h2 id="fm-coming-title">{termName ? `Coming in ${termName}` : "Coming soon"}</h2>
+            <ul className="fm-coming-list">
+              {waitlist.map((card) => (
+                <li key={card.slug}>
+                  <div className="fm-coming-head">
+                    <h3>{cardTitle(card.name)}</h3>
+                    {card.ages && <span className="fm-card-age">{card.ages}</span>}
+                  </div>
+                  {card.note && <p className="fm-card-note">{card.note}</p>}
+                  {(card.when || card.where) && <p className="fm-coming-when">{[card.when, card.where].filter(Boolean).join(" · ")}</p>}
+                </li>
+              ))}
+            </ul>
+            <p className="fm-coming-line">Prices and any details not shown here are not confirmed yet.</p>
+            <WaitlistButton organizationSlug={org.slug} programmes={waitlist.map((card) => ({ slug: card.slug, title: card.ages ? `${cardTitle(card.name)} (${card.ages.replace(/^Ages /, "ages ")})` : cardTitle(card.name) }))} businessName={org.name} />
+          </div>
+        </section>
+      )}
+
       <section className="fm-sec" aria-labelledby="fm-steps-title">
         <div className="fm-wrap">
           <div className="fm-kicker">How it works</div>
@@ -153,17 +153,23 @@ export async function FutprepMatchday({ listing, badge, classes, waitlist, priva
         </div>
       </section>
 
-      {coaches.length > 0 && (
+      {team.lead && (
         <section className="fm-dark" aria-labelledby="fm-coaches-title">
           <div className="fm-wrap fm-dark-inner">
             <Photo url={photos.coaches} className="fm-dark-img" />
             <div>
               <div className="fm-kicker">The coaches</div>
               <h2 id="fm-coaches-title">Meet the Futprep coaches</h2>
-              <p className="fm-coaches-lead">{LEAD_COACH_LINE}</p>
-              <ul className="fm-coaches">
-                {coaches.map((name) => <li key={name}>{name}</li>)}
-              </ul>
+              <div className="fm-coach-lead">
+                <h3>{team.lead.name}</h3>
+                {team.lead.title && <p className="fm-coach-title">{team.lead.title}</p>}
+                {team.lead.bio && <p className="fm-coach-bio">{team.lead.bio}</p>}
+              </div>
+              {team.others.length > 0 && (
+                <ul className="fm-coaches">
+                  {team.others.map((coach) => <li key={coach.name}><b>{coach.name}</b>{coach.title && <span>{coach.title}</span>}</li>)}
+                </ul>
+              )}
               <Link className="fm-btn fm-btn-ghost" href="/futprep/coaches">Coaches &amp; private sessions</Link>
             </div>
           </div>
@@ -174,7 +180,7 @@ export async function FutprepMatchday({ listing, badge, classes, waitlist, priva
         // One row of as many columns as photos (1 to 4), each cell a fixed
         // height with the photo cropped to it, so a photo of any shape never
         // hangs into the band below (HQ, 12 Dec, live at 1440 and 375).
-        <div className="fm-strip" aria-hidden="true" style={{ "--fm-strip-n": photos.strip.length } as React.CSSProperties}>
+        <div className="fm-strip" data-count={photos.strip.length} aria-hidden="true" style={{ "--fm-strip-n": photos.strip.length } as React.CSSProperties}>
           {photos.strip.map((url) => (
             // eslint-disable-next-line @next/next/no-img-element -- consent-confirmed gallery photo
             <img key={url} src={url} alt="" loading="lazy" decoding="async" />
