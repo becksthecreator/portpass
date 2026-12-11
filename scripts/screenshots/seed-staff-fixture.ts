@@ -298,6 +298,10 @@ async function main() {
     .select("id")
     .single();
   if (comingError || !comingProgramme) throw new Error(`Could not seed the TEST coming programme: ${comingError?.message}`);
+  // One whose days and time are confirmed but its ages aren't (0026, as
+  // Meridian Futsal): its card shows the schedule and no ages.
+  const { error: scheduledError } = await db.from("programs").insert({ organization_id: org.id, slug: "test-delete-futsal", name: "TEST Futsal", program_type: "term", audience: "children", is_public: false, coming_soon: true, waitlist_show_ages: false, waitlist_show_schedule: true, age_min: 0, age_max: 18, coed: true, location: "TEST school", day_of_week: "Tuesdays and Thursdays", start_time: "3:45 PM", end_time: "4:30 PM", capacity: 1, active: true });
+  if (scheduledError) throw new Error(`Could not seed the TEST scheduled coming programme: ${scheduledError.message}`);
   const { error: interestError } = await db.from("programme_interest").insert({ organization_id: org.id, program_id: comingProgramme.id, parent_name: `${MARK} Parent`, parent_email: "waitlist-parent@example.com", parent_phone: "242-555-0103" });
   if (interestError) throw new Error(`Could not seed the TEST waitlist entry: ${interestError.message}`);
   const published = (minutesAgo: number) => new Date(Date.now() - minutesAgo * 60_000).toISOString();

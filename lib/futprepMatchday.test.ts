@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Offering } from "@/db/organizations";
+import type { ComingProgramme } from "@/db/programmeInterest";
 import type { OpenProgramme } from "./futprepProgrammeCards";
 import { agesOf, classCards, privateSessionLines, shortName, termStartsLine, timeRange, waitlistCards } from "./futprepMatchday";
 
@@ -34,13 +35,26 @@ describe("Futprep's Matchday cards", () => {
     expect(classCards([{ ...lil, weeklyFeeCents: 0 }], [])[0]).toMatchObject({ price: "$340 a term", priceNote: null });
   });
 
+  const soon = (extra: Partial<ComingProgramme> = {}): ComingProgramme => ({
+    id: 174, slug: "juniors", name: "Futprep Juniors", ageMin: 6, ageMax: 9, showAges: true, showSchedule: false,
+    day: "Saturday", startTime: "11:00 AM", endTime: "12:00 PM", location: "LCIS", ...extra,
+  });
+
   it("gives a coming programme a waitlist card with its name and ages only, until it opens", () => {
-    const coming = [{ id: 174, slug: "juniors", name: "Futprep Juniors", ageMin: 6, ageMax: 9 }, { id: 1, slug: "lil-kickers", name: "Futprep Lil Kickers", ageMin: 1, ageMax: 3 }];
-    expect(waitlistCards(coming, classCards([lil], []))).toEqual([{ kind: "waitlist", slug: "juniors", name: "Futprep Juniors", ages: "Ages 6–9" }]);
+    const coming = [soon(), soon({ id: 1, slug: "lil-kickers", name: "Futprep Lil Kickers", ageMin: 1, ageMax: 3 })];
+    expect(waitlistCards(coming, classCards([lil], []))).toEqual([{ kind: "waitlist", slug: "juniors", name: "Futprep Juniors", ages: "Ages 6–9", when: null, where: null }]);
+  });
+
+  it("shows a waitlist card's days, time and place only when switched on, and hides unconfirmed ages", () => {
+    const meridian = soon({ slug: "futprep-meridian-futsal", name: "Meridian Futsal", ageMin: 0, ageMax: 18, showAges: false, showSchedule: true, day: "Tuesdays and Thursdays", startTime: "3:45 PM", endTime: "4:30 PM", location: "Meridian School" });
+    expect(waitlistCards([meridian], [])[0]).toMatchObject({ ages: null, when: "Tuesdays and Thursdays, 3:45–4:30 PM", where: "Meridian School" });
+    expect(waitlistCards([soon({ showSchedule: true, startTime: "", location: " " })], [])[0]).toMatchObject({ when: "Saturday", where: null });
   });
 
   it("formats times, ages, names, private sessions and the closing line", () => {
     expect(timeRange("11:00 AM", "12:00 PM")).toBe("11:00 AM–12:00 PM");
+    expect(timeRange("9:00 AM", "9:00 AM")).toBe("9:00 AM");
+    expect(timeRange("9:00 AM", "")).toBe("9:00 AM");
     expect(agesOf(null, null)).toBeNull();
     expect(shortName("FutPrep Fundamentals (ages 3-5)")).toBe("Fundamentals (ages 3-5)");
     expect(privateSessionLines([offering("private-1on1", "service", { name: "Private session · 30 min", priceCents: 3500 }), offering("lil-kickers", "program")])).toEqual(["30 min · $35"]);
