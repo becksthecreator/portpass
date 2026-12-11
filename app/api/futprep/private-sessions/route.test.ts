@@ -57,4 +57,13 @@ describe("a parent's private-session request (brief 31, C2 and C4)", () => {
     expect((await post({ locationCost: 4000 })).status).toBe(400);
     expect(calls.created).toEqual([]);
   });
+  it("keeps more children as a line for the coach, and never prices them (Bex, 11 Dec 2026)", async () => {
+    expect((await post({ extraChildren: [{ name: "TEST Sam", age: 7 }], notes: "TEST bring a ball" })).status).toBe(200);
+    expect(calls.created[0].notes).toBe("Also coming: TEST Sam (7). 2 children in all: the coach confirms the price for two.\n\nTEST bring a ball");
+    expect((await post({ extraChildren: [{ name: "", age: "" }] })).status).toBe(200);
+    expect(calls.created[1].notes).toBe("");
+    expect((await post({ extraChildren: [{ name: "TEST Ava", age: 40 }] })).status).toBe(400);
+    expect((await post({ extraChildren: Array.from({ length: 4 }, () => ({ name: "TEST Kid", age: 6 })) })).status).toBe(400);
+    expect(calls.created).toHaveLength(2);
+  });
 });

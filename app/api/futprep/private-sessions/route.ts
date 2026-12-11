@@ -6,6 +6,7 @@ import { afterResponse } from "@/lib/afterResponse";
 import { clientIp, createRateLimiter } from "@/lib/auth/rateLimit";
 import { cleanHost, tag } from "@/lib/attribution";
 import { isEmail } from "@/lib/paymentRequests/input";
+import { cleanExtraChildren, extraChildrenNote } from "@/lib/privateSessionForm";
 import { FUTPREP_CLOSED_MESSAGE, FUTPREP_PORTPASS_URL, publicFutprepWriteAllowed } from "@/lib/futprepOffSite";
 
 // @public-route: parents request a private session or party here.
@@ -16,7 +17,7 @@ const limited = createRateLimiter(8, 10 * 60_000);
 const perEmail = createRateLimiter(3, 60 * 60_000);
 
 // The fields this route reads, and no others (lib/api/body.ts).
-const Body = bodyOf(["requestType", "serviceSlug", "childrenCount", "preferredCoachId", "availabilityId", "parentName", "parentEmail", "parentPhone", "childName", "childAge", "requestedDate", "requestedStartTime", "durationMinutes", "locationId", "locationPreference", "sessionGoal", "notes", "utmSource", "utmMedium", "utmCampaign", "referrerHost", "viaPortpass"]);
+const Body = bodyOf(["requestType", "serviceSlug", "childrenCount", "preferredCoachId", "availabilityId", "parentName", "parentEmail", "parentPhone", "childName", "childAge", "requestedDate", "requestedStartTime", "durationMinutes", "locationId", "locationPreference", "sessionGoal", "notes", "extraChildren", "utmSource", "utmMedium", "utmCampaign", "referrerHost", "viaPortpass"]);
 const utm=(value:unknown)=>tag(typeof value==="string"?value:null);
 
 export async function POST(request:Request){
@@ -46,6 +47,11 @@ export async function POST(request:Request){
   if(!parentName||!isEmail(parentEmail)||!parentPhone||!childName||!Number.isInteger(childAge)||childAge<1||childAge>18||!timeOk||!durationOk){
     return NextResponse.json({error:"Please complete the required session details."},{status:400});
   }
+  // "Add another child" (Bex, 11 Dec 2026): a first name and an age each,
+  // kept as the first line of the notes for the coach. The service's own
+  // child count and price are unchanged: the coach confirms the price.
+  const extraChildren=cleanExtraChildren(body.extraChildren);
+  if(extraChildren===null) return NextResponse.json({error:"Add a first name and an age (1 to 18) for each extra child, up to three."},{status:400});
   if(perEmail(parentEmail.toLowerCase())) return NextResponse.json({error:"That email address has sent a few requests already. Futprep will be in touch; try again later."},{status:429});
   if(availabilityId===null&&requestedDate<new Date().toISOString().slice(0,10)) return NextResponse.json({error:"Choose a future date."},{status:400});
   try{
@@ -64,7 +70,7 @@ export async function POST(request:Request){
       locationId:Number.isInteger(Number(body.locationId))&&Number(body.locationId)>0?Number(body.locationId):null,
       locationPreference:String(body.locationPreference??"").slice(0,200),
       sessionGoal:String(body.sessionGoal??"").slice(0,1000),
-      notes:String(body.notes??"").slice(0,1000),
+      notes:[extraChildrenNote(extraChildren),String(body.notes??"").slice(0,1000)].filter(Boolean).join("\n\n"),
       // Where the request came from (brief 05, kept by Brief 29 part D): the
       // link's tags and the first-party cookie, as a registration records them.
       attribution:{utmSource:utm(body.utmSource),utmMedium:utm(body.utmMedium),utmCampaign:utm(body.utmCampaign),referrerHost:cleanHost(String(body.referrerHost??"")),viaPortpass:body.viaPortpass===true},
