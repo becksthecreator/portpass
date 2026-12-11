@@ -29,7 +29,7 @@ export type AuthStep = "signin" | "signup" | "forgot" | "resend" | "update";
 export type AuthFailure = {
   error: string;
   // What the form does next: offer a resend, offer a reset, or just say it.
-  code: "wrong_password" | "unconfirmed" | "weak_password" | "same_password" | "rate_limited" | "not_available" | "reauth" | "failed";
+  code: "wrong_password" | "unconfirmed" | "weak_password" | "same_password" | "rate_limited" | "not_available" | "reauth" | "second_step" | "failed";
   status: number;
 };
 
@@ -53,6 +53,9 @@ export function authErrorFor(error: ProviderError, step: AuthStep): AuthFailure 
   }
   if (code === "same_password") {
     return { error: "That’s the password you have now. Choose a new one.", code: "same_password", status: 400 };
+  }
+  if (code === "insufficient_aal") {
+    return { error: SECOND_STEP_NEEDED, code: "second_step", status: 403 };
   }
   if (code === "reauthentication_needed") {
     return { error: "For your safety, ask for a new reset link and set the password from there.", code: "reauth", status: 403 };
@@ -115,6 +118,23 @@ export function hasFreshInboxProof(amr: unknown, nowSeconds: number, windowSecon
     const { method, timestamp } = entry as { method?: unknown; timestamp?: unknown };
     return typeof method === "string" && FRESH_METHODS.has(method) && typeof timestamp === "number" && timestamp >= nowSeconds - windowSeconds && timestamp <= nowSeconds + 60;
   });
+}
+
+// An account with two-step login (a verified authenticator) can only change
+// its password from a session that has entered a code: Supabase refuses
+// with insufficient_aal otherwise (Bex, 10 Dec 2026: "it wouldnt allow me to
+// change my password"). The screen says so and sends them to enter the code
+// first, then back; the code is never skipped. `aal` is
+// mfa.getAuthenticatorAssuranceLevel()'s answer.
+export const SECOND_STEP_NEEDED = "Your account has two-step login. Enter the code from your authenticator app first, then set the password.";
+
+export function secondStepPending(aal: { currentLevel?: string | null; nextLevel?: string | null } | null | undefined): boolean {
+  return aal?.nextLevel === "aal2" && aal.currentLevel !== "aal2";
+}
+
+// Where to enter the code, and come back to this screen after.
+export function secondStepHref(returnTo: string): string {
+  return `/admin/verify?next=${encodeURIComponent(returnTo)}`;
 }
 
 export const FRESH_PROOF_NEEDED = "For your safety, use “Forgot password?” on the sign-in page to get a reset link first.";
