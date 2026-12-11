@@ -128,6 +128,10 @@ const closeBrowseMenu = async (page) => {
   await page.locator(".nav-item.is-open").waitFor({ state: "detached", timeout: 5_000 }).catch(() => {});
 };
 
+// No step of its own: the shot then waits for its focus element, so a page
+// that checks something after it loads is shot once it has the answer.
+const settled = async () => {};
+
 const SHOTS = [
   ["brief12-roster-coaches-today-375", "test-coach", `/futprep/staff/coach?session=${fixture.sessionId}`, ".coach-ratio"],
   // Brief 13: Alex's Coach pay view, a coach's own view, and who coached.
@@ -153,6 +157,15 @@ const SHOTS = [
   ["brief31-locations-edit-375", "test-desk", "/futprep/staff/locations", ".location-edit[open]", ".location-edit > summary"],
   ["brief31-ops-375", "test-ceo", "/futprep/staff/ops", ".ops-missing"],
   ["brief31-ops-1440", "test-desk", "/futprep/staff/ops", ".ops-missing"],
+  // Staff invite links (migration 202610280027): the desk's invites and the
+  // approval list, the join form a link opens (token after "#"), and a
+  // link that no longer works.
+  ["staff-invites-accounts-375", "test-desk", "/futprep/staff/accounts", ".staff-invites"],
+  ["staff-invites-team-375", "test-desk", "/futprep/staff/team", ".staff-invites"],
+  ["staff-join-form-375", "anon", `/futprep/staff/join#${fixture.joinToken}`, ".staff-login-form", null, settled],
+  // "?shot=expired" makes this a new page load: the same path with only a
+  // new "#" would keep the form above on screen.
+  ["staff-join-expired-375", "anon", "/futprep/staff/join?shot=expired#AAAAAAAAAAAAAAAAAAAAAAAA", ".staff-login-shell h1", null, settled],
   ["brief31-pay-estimate-375", "test-ceo", "/futprep/staff/pay", "#pay-pnl"],
   // Brief 31 (C): a coach's own inbox (Bex's request only) and the desk's
   // (all three), My days, private rates on the operating map, a coach's own
