@@ -133,15 +133,26 @@ async function main() {
 
     // 2. The emails, from the Messages log.
     const parentMail = await waitForLog("futprep_registration_received", PARENT_EMAIL);
-    const { data: owners } = await db.from("staff_members").select("email").eq("organization_id", orgId).eq("active", true).not("email", "is", null);
-    const deskAddresses = [...new Set([...(owners ?? []).map((row) => row.email?.toLowerCase()).filter(Boolean), ...(process.env.PLATFORM_OWNER_EMAILS ?? "").split(",").map((e) => e.trim().toLowerCase()).filter(Boolean)])];
-    let deskMail = null;
-    for (const address of deskAddresses) {
-      deskMail = await waitForLog("futprep_registration_new_staff", address, 8000);
-      if (deskMail) break;
+    // Who the desk email should go to, worked out here by the same rule as
+    // db/futprepRegistrationNotices.ts: Futprep's owners (org_owner members)
+    // and its active admin, admin_registrar and CEO logins with an email;
+    // only when there are none, PortPass's founders (PLATFORM_OWNER_EMAILS).
+    const { data: ownerRows } = await db.from("organization_members").select("user_id").eq("organization_id", orgId).eq("role", "org_owner");
+    const ownerEmails = [];
+    for (const row of ownerRows ?? []) {
+      const { data: user } = await db.auth.admin.getUserById(row.user_id);
+      if (user?.user?.email) ownerEmails.push(user.user.email);
     }
-    record("2a", "The parent's confirmation email is sent to the parent's address", Boolean(parentMail), parentMail ? `${parentMail.recipient}: ${parentMail.status} (${parentMail.detail ?? ""})` : "no Messages log line");
-    record("2b", "The desk's new-registration email goes to an owner, admin or founder address", Boolean(deskMail), deskMail ? `${deskMail.recipient}: ${deskMail.status} (${deskMail.detail ?? ""})` : `none for ${deskAddresses.join(", ") || "(no address on file)"}`);
+    const { data: adminRows } = await db.from("staff_members").select("email").eq("organization_id", orgId).eq("active", true).in("role", ["admin", "admin_registrar", "ceo"]);
+    const team = [...new Set([...ownerEmails, ...(adminRows ?? []).map((row) => row.email ?? "")].map((e) => e.trim().toLowerCase()).filter((e) => e.includes("@")))];
+    const founders = [...new Set((process.env.PLATFORM_OWNER_EMAILS ?? "").split(",").map((e) => e.trim().toLowerCase()).filter((e) => e.includes("@")))];
+    const expected = team.length > 0 ? team : founders;
+    const deskLines = [];
+    for (const address of expected) deskLines.push([address, await waitForLog("futprep_registration_new_staff", address, 10000)]);
+    const { data: allDesk } = await db.from("message_log").select("recipient").eq("template", "futprep_registration_new_staff").eq("organization_id", orgId);
+    const unexpected = [...new Set((allDesk ?? []).map((row) => row.recipient).filter((r) => !expected.includes(r)))];
+    record("2a", "The parent's confirmation email is sent to the parent's address", Boolean(parentMail), parentMail ? `${parentMail.recipient}: ${parentMail.status} (${parentMail.detail ?? ""}); a TEST address is never emailed, so "skipped" with that reason is the send happening` : "no Messages log line");
+    record("2b", `The desk's new-registration email goes to ${team.length > 0 ? "Futprep's owner, admin and CEO addresses" : "PortPass's founders (Futprep has no owner or admin email)"}, and only them`, expected.length > 0 && deskLines.every(([, line]) => Boolean(line)) && unexpected.length === 0, `expected ${expected.join(", ") || "(nobody)"}; logged ${deskLines.map(([a, line]) => `${a}: ${line ? line.status : "MISSING"}`).join("; ")}${unexpected.length ? `; ALSO to ${unexpected.join(", ")}` : ""}`);
 
     // 3. The staff list, then mark paid.
     record("3a", "The registration is on the right class and term, pending and unpaid", Boolean(reg) && reg.program_id === programs.kickers.programId && reg.term_id === programs.kickers.termId && reg.registration_status === "pending" && reg.payment_status === "pending", reg ? `${reg.registration_status} / ${reg.payment_status}, class ${reg.program_id === programs.kickers.programId ? "Kickers" : reg.program_id}, term ${reg.term_id === programs.kickers.termId ? "Term 2" : reg.term_id}` : "not found");
