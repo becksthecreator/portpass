@@ -296,6 +296,12 @@ const SHOTS = [
   ["futprep-polish-coming-1440", "anon", "/sports-fitness/futprep-athletics", ".fm-coming", null, closeBrowseMenu],
   ["futprep-polish-coaches-375", "anon", "/sports-fitness/futprep-athletics", ".fm-dark"],
   ["futprep-polish-coaches-1440", "anon", "/sports-fitness/futprep-athletics", ".fm-dark", null, closeBrowseMenu],
+  // The home page's first move (11 Dec 2026): "Explore live listings", the
+  // Live now row under the search, and "Coming soon" on the industries.
+  ["home-first-move-hero-375", "anon", "/", ".fd"],
+  ["home-first-move-hero-1440", "anon", "/", ".fd", null, closeBrowseMenu],
+  ["home-first-move-industries-375", "anon", "/", "#chooser"],
+  ["home-first-move-industries-1440", "anon", "/", "#chooser", null, closeBrowseMenu],
   ["futprep-staff-waitlist-375", "test-desk", "/futprep/staff/programs", "#programme-waitlist-title"],
   // Brief 18, part B: the demo business. Its front door, then every screen
   // a visitor reaches with a demo session (example data only).

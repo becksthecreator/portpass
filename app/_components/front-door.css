@@ -41,3 +41,24 @@
   html[data-motion="on"] .fd-photo-b{animation:fd-rise .8s cubic-bezier(.2,.7,.2,1) .3s both}
   html[data-motion="on"] .fd-device{animation:fd-rise .8s cubic-bezier(.2,.7,.2,1) .5s both}
 }
+
+/* The live listings, right under the search (11 Dec 2026): under the words
+   on a phone, across the foot of the hero on a desktop. The cards keep
+   their own look; only the strip's padding and background give way to the
+   hero's. The red button's jump glides, and is instant under reduced motion. */
+.fd-words{grid-area:words}
+.fd-listings{grid-area:listings;min-width:0;scroll-margin-top:72px}
+.fd-real{grid-area:pictures}
+.fd-inner{grid-template-areas:"words" "listings" "pictures"}
+@media(min-width:900px){.fd-inner{grid-template-areas:"words pictures" "listings listings"}}
+.fd-listings .open-now,.fd-listings .carousel{padding:0;background:none;border:0}
+.fd-listings .carousel-header{margin-left:0}
+.fd-listings .open-now-grid{max-width:none}
+@media (prefers-reduced-motion: no-preference){html:has(.fd-listings){scroll-behavior:smooth}}
+
+/* "Add PortPass to your phone", its own block lower on the home page
+   (11 Dec 2026). */
+.home-install{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px 24px;margin:0 16px 48px;padding:24px 20px;border:1px solid var(--line);border-radius:18px;background:var(--deck);color:var(--ink)}
+.home-install h2{font-family:var(--hp-font-display);font-size:clamp(1.35rem,3vw,1.8rem);font-weight:800;line-height:1.15;margin:6px 0}
+.home-install p{color:var(--muted);margin:0;max-width:34em}
+@media(min-width:900px){.home-install{max-width:1100px;margin:0 auto 64px;padding:32px 40px}}

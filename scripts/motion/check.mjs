@@ -628,7 +628,8 @@ try {
 
   // 8. Squish Buttons, Bounce Badges and the Departure Board (brief 22, M3).
   {
-    // Squish: the front door's "Add PortPass to your phone" lifts 2px on hover, squashes
+    // Squish: the front door's "Explore live listings" (11 Dec 2026; it was
+    // "Add PortPass to your phone") lifts 2px on hover, squashes
     // on press and springs back; a pricing plan's button, which is about
     // money, never moves.
     const desktop = await browser.newContext({ viewport: { width: 1440, height: 900 } });
@@ -636,8 +637,8 @@ try {
     await wide.goto(`${BASE}/`, { waitUntil: "load" });
     await heroSettled(wide);
     const transformOf = (locator) => locator.evaluate((node) => getComputedStyle(node).transform);
-    const button = wide.locator('.fd-actions .home-button[href="/app"]').first();
-    check((await button.count()) > 0, "the front door's \"Add PortPass to your phone\" button is on / for the Squish checks");
+    const button = wide.locator('.fd-actions .home-button').first();
+    check((await button.count()) > 0, "the front door's \"Explore live listings\" button is on / for the Squish checks");
     if ((await button.count()) > 0) {
       const box = await button.boundingBox();
       await wide.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
@@ -661,9 +662,10 @@ try {
       await wide.waitForTimeout(400);
       await wide.mouse.up();
       await wide.waitForTimeout(300);
-      await wide.waitForURL(`${BASE}/app`, { timeout: 5000 }).catch(() => null);
-      const path = await wide.evaluate(() => window.location.pathname);
-      check(path === "/app", "a press begun at a Squish Button's top edge still clicks it", `went to ${path}`);
+      // It jumps down this page to the live businesses (or the industries).
+      await wide.waitForFunction(() => window.location.hash !== "", null, { timeout: 5000 }).catch(() => null);
+      const hash = await wide.evaluate(() => window.location.hash);
+      check(hash === "#live-listings" || hash === "#chooser", "a press begun at a Squish Button's top edge still clicks it", `went to ${hash || "nowhere"}`);
     }
     await wide.goto(`${BASE}/pricing`, { waitUntil: "load" });
     const plan = wide.locator(".home-button[data-still]").first();
@@ -687,7 +689,7 @@ try {
     const calmDesk = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
     const calmPage = await calmDesk.newPage();
     await calmPage.goto(`${BASE}/`, { waitUntil: "load" });
-    const calmButton = calmPage.locator('.fd-actions .home-button[href="/app"]').first();
+    const calmButton = calmPage.locator('.fd-actions .home-button').first();
     if ((await calmButton.count()) > 0) {
       const box = await calmButton.boundingBox();
       await calmPage.mouse.move(box.x + box.width / 2, box.y + box.height / 2);

@@ -4477,6 +4477,14 @@ footer p,footer>a:last-child,.footer-partner{color:var(--muted);font-size:.74rem
 .home-section-card b{font-size:.74rem;font-weight:700;margin-top:auto;padding-top:6px}
 .home-section-chip{background:var(--tint);border:1px solid var(--tint);border-radius:999px;color:var(--ink);display:inline-block;font-size:.6rem;font-weight:800;letter-spacing:.06em;padding:3px 8px;text-transform:uppercase;width:fit-content}
 .home-section-chip.is-live{background:var(--ink);color:#fff}
+/* First move (11 Dec 2026): an industry with no live business yet is muted,
+   with a "Coming soon" tag; its card still opens its own page. */
+.home-section-card.is-soon{background:var(--deck);border-style:dashed}
+.home-section-card.is-soon h3,.home-section-card.is-soon b{color:var(--muted)}
+.home-section-card.is-soon svg{color:var(--muted)}
+.home-section-card.is-soon:hover{border-color:var(--ink);border-style:solid}
+.home-section-card.is-soon:hover h3,.home-section-card.is-soon:hover b{color:var(--ink)}
+.home-section-chip.is-soon{background:transparent;border-color:var(--line);color:var(--muted)}
 
 .home-business{align-items:center;background:var(--ink);color:#fff;display:flex;flex-wrap:wrap;gap:20px;justify-content:space-between;padding:5vw}
 /* /business (PortPass for business) -- built on the home-theme tokens. */
