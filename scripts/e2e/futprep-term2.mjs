@@ -22,12 +22,16 @@ import { randomBytes, createHash } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
 import { chromium } from "playwright";
+import { assertLocalSupabase } from "../../lib/localStackOnly.mjs";
 
 const BASE = process.env.BASE_URL ?? "http://localhost:3000";
 const PIN = process.env.SCREENSHOT_PIN;
 const OUT = "screenshots/futprep-term2";
 if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SECRET_KEY || !PIN) throw new Error("SUPABASE_URL, SUPABASE_SECRET_KEY and SCREENSHOT_PIN must be set (local stack only).");
-if (!/^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?(\/|$)/.test(process.env.SUPABASE_URL) || !/^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?(\/|$)/.test(BASE)) throw new Error("This run is for a local stack only.");
+// The shared guard (lib/localStackOnly.mjs) refuses any database but the
+// local stack; the site under test must be local too.
+assertLocalSupabase();
+if (!/^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?(\/|$)/.test(BASE)) throw new Error("This run is for a local stack only.");
 mkdirSync(OUT, { recursive: true });
 
 const db = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SECRET_KEY, { auth: { persistSession: false } });
