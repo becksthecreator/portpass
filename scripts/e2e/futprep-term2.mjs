@@ -15,7 +15,10 @@
 //      the local stack's sign-in emails, not the app's.)
 //   3. The staff list shows the child, pending and unpaid, and the desk can
 //      mark it paid.
+//   4. With a TEST admin login that has an email, a second registration's
+//      desk email goes to that admin and not to PortPass's founders.
 
+import { randomBytes, createHash } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
 import { chromium } from "playwright";
@@ -34,6 +37,12 @@ const db = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SECRET_KE
 const PARENT_EMAIL = "test-delete-term2-parent@test.portpass.local";
 const PARENT_PHONE = "242-555-0177";
 const CHILD = "TEST Term2 Child (delete)";
+// The second registration, for check 4.
+const PARENT_B_EMAIL = "test-delete-term2-parent-b@test.portpass.local";
+const PARENT_B_PHONE = "242-555-0178";
+const CHILD_B = "TEST Term2 Child B (delete)";
+const DESK_EMAIL = "test-delete-term2-desk@test.portpass.local";
+const DESK_TEMPLATES = ["futprep_registration_received", "futprep_registration_new_staff", "futprep_payment_recorded", "futprep_registration_confirmed"];
 const BANK = { bank_name: "TEST Bank of Nassau (delete)", account_name: "TEST Futprep Athletics", account_number_last4: "0077", transfer_instructions: "TEST transit 00000 (delete)." };
 
 const results = [];
@@ -91,7 +100,25 @@ async function waitForLog(template, recipient, ms = 15000) {
   return null;
 }
 
+// Fill in and send /futprep/register's form on the page as it stands.
+async function register(page, { email, phone, child, photos }) {
+  await page.getByLabel("Your name *").fill("TEST Term2 Parent (delete)");
+  await page.locator(".tap-form input[type=tel]").first().fill(phone);
+  await page.locator(".tap-form input[type=email]").fill(email);
+  await page.getByLabel("Child’s name *").fill(child);
+  await page.getByLabel("Child’s birthday *").fill("2022-10-01");
+  await page.locator("label.tap-pill", { hasText: "Bank transfer" }).click();
+  await page.locator("label.tap-pill", { hasText: "No photos or video" }).click();
+  await page.locator(".tap-consent input[type=checkbox]").check();
+  if (photos) await photo(page, `${photos}a-form-filled`);
+  await page.locator("button.tap-submit").click();
+  await page.locator(".tap-done").waitFor({ timeout: 20000 });
+  if (photos) await photo(page, `${photos}b-done`);
+  return page.locator(".tap-done").innerText();
+}
+
 async function main() {
+  const startedAt = new Date().toISOString();
   const { orgId, programs } = await setUp();
   const browser = await chromium.launch();
   const parent = await browser.newPage({ viewport: { width: 375, height: 812 } });
@@ -110,19 +137,7 @@ async function main() {
     record("A", "Lil Kickers -> Kickers moves the address, title and header", after.search.includes("program=kickers") && after.title.includes("Futprep Kickers") && !after.title.includes("Lil") && after.header === "FUTPREP KICKERS", `before ${before.search} "${before.title}"; after ${after.search} "${after.title}" header "${after.header}"`);
 
     // 1. Register (fictional parent and child), paying by bank transfer.
-    await parent.getByLabel("Your name *").fill("TEST Term2 Parent (delete)");
-    await parent.locator(".tap-form input[type=tel]").first().fill(PARENT_PHONE);
-    await parent.locator(".tap-form input[type=email]").fill(PARENT_EMAIL);
-    await parent.getByLabel("Child’s name *").fill(CHILD);
-    await parent.getByLabel("Child’s birthday *").fill("2022-10-01");
-    await parent.locator("label.tap-pill", { hasText: "Bank transfer" }).click();
-    await parent.locator("label.tap-pill", { hasText: "No photos or video" }).click();
-    await parent.locator(".tap-consent input[type=checkbox]").check();
-    await photo(parent, "1a-form-filled");
-    await parent.locator("button.tap-submit").click();
-    await parent.locator(".tap-done").waitFor({ timeout: 20000 });
-    await photo(parent, "1b-done");
-    const done = await parent.locator(".tap-done").innerText();
+    const done = await register(parent, { email: PARENT_EMAIL, phone: PARENT_PHONE, child: CHILD, photos: "1" });
     reference = (await parent.locator(".tap-ref strong").textContent())?.trim() ?? null;
     const bankShown = [BANK.bank_name, BANK.account_name, BANK.account_number_last4].every((part) => done.includes(part));
     const cardWords = /\b(card|visa|mastercard|credit|debit)\b/i.test(done);
@@ -177,6 +192,27 @@ async function main() {
     }
     record("3c", "The desk can mark it paid", paid, paid ? "payment_status is paid" : "still not paid");
     await desk.close();
+
+    // 4. Futprep has a team address: a TEST admin login with an email. A
+    // second registration's desk email goes to that admin, not the founders.
+    const added = await db.from("staff_members").insert({ organization_id: orgId, account_key: "test-term2-desk", name: "TEST Term2 Desk (delete)", role: "admin", email: DESK_EMAIL, pin_hash: createHash("sha256").update(randomBytes(16)).digest("hex"), responsibilities: "", active: true }).select("id").single();
+    must(added.error, "TEST admin login");
+    undo.push(() => db.from("staff_members").delete().eq("id", added.data.id));
+    const teamB = [...new Set([...ownerEmails.map((e) => e.trim().toLowerCase()), ...(adminRows ?? []).map((row) => (row.email ?? "").trim().toLowerCase()), DESK_EMAIL].filter((e) => e.includes("@")))];
+    const secondAt = new Date().toISOString();
+    const second = await browser.newPage({ viewport: { width: 375, height: 812 } });
+    await second.goto(`${BASE}/futprep/register?program=kickers&term=${programs.kickers.termId}`, { waitUntil: "load" });
+    await register(second, { email: PARENT_B_EMAIL, phone: PARENT_B_PHONE, child: CHILD_B, photos: "4" });
+    await second.close();
+    const toDesk = await waitForLog("futprep_registration_new_staff", DESK_EMAIL, 10000);
+    await new Promise((resolve) => setTimeout(resolve, 2000));
+    const { data: regB } = await db.from("registrations").select("reference_code").eq("child_name", CHILD_B).maybeSingle();
+    const { data: deskB } = await db.from("message_log").select("recipient").eq("template", "futprep_registration_new_staff").eq("organization_id", orgId).gte("created_at", secondAt);
+    const gotB = new Set((deskB ?? []).map((row) => row.recipient));
+    const missingB = teamB.filter((address) => !gotB.has(address));
+    const strayB = [...gotB].filter((address) => !teamB.includes(address));
+    const foundersB = [...gotB].filter((address) => founders.includes(address) && !teamB.includes(address));
+    record("4", "With a team address on file, the desk email goes to Futprep's team, not PortPass's founders", Boolean(regB) && Boolean(toDesk) && missingB.length === 0 && strayB.length === 0, `reference ${regB?.reference_code ?? "none"}; expected ${teamB.join(", ")}; ${DESK_EMAIL}: ${toDesk ? toDesk.status : "MISSING"}; founders ${foundersB.length ? `ALSO emailed (${foundersB.join(", ")})` : "not emailed"}${missingB.length ? `; MISSING ${missingB.join(", ")}` : ""}${strayB.length ? `; ALSO to ${strayB.join(", ")}` : ""}`);
   } catch (error) {
     record("X", "The run stopped", false, error instanceof Error ? error.message : String(error));
     await photo(parent, "X-where-it-stopped").catch(() => {});
@@ -188,8 +224,15 @@ async function main() {
       for (const table of ["payments", "attendance", "registration_events"]) await db.from(table).delete().eq("registration_id", registrationId).then(() => {}, () => {});
       await db.from("registrations").delete().eq("id", registrationId);
     }
-    await db.from("registrations").delete().eq("child_name", CHILD);
-    await db.from("message_log").delete().in("template", ["futprep_registration_received", "futprep_registration_new_staff", "futprep_payment_recorded", "futprep_registration_confirmed"]).eq("organization_id", orgId);
+    for (const child of [CHILD, CHILD_B]) {
+      const { data: rows } = await db.from("registrations").select("id").eq("child_name", child);
+      for (const row of rows ?? []) {
+        for (const table of ["payments", "attendance", "registration_events"]) await db.from(table).delete().eq("registration_id", row.id).then(() => {}, () => {});
+        await db.from("registrations").delete().eq("id", row.id);
+      }
+    }
+    // Only this run's log lines.
+    await db.from("message_log").delete().in("template", DESK_TEMPLATES).eq("organization_id", orgId).gte("created_at", startedAt);
     for (const step of undo.reverse()) await step();
   }
   writeFileSync(`${OUT}/results.json`, JSON.stringify(results, null, 2));
