@@ -15,6 +15,7 @@ A new request emailed the parent and nobody else. Futprep (organisation 1) has n
 
 - `db/privateSessionNotices.ts`: `staffRecipients(team, told, founders)`. When the business has no owner, admin or CEO with an address and no coach was told, the staff email goes to PortPass's founders (`PLATFORM_OWNER_EMAILS`), each once. It is the same rule as the new-registration email. Once Futprep has an owner or an admin/CEO login with an email, they get it instead.
 - The email links to `/futprep/staff/private-sessions`.
+- The "(no owner on file)" line in the Messages log is now written only when nobody was told. When the team is empty but the chosen coach was emailed, someone heard, so no line is logged (Security's note 1).
 - `db/privateSessionNotices.test.ts`: 4 tests.
 
 ## How Bex answers a request today
