@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Offering } from "@/db/organizations";
 import type { ComingProgramme } from "@/db/programmeInterest";
 import type { OpenProgramme } from "./futprepProgrammeCards";
-import { agesOf, classCards, pagePhotos, privateSessionLines, shortName, termStartsLine, timeRange, waitlistCards } from "./futprepMatchday";
+import { agesOf, cardTitle, classCards, coachLineup, pagePhotos, privateSessionLines, shortName, termStartsLine, timeRange, waitlistCards } from "./futprepMatchday";
 
 // Look B "Matchday" (Bex's pick, 10 Dec 2026): every word on a card is the
 // programme's own data; a programme that isn't confirmed shows none.
@@ -56,6 +56,28 @@ describe("Futprep's Matchday cards", () => {
     expect(waitlistCards([soon()], [])[0].note).toBeNull();
   });
 
+  it("lists classes youngest first, whatever order the rows come in", () => {
+    const kickers = { ...lil, programId: 2, termId: 159, slug: "kickers", name: "Futprep Kickers", ageMin: 3, ageMax: 6, ageLabel: "" };
+    expect(classCards([kickers, lil], []).map((card) => card.slug)).toEqual(["lil-kickers", "kickers"]);
+  });
+
+  it("lists coming programmes youngest first, with hidden ages after the rest", () => {
+    const coming = [
+      soon({ slug: "futprep-meridian-futsal", name: "Meridian Futsal", ageMin: 0, ageMax: 18, showAges: false }),
+      soon({ slug: "fundamentals-9-12", name: "FutPrep Fundamentals (ages 9-12)", ageMin: 9, ageMax: 12 }),
+      soon(),
+      soon({ slug: "fundamentals-3-5", name: "FutPrep Fundamentals (ages 3-5)", ageMin: 3, ageMax: 5 }),
+    ];
+    expect(waitlistCards(coming, []).map((card) => card.slug)).toEqual(["fundamentals-3-5", "juniors", "fundamentals-9-12", "futprep-meridian-futsal"]);
+  });
+
+  it("titles a card without the ages its row name carries, which the age tag shows", () => {
+    expect(cardTitle("FutPrep Fundamentals (ages 3-5)")).toBe("Fundamentals");
+    expect(cardTitle("Futprep Lil Kickers")).toBe("Lil Kickers");
+    expect(cardTitle("Futprep St Andrew's")).toBe("St Andrew's");
+    expect(agesOf(3, 5)).toBe("Ages 3–5");
+  });
+
   it("formats times, ages, names, private sessions and the closing line", () => {
     expect(timeRange("11:00 AM", "12:00 PM")).toBe("11:00 AM–12:00 PM");
     expect(timeRange("9:00 AM", "9:00 AM")).toBe("9:00 AM");
@@ -79,5 +101,19 @@ describe("pagePhotos", () => {
     expect(pagePhotos(["hero", "a", "b", "c"], "hero")).toEqual({ coaches: "a", strip: ["b", "c"] });
     expect(pagePhotos(["a", "b"], null)).toEqual({ coaches: "a", strip: ["b"] });
     expect(pagePhotos(["a", "a", "b"], null)).toEqual({ coaches: "a", strip: ["b"] });
+  });
+});
+
+describe("coachLineup", () => {
+  const coach = (display_name: string, position_title: string, bio: string) => ({ display_name, position_title, bio });
+  it("keeps the stored order, names and titles, and only the first coach's whole bio", () => {
+    const bio = "A long stored bio. ".repeat(20).trim();
+    expect(coachLineup([coach("Coach A", "Founder & CEO · Coach", bio), coach("Coach B", "Coach", "Short bio"), coach("Kiki", " ", "")])).toEqual({
+      lead: { name: "Coach A", title: "Founder & CEO · Coach", bio },
+      others: [{ name: "Coach B", title: "Coach", bio: null }, { name: "Kiki", title: null, bio: null }],
+    });
+  });
+  it("has no lead when there are no coaches", () => {
+    expect(coachLineup([])).toEqual({ lead: null, others: [] });
   });
 });

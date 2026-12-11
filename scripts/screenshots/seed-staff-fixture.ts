@@ -313,6 +313,10 @@ async function main() {
   // Meridian Futsal): its card shows the schedule and no ages.
   const { error: scheduledError } = await db.from("programs").insert({ organization_id: org.id, slug: "test-delete-futsal", name: "TEST Futsal", program_type: "term", audience: "children", is_public: false, coming_soon: true, waitlist_show_ages: false, waitlist_show_schedule: true, waitlist_note: "TEST — Mainly for TEST school students.", age_min: 0, age_max: 18, coed: true, location: "TEST school", day_of_week: "Tuesdays and Thursdays", start_time: "3:45 PM", end_time: "4:30 PM", capacity: 1, active: true });
   if (scheduledError) throw new Error(`Could not seed the TEST scheduled coming programme: ${scheduledError.message}`);
+  // A name that carries its ages, as Futprep's Fundamentals rows do: the
+  // page shows "TEST Fundamentals" with an "Ages 3–5" tag (polish, 12 Dec).
+  const { error: fundamentalsError } = await db.from("programs").insert({ organization_id: org.id, slug: "test-delete-fundamentals-3-5", name: "FutPrep TEST Fundamentals (ages 3-5)", program_type: "term", audience: "children", is_public: false, coming_soon: true, age_min: 3, age_max: 5, coed: true, location: "TEST field", day_of_week: "Saturday", start_time: "10:00 AM", end_time: "11:00 AM", capacity: 16, active: true });
+  if (fundamentalsError) throw new Error(`Could not seed the TEST Fundamentals programme: ${fundamentalsError.message}`);
   const { error: interestError } = await db.from("programme_interest").insert({ organization_id: org.id, program_id: comingProgramme.id, parent_name: `${MARK} Parent`, parent_email: "waitlist-parent@example.com", parent_phone: "242-555-0103" });
   if (interestError) throw new Error(`Could not seed the TEST waitlist entry: ${interestError.message}`);
   const published = (minutesAgo: number) => new Date(Date.now() - minutesAgo * 60_000).toISOString();

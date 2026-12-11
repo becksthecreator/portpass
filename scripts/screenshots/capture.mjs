@@ -283,10 +283,19 @@ const SHOTS = [
   // Look B "Matchday" (10 Dec 2026): a waitlist card opened, and the desk's waitlist.
   // A waitlist card with its days, time and place switched on (0026), and
   // the head coach's confirmed title in the coaches section.
-  ["futprep-matchday-schedule-375", "anon", "/sports-fitness/futprep-athletics", ".fm-card-soon:has(dl)"],
+  ["futprep-matchday-schedule-375", "anon", "/sports-fitness/futprep-athletics", ".fm-coming-when"],
   ["futprep-matchday-coaches-375", "anon", "/sports-fitness/futprep-athletics", ".fm-dark"],
   ["futprep-matchday-coaches-1440", "anon", "/sports-fitness/futprep-athletics", ".fm-dark", null, closeBrowseMenu],
-  ["futprep-matchday-waitlist-375", "anon", "/sports-fitness/futprep-athletics", ".fm-card-soon", null, async (page) => { await page.locator(".fm-card-soon .fm-btn-soon").first().click(); await page.locator(".fm-waitlist").first().waitFor(); }],
+  ["futprep-matchday-waitlist-375", "anon", "/sports-fitness/futprep-athletics", ".fm-coming", null, async (page) => { await page.locator(".fm-coming .fm-btn").first().click(); await page.locator(".fm-waitlist select").first().waitFor(); }],
+  // The polish (HQ for Bex, 12 Dec): classes youngest first with private
+  // sessions last, one "Coming in" block with one waitlist form, the
+  // coaches as stored with the first coach's whole bio, phone text sizes.
+  ["futprep-polish-programmes-375", "anon", "/sports-fitness/futprep-athletics", "#programmes"],
+  ["futprep-polish-programmes-1440", "anon", "/sports-fitness/futprep-athletics", "#programmes", null, closeBrowseMenu],
+  ["futprep-polish-coming-375", "anon", "/sports-fitness/futprep-athletics", ".fm-coming"],
+  ["futprep-polish-coming-1440", "anon", "/sports-fitness/futprep-athletics", ".fm-coming", null, closeBrowseMenu],
+  ["futprep-polish-coaches-375", "anon", "/sports-fitness/futprep-athletics", ".fm-dark"],
+  ["futprep-polish-coaches-1440", "anon", "/sports-fitness/futprep-athletics", ".fm-dark", null, closeBrowseMenu],
   ["futprep-staff-waitlist-375", "test-desk", "/futprep/staff/programs", "#programme-waitlist-title"],
   // Brief 18, part B: the demo business. Its front door, then every screen
   // a visitor reaches with a demo session (example data only).
