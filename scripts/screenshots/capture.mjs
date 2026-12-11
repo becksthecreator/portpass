@@ -68,11 +68,13 @@ async function quickWho(page) {
   await page.locator(".tap-card").first().click();
   await page.locator(".tap-form").waitFor();
 }
-async function quickDone(page) {
+// The same child in the same term is refused as a duplicate, so a later
+// shot of the Done screen registers a TEST child of its own.
+async function quickDone(page, childName = "TEST Child (delete)") {
   await quickWho(page);
   await field(page, "Your name *").fill(TEST_PARENT.name);
   await field(page, "Phone *").fill(TEST_PARENT.phone);
-  await field(page, "Child’s name *").fill("TEST Child (delete)");
+  await field(page, "Child’s name *").fill(childName);
   await field(page, "Child’s birthday *").fill(TEST_BIRTHDAY);
   for (const legend of ["Pay *", "How *", "Photos and video"]) await page.locator("fieldset").filter({ hasText: legend }).locator("label").last().click();
   await page.locator(".tap-consent input").check();
@@ -437,6 +439,19 @@ try {
     ["brief27-palette-coaches-375", "anon", "/futprep/coaches", ".futprep-team-note"],
     ["brief27-palette-camps-375", "anon", "/futprep/camps", ".camps-empty"],
     ["brief27-palette-staff-login-375", "anon", "/futprep/staff/login", ".staff-login-page"],
+  );
+  // Look B "Matchday" on Futprep's own pages (Bex, 12 Dec 2026): each at
+  // phone and desk width, on TEST data. The return-link page needs a live
+  // link, so it isn't shot here; it is the same form as the classic one.
+  for (const width of ["375", "1440"]) SHOTS.push(
+    [`look-b-register-pick-${width}`, "anon", "/futprep/register", ".tap-cards"],
+    [`look-b-register-who-${width}`, "anon", "/futprep/register", ".tap-form", null, quickWho],
+    [`look-b-register-done-${width}`, "anon", "/futprep/register", ".tap-done", null, (page) => quickDone(page, `TEST Child Look B ${width} (delete)`)],
+    [`look-b-register-classic-${width}`, "anon", classicPath, ".registration-form"],
+    [`look-b-book-${width}`, "anon", "/futprep/book?coach=test-delete-coach-bex", ".tap-step"],
+    [`look-b-coaches-${width}`, "anon", "/futprep/coaches", ".futprep-team-note"],
+    [`look-b-camps-${width}`, "anon", "/futprep/camps", ".camps-empty"],
+    [`look-b-status-${width}`, "anon", "/futprep/my", ".my-status-page"],
   );
 
   for (const [name, account, path, focus, press, act] of SHOTS) {

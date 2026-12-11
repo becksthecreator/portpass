@@ -10,8 +10,7 @@ import { futprepOrganization } from "@/db/growth";
 import { memberEarlyAccess } from "@/db/memberPerks";
 import { loadFutprepHowToPay } from "@/db/futprepHowToPay";
 import type { QuickHowToPay } from "@/lib/quickRegistration";
-import { futprepTokenStyle } from "@/db/futprepTheme";
-import type { CSSProperties } from "react";
+import { MATCHDAY_ID, matchdayStyle } from "@/app/futprep/matchdayLook";
 import { getFutprepOffer, listFutprepOffers, nextFutprepRegistrationOpening, trialJoinQuote, type FutprepAvailability } from "@/db/registrations";
 import { getSession } from "@/lib/auth/session";
 import { ATTRIBUTION_COOKIE, attributionFromRequest, EMPTY_ATTRIBUTION, mergeAttribution, parseAttributionCookie, type Attribution } from "@/lib/attribution";
@@ -128,15 +127,17 @@ export default async function FutprepRegisterPage({ searchParams }: { searchPara
   // Brief 12: the free taster Saturday, when one is coming up.
   const taster = upcomingTaster(offers, nassauToday());
   const programDetailsHref = requested?.programType === "camp" ? "/futprep/camps" : FUTPREP_PORTPASS_PAGE;
+  // "Holiday camps" only while a camp is open (Bex, 12 Dec: no Christmas camp).
+  const campOpen = offers.some((offer) => offer.programType === "camp");
 
   return (
-    <main className="registration-page futprep-theme" style={(await futprepTokenStyle()) as CSSProperties}>
+    <main id={MATCHDAY_ID} className="registration-page futprep-theme" style={matchdayStyle}>
       <header className="site-header form-header registration-header">
         <Link className="brand" href="/"><BrandLogo /></Link>
         <div className="registration-header-right">
           <div className="futprep-program-brand compact"><img src="/futprep-logo.png" alt="Futprep Athletics" /><span><b>{requested ? requested.name.toUpperCase() : "FUTPREP ATHLETICS"}</b><small>by Futprep Athletics</small></span></div>
           <a className="header-link" href={FUTPREP_PORTPASS_PAGE}>Futprep home</a>
-          <Link className="header-link" href="/futprep/camps">Holiday camps</Link>
+          {campOpen && <Link className="header-link" href="/futprep/camps">Holiday camps</Link>}
           <a className="header-link" href={programDetailsHref}>{requested?.programType === "camp" ? "Camp details" : "Program details"}</a>
         </div>
       </header>

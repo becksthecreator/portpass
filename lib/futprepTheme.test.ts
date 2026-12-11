@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { AA, businessTheme, contrast, inkOn, NAVY, WHITE } from "./businessTheme";
-import { EMAIL_PALETTE, failingPairs, FLAMINGO_NIGHT, pairContrast, TEXT_PAIRS, themeTokens, tokenStyle } from "./futprepTheme";
+import { EMAIL_PALETTE, failingPairs, FLAMINGO_NIGHT, MATCHDAY, pairContrast, TEXT_PAIRS, themeTokens, tokenStyle } from "./futprepTheme";
 
 // Flamingo Night (brief 27, D): every pair that carries text reads to AA.
 describe("Flamingo Night tokens", () => {
@@ -57,5 +57,22 @@ describe("tokens from the business row", () => {
 
   it("a row can't make a dark section unreadable without the test saying so", () => {
     expect(failingPairs(themeTokens({ tokens: { "--fp-navy": "#FF4A86" } }))).toContain("buttons: navy words on the pink fill");
+  });
+});
+
+// Look B "Matchday" on the registration pages (12 Dec 2026): the pairs
+// matchday-look.css and the older Futprep rules put text on.
+describe("Matchday tokens", () => {
+  it("every pair the registration pages use passes WCAG AA", () => {
+    const pairs: [string, string, string][] = [
+      ["#FFFFFF", MATCHDAY["--fp-pink"], "white words on a pink button"],
+      ["#FFFFFF", MATCHDAY["--fp-navy"], "white words on black (step marks, totals)"],
+      [MATCHDAY["--fp-navy"], MATCHDAY["--fp-base"], "body text on the page"],
+      [MATCHDAY["--fp-navy"], MATCHDAY["--fp-pink-soft"], "text on a bone panel"],
+      [MATCHDAY["--fp-pink-deep"], MATCHDAY["--fp-base"], "pink as text on the page"],
+      [MATCHDAY["--fp-pink-deep"], MATCHDAY["--fp-mint-soft"], "pink as text on a bone panel"],
+      [MATCHDAY["--fp-mint"], MATCHDAY["--fp-navy"], "light pink on a black section"],
+    ];
+    for (const [text, on, where] of pairs) expect(contrast(text, on), where).toBeGreaterThanOrEqual(AA);
   });
 });

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { cookies, headers } from "next/headers";
-import { cache, type CSSProperties } from "react";
-import { futprepTokenStyle } from "@/db/futprepTheme";
+import { cache } from "react";
+import { MATCHDAY_ID, matchdayStyle } from "@/app/futprep/matchdayLook";
 import { BrandLogo } from "@/app/_components/BrandLogo";
 import { listFutprepPrivateServices, listPublicCoachProfiles } from "@/db/coaches";
 import { listPrivateSessionPlaces } from "@/db/futprepLocations";
@@ -68,7 +68,7 @@ export default async function FutprepBookPage({ searchParams }: { searchParams: 
   const bookingServices = services.map((s) => ({ slug: s.slug, name: s.name, priceCents: s.priceCents, priceUnit: s.priceUnit, kind: s.kind, durationMinutes: s.durationMinutes, minChildren: s.minChildren, maxChildren: s.maxChildren, perChildCents: s.perChildCents }));
 
   return (
-    <main className="futprep-book-page" style={(await futprepTokenStyle()) as CSSProperties}>
+    <main id={MATCHDAY_ID} className="futprep-book-page" style={matchdayStyle}>
       <header className="futprep-team-header">
         <Link className="brand" href="/"><BrandLogo /></Link>
         <nav><a href={FUTPREP_PORTPASS_PAGE}>All coaches</a> <a href={FUTPREP_PORTPASS_PAGE}>Futprep home</a></nav>
@@ -80,7 +80,7 @@ export default async function FutprepBookPage({ searchParams }: { searchParams: 
       </section>
       <PrivateSessionBooking inline coaches={bookingCoaches} services={bookingServices} places={places} schemaReady={schemaReady} preferredCoachId={coach?.id} preferredServiceSlug={params.serviceSlug} attribution={attribution} />
       <footer className="futprep-team-footer">
-        <span>Futprep Athletics · Booking and payments powered by PortPass</span>
+        <span>Futprep Athletics · Bookings by PortPass</span>
       </footer>
     </main>
   );

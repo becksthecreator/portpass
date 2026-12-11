@@ -11,8 +11,8 @@ import "./booking-days.css";
 import "../tap-steps.css";
 import { initialsOf } from "@/lib/team";
 import { PrivateSessionBooking } from "./PrivateSessionBooking";
-import { futprepTokenStyle } from "@/db/futprepTheme";
-import type { CSSProperties } from "react";
+import { MATCHDAY_ID, matchdayStyle } from "@/app/futprep/matchdayLook";
+import { getFutprepAvailability } from "@/db/registrations";
 
 // force-dynamic (not ISR/revalidate) because this repo's CI build has no
 // Supabase credentials available at build time, and a numeric revalidate
@@ -42,6 +42,8 @@ export default async function FutprepCoachesPage(){
     // Brief 31 (C4): the places that take private sessions, name only.
     listPrivateSessionPlaces().then((rows)=>rows.map((p)=>({id:p.id,name:p.name}))).catch(()=>[]),
   ]);
+  // "Holiday camps" only while a camp is open (Bex, 12 Dec: no Christmas camp).
+  const campOpen=await getFutprepAvailability().then((offers)=>offers.some((offer)=>offer.programType==="camp")).catch(()=>false);
   const own=staffId?await coachSlotPrompt(staffId).catch(()=>null):null;
   const bookable=coaches.filter((coach)=>coach.bookable && coach.member_type==="coach");
   const bookingCoaches=bookable.map((c)=>({id:c.id,displayName:c.display_name,workingDays:c.working_days??[],blockedDates:cleanBlockedDates(c.availability.filter((s)=>s.status==="blocked"&&s.start_time==="00:00"&&s.end_time==="23:59").map((s)=>s.availability_date)),slots:c.availability.filter((s)=>s.status==="available").map((s)=>({id:s.id,date:s.availability_date,startTime:s.start_time,endTime:s.end_time,location:s.location}))}));
@@ -54,10 +56,10 @@ export default async function FutprepCoachesPage(){
   const partyLabel=partyService?`Book a party · ${money(partyService.priceCents!)} →`:null;
 
   return (
-    <main className="futprep-team-page" style={(await futprepTokenStyle()) as CSSProperties}>
+    <main id={MATCHDAY_ID} className="futprep-team-page" style={matchdayStyle}>
       <header className="futprep-team-header">
         <Link className="brand" href="/"><BrandLogo /></Link>
-        <nav><Link href="/sports-fitness/futprep-athletics">Futprep home</Link> <Link href="/futprep/camps">Holiday camps</Link></nav>
+        <nav><Link href="/sports-fitness/futprep-athletics">Futprep home</Link> {campOpen&&<Link href="/futprep/camps">Holiday camps</Link>}</nav>
       </header>
 
       <section className="futprep-team-hero">
@@ -119,7 +121,7 @@ export default async function FutprepCoachesPage(){
       </section>
 
       <footer className="futprep-team-footer">
-        <span>Futprep Athletics · Booking and payments powered by PortPass</span>
+        <span>Futprep Athletics · Bookings by PortPass</span>
         <Link href="/futprep/staff/login">Staff login</Link>
       </footer>
     </main>

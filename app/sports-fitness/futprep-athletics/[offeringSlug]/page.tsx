@@ -73,7 +73,7 @@ export default async function FutprepOfferingPage({ params }: { params: Promise<
       )}
       <SiteHeader breadcrumb={[{ label: "Sports & Fitness", href: "/sports-fitness" }, { label: organization.name, href: "/sports-fitness/futprep-athletics" }, { label: offering.name, href: `/sports-fitness/futprep-athletics/${offering.slug}` }]} />
       <ProgramTemplate listing={listing} badge={offering.type === "program" ? termBadge(terms.filter((term) => term.slug === offering.slug)) : undefined} />
-      <SiteFooter orgLine={`${organization.name} · Booking and payments powered by PortPass`} />
+      <SiteFooter orgLine={`${organization.name} · Bookings by PortPass`} />
     </div>
   );
 }
