@@ -109,12 +109,19 @@ export default async function Home() {
       <a className="home-skip-link" href="#chooser">Skip to browse</a>
 
       <SiteHeader tide />
-      <FrontDoor />
-
-      <Suspense fallback={openNowCount > 0 ? <OpenNowSkeleton cards={openNowCount} camps={campCards} /> : null}>
-        <OpenNowSection directory={directory} availability={availability} weddingSettings={weddingSettings} carousel={carousel} />
-      </Suspense>
-      {carousel && <BusinessCarousel businesses={directory} />}
+      {/* The live listings sit inside the hero, right under the search, and
+          the red "Explore live listings" button jumps to them (11 Dec 2026). */}
+      <FrontDoor
+        liveCount={directory.length}
+        listings={
+          <>
+            <Suspense fallback={openNowCount > 0 ? <OpenNowSkeleton cards={openNowCount} camps={campCards} /> : null}>
+              <OpenNowSection directory={directory} availability={availability} weddingSettings={weddingSettings} carousel={carousel} />
+            </Suspense>
+            {carousel && <BusinessCarousel businesses={directory} />}
+          </>
+        }
+      />
 
 
       {/* Member perks (brief 10): hidden until three are live, and while
@@ -164,6 +171,17 @@ export default async function Home() {
             </div>
           </div>
         </div>
+      </section>
+
+      {/* Adding PortPass to a phone, moved here from the hero's red button
+          (11 Dec 2026). The footer links to /app too. */}
+      <section className="home-install" aria-labelledby="home-install-title">
+        <div>
+          <span className="home-eyebrow">On your phone</span>
+          <h2 id="home-install-title">Add PortPass to your phone.</h2>
+          <p>Put PortPass on your home screen and open it like an app.</p>
+        </div>
+        <Link className="home-button" href="/app">Add PortPass to your phone</Link>
       </section>
 
       {/* Brief 22 (M3): deck until it enters, then the ink layer eases in

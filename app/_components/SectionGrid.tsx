@@ -175,6 +175,9 @@ export async function SectionGrid({ liveSlugs }: { liveSlugs: Set<string> }) {
 // "Where do you want to go?" (Adon's fix 2, 8 Dec 2026): all 16 industries
 // as cards, the ones with a live business first with "Open now". The rest
 // carry no tag (never "0 open") and open their "Be the first" page.
+// First move (Bex, 11 Dec 2026): those are marked "Coming soon" and muted.
+// Every industry has its own page, so each card still opens. When the live
+// counts can't be read (live is null), no card is called "Coming soon".
 export async function IndustryGrid() {
   const industries = await getIndustryNav();
   const ordered = [...industries.filter((industry) => industry.live !== 0), ...industries.filter((industry) => industry.live === 0)];
@@ -185,10 +188,12 @@ export async function IndustryGrid() {
           const known = industryBySlug(industry.slug);
           const icon = known?.section ?? industry.slug;
           const live = industry.live !== 0;
+          const soon = industry.live === 0;
           return (
-            <div className="home-section-slot" key={industry.slug}><Link className={`home-section-card${live ? " is-live" : ""}`} href={industry.href} transitionTypes={CARD}>
+            <div className="home-section-slot" key={industry.slug}><Link className={`home-section-card${live ? " is-live" : ""}${soon ? " is-soon" : ""}`} href={industry.href} transitionTypes={CARD}>
               <SharedElement name={`section-icon-${icon}`}><SectionIcon slug={icon} /></SharedElement>
               {live && <span className="home-section-chip is-live">Open now</span>}
+              {soon && <span className="home-section-chip is-soon">Coming soon</span>}
               <SharedElement name={`section-title-${icon}`}><h3>{industry.name}</h3></SharedElement>
               {known?.helper && <p>{known.helper}</p>}
               <b>{live ? "Browse" : "Take a look"} <span aria-hidden="true">→</span></b>

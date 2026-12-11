@@ -40,6 +40,8 @@ export async function SiteFooter({ orgLine, tide = false }: { orgLine?: string; 
         <nav aria-label="More">
           <Link href="/login">Sign in</Link>
           <Link href="/signup">Create an account</Link>
+          {/* Moved here from the home page's main button (11 Dec 2026). */}
+          <Link href="/app">Add PortPass to your phone</Link>
           <Link href="/business">For business</Link>
           <Link href="/pricing" transitionTypes={types}>Pricing</Link>
           {guides.length > 0 && <Link href="/guides">Guides</Link>}
