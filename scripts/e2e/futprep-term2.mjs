@@ -28,7 +28,10 @@ if (!/^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?/.test(process.env.SUPABASE_URL
 mkdirSync(OUT, { recursive: true });
 
 const db = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SECRET_KEY, { auth: { persistSession: false } });
-const PARENT_EMAIL = "test-delete-term2-parent@example.com";
+// A never-emailed address whose refusal is written to the Messages log
+// (lib/email.ts). An @example.com address is refused too, but silently, so
+// there would be nothing to check.
+const PARENT_EMAIL = "test-delete-term2-parent@test.portpass.local";
 const PARENT_PHONE = "242-555-0177";
 const CHILD = "TEST Term2 Child (delete)";
 const BANK = { bank_name: "TEST Bank of Nassau (delete)", account_name: "TEST Futprep Athletics", account_number_last4: "0077", transfer_instructions: "TEST transit 00000 (delete)." };
