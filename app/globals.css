@@ -4764,6 +4764,10 @@ footer p,footer>a:last-child,.footer-partner{color:var(--muted);font-size:.74rem
 .tpl-badge-closed{background:var(--muted)}
 .tpl-identity h1{font-family:var(--font-pp-display),Georgia,serif;font-size:clamp(2.2rem,5vw,3.4rem);font-weight:500;margin:0 0 10px;letter-spacing:-.01em}
 .tpl-identity-meta{font-size:1rem;opacity:.85;margin:0}
+.tpl-identity-tagline{font-size:clamp(1.05rem,2.2vw,1.25rem);line-height:1.4;max-width:34em;margin:0 0 12px}
+.tpl-about{max-width:760px;margin:0 auto;padding:64px 5vw}
+.tpl-about h2{font-family:var(--font-pp-display),Georgia,serif;font-size:clamp(1.5rem,3vw,2rem);font-weight:500;margin:0 0 16px}
+.tpl-about p{font-size:1.05rem;line-height:1.65;margin:0 0 14px;overflow-wrap:anywhere}
 
 .tpl-proof{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:0;padding:44px 5vw;background:var(--ink);color:#fff;text-align:center}
 .tpl-proof>div,.tpl-proof>a{padding:6px 15px;border-left:1px solid rgba(255,255,255,.18)}

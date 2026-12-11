@@ -334,7 +334,7 @@ async function main() {
   // Admin -> Businesses shows its Publish button.
   const { data: lime, error: limeError } = await db
     .from("organizations")
-    .insert({ name: "TEST Lime Gym (delete)", slug: "test-delete-lime-gym", primary_category: "sports-fitness", status: "approved", one_liner: "TEST — delete. A gym with a lime brand colour, for screenshots only.", brand_color: "#E4FB3E", payment_methods: ["cash"], created_by_admin: true, created_at: stamp })
+    .insert({ name: "TEST Lime Gym (delete)", slug: "test-delete-lime-gym", primary_category: "sports-fitness", status: "approved", one_liner: "TEST — delete. A gym with a lime brand colour, for screenshots only.", description: "TEST — delete. The About section, from the business's own description.\n\nA second paragraph, after a blank line, for screenshots only.", brand_color: "#E4FB3E", payment_methods: ["cash"], created_by_admin: true, created_at: stamp })
     .select("id")
     .single();
   if (limeError || !lime) throw new Error(`Could not seed the TEST lime business: ${limeError?.message}`);

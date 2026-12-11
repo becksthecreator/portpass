@@ -249,6 +249,11 @@ const SHOTS = [
   // Brief 18, part G: a lime brand colour with no photo and no WhatsApp
   // number (as Carv is): the brand header, navy on lime, the Enquire form.
   ["brief18-lime-preview-375", "admin", "/business/test-delete-lime-gym/preview", ".tpl-enquire"],
+  // Bex via HQ, 11 Dec 2026: the one-liner under the name, the About
+  // section from the description, and no "Open now" badge.
+  ["template-about-hero-375", "admin", "/business/test-delete-lime-gym/preview", ".tpl-identity"],
+  ["template-about-375", "admin", "/business/test-delete-lime-gym/preview", ".tpl-about"],
+  ["template-about-1440", "admin", "/business/test-delete-lime-gym/preview", ".tpl-about"],
   // Brief 18, part D: registration for a TEST business in its own colour:
   // the class step with a children's and an adults' class, and an adult's
   // form (no child or health steps).
