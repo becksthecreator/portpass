@@ -20,6 +20,11 @@ function Photo({ url, className }: { url: string | null; className: string }) {
   );
 }
 
+// Alex's title, exactly as Bex confirmed it (10 Dec 2026, via HQ). Other
+// titles in the mock-up (University of The Bahamas, USA Soccer) are not
+// confirmed and are left out.
+const LEAD_COACH_LINE = "Coach Alexander Thompson, Head Coach of the Bahamas U14 Boys National Team.";
+
 async function coachNames(): Promise<string[]> {
   try {
     const { coaches } = await listPublicCoachProfiles();
@@ -99,7 +104,14 @@ export async function FutprepMatchday({ listing, badge, classes, waitlist, priva
                 </div>
                 <div className="fm-card-body">
                   <h3>{shortName(card.name)}</h3>
-                  <p className="fm-card-soon-line">Coming soon. Days, times, place and price are not confirmed yet.</p>
+                  {card.note && <p className="fm-card-note">{card.note}</p>}
+                  {(card.when || card.where) && (
+                    <dl>
+                      {card.when && <><dt>When</dt><dd>{card.when}</dd></>}
+                      {card.where && <><dt>Where</dt><dd>{card.where}</dd></>}
+                    </dl>
+                  )}
+                  <p className="fm-card-soon-line">{card.when ? "Coming soon. The price is not confirmed yet." : "Coming soon. Days, times, place and price are not confirmed yet."}</p>
                   <div className="fm-card-foot fm-card-foot-soon">
                     <WaitlistButton organizationSlug={org.slug} programSlug={card.slug} programName={shortName(card.name)} businessName={org.name} />
                   </div>
@@ -148,6 +160,7 @@ export async function FutprepMatchday({ listing, badge, classes, waitlist, priva
             <div>
               <div className="fm-kicker">The coaches</div>
               <h2 id="fm-coaches-title">Meet the Futprep coaches</h2>
+              <p className="fm-coaches-lead">{LEAD_COACH_LINE}</p>
               <ul className="fm-coaches">
                 {coaches.map((name) => <li key={name}>{name}</li>)}
               </ul>

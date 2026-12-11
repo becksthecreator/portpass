@@ -279,6 +279,11 @@ const SHOTS = [
   ["futprep-live-card-375", "anon", "/sports-fitness", ".feature-card-grid"],
   ["futprep-live-register-375", "anon", "/futprep/register?program=lil-kickers", null],
   // Look B "Matchday" (10 Dec 2026): a waitlist card opened, and the desk's waitlist.
+  // A waitlist card with its days, time and place switched on (0026), and
+  // the head coach's confirmed title in the coaches section.
+  ["futprep-matchday-schedule-375", "anon", "/sports-fitness/futprep-athletics", ".fm-card-soon:has(dl)"],
+  ["futprep-matchday-coaches-375", "anon", "/sports-fitness/futprep-athletics", ".fm-dark"],
+  ["futprep-matchday-coaches-1440", "anon", "/sports-fitness/futprep-athletics", ".fm-dark", null, closeBrowseMenu],
   ["futprep-matchday-waitlist-375", "anon", "/sports-fitness/futprep-athletics", ".fm-card-soon", null, async (page) => { await page.locator(".fm-card-soon .fm-btn-soon").first().click(); await page.locator(".fm-waitlist").first().waitFor(); }],
   ["futprep-staff-waitlist-375", "test-desk", "/futprep/staff/programs", "#programme-waitlist-title"],
   // Brief 18, part B: the demo business. Its front door, then every screen

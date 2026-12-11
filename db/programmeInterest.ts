@@ -3,21 +3,30 @@ import type { ProgrammeInterestInput } from "@/lib/programmeInterest";
 
 // Programmes shown on a business's page as "Join the waitlist": marked
 // coming soon, active, and not public (a public one is registrable and gets
-// a class card instead). Only the name and the ages are shown; nothing else
-// about them is final (migration 202610280025).
-export type ComingProgramme = { id: number; slug: string; name: string; ageMin: number | null; ageMax: number | null };
+// a class card instead). The card shows the name, the ages unless they're
+// switched off, and the day, time and place only when switched on
+// (migrations 202610280025 and 202610280026), with its note when one is set.
+export type ComingProgramme = {
+  id: number; slug: string; name: string; ageMin: number | null; ageMax: number | null;
+  showAges: boolean; showSchedule: boolean; day: string; startTime: string; endTime: string | null; location: string; note: string | null;
+};
 
 export async function listComingProgrammes(organizationId: number): Promise<ComingProgramme[]> {
   const { data, error } = await getSupabaseAdmin()
     .from("programs")
-    .select("id,slug,name,age_min,age_max")
+    .select("id,slug,name,age_min,age_max,waitlist_show_ages,waitlist_show_schedule,waitlist_note,day_of_week,start_time,end_time,location")
     .eq("organization_id", organizationId)
     .eq("coming_soon", true)
     .eq("active", true)
     .eq("is_public", false)
     .order("id", { ascending: true });
   throwIfSupabaseError(error, "Could not load coming programmes");
-  return (data ?? []).map((row) => ({ id: Number(row.id), slug: String(row.slug), name: String(row.name), ageMin: row.age_min === null ? null : Number(row.age_min), ageMax: row.age_max === null ? null : Number(row.age_max) }));
+  return (data ?? []).map((row) => ({
+    id: Number(row.id), slug: String(row.slug), name: String(row.name), ageMin: row.age_min === null ? null : Number(row.age_min), ageMax: row.age_max === null ? null : Number(row.age_max),
+    showAges: row.waitlist_show_ages !== false, showSchedule: row.waitlist_show_schedule === true,
+    day: String(row.day_of_week ?? ""), startTime: String(row.start_time ?? ""), endTime: (row.end_time as string | null) ?? null, location: String(row.location ?? ""),
+    note: typeof row.waitlist_note === "string" && row.waitlist_note.trim() ? row.waitlist_note.trim() : null,
+  }));
 }
 
 // Saves one waitlist entry, for a programme that is still coming soon.

@@ -23,7 +23,7 @@ export type ClassCard = {
   imageUrl: string | null;
 };
 
-export type WaitlistCard = { kind: "waitlist"; slug: string; name: string; ages: string | null };
+export type WaitlistCard = { kind: "waitlist"; slug: string; name: string; ages: string | null; when: string | null; where: string | null; note: string | null };
 
 // "Ages 1½–3"; Futprep's own label wins over the whole years.
 export function agesOf(min: number | null, max: number | null, label?: string | null): string | null {
@@ -35,6 +35,9 @@ export function agesOf(min: number | null, max: number | null, label?: string | 
 
 // "9:00–9:30 AM" when both ends share AM or PM; "11:00 AM–12:00 PM" when not.
 export function timeRange(start: string, end: string): string {
+  // A programme with no end time is read with the start time in its place:
+  // say the start once, never "9:00–9:00 AM".
+  if (!end.trim() || end.trim() === start.trim()) return start.trim();
   const a = /^(.*\S)\s*(AM|PM)$/i.exec(start.trim());
   const b = /^(.*\S)\s*(AM|PM)$/i.exec(end.trim());
   if (a && b && a[2].toUpperCase() === b[2].toUpperCase()) return `${a[1]}–${b[1]} ${b[2].toUpperCase()}`;
@@ -81,10 +84,17 @@ export function classCards(programmes: OpenProgramme[], offerings: Offering[], r
 }
 
 // Coming programmes not already open (a programme opens: its class card
-// replaces its waitlist card).
+// replaces its waitlist card). The ages show unless switched off; the day,
+// time and place only when the business switched them on (0026), as the
+// rows have them ("Tuesdays and Thursdays, 3:45–4:30 PM").
 export function waitlistCards(coming: ComingProgramme[], open: ClassCard[]): WaitlistCard[] {
   const openSlugs = new Set(open.map((card) => card.slug));
-  return coming.filter((programme) => !openSlugs.has(programme.slug)).map((programme) => ({ kind: "waitlist", slug: programme.slug, name: programme.name, ages: agesOf(programme.ageMin, programme.ageMax) }));
+  return coming.filter((programme) => !openSlugs.has(programme.slug)).map((programme) => {
+    const time = programme.startTime.trim() ? timeRange(programme.startTime, programme.endTime ?? "") : "";
+    const when = programme.showSchedule ? [programme.day.trim(), time].filter(Boolean).join(", ") || null : null;
+    const where = programme.showSchedule ? programme.location.trim() || null : null;
+    return { kind: "waitlist", slug: programme.slug, name: programme.name, ages: programme.showAges ? agesOf(programme.ageMin, programme.ageMax) : null, when, where, note: programme.note };
+  });
 }
 
 // The private sessions card: each published private session's length and
