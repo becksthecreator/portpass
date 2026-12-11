@@ -44,6 +44,7 @@
 .fm-card dt{font-weight:700}
 .fm-card dd{margin:0;color:#444}
 .fm-card-soon-line{margin:0;font-size:14px;color:#444}
+.fm-card-note{margin:0 0 10px;font-size:14px;font-weight:600;color:var(--fm-black)}
 .fm-card-foot{margin-top:auto;display:flex;justify-content:space-between;align-items:flex-end;gap:12px;padding-top:14px;border-top:1px solid var(--fm-line)}
 .fm-card-foot b{display:block;font-family:var(--font-pp-display),Archivo,sans-serif;font-stretch:62%;font-weight:900;font-size:26px;line-height:1}
 .fm-card-foot small{display:block;color:#555;font-size:12.5px;margin-top:3px}

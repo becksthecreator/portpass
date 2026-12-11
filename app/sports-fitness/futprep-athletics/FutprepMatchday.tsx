@@ -104,6 +104,7 @@ export async function FutprepMatchday({ listing, badge, classes, waitlist, priva
                 </div>
                 <div className="fm-card-body">
                   <h3>{shortName(card.name)}</h3>
+                  {card.note && <p className="fm-card-note">{card.note}</p>}
                   {(card.when || card.where) && (
                     <dl>
                       {card.when && <><dt>When</dt><dd>{card.when}</dd></>}

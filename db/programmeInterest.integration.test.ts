@@ -40,7 +40,7 @@ describe("the programme waitlist", () => {
     const coming = await listComingProgrammes(orgId);
     expect(coming.map((row) => row.slug)).toEqual([`${slug}-coming`]);
     // 0026's defaults: the ages show, the day, time and place don't.
-    expect(coming[0]).toMatchObject({ showAges: true, showSchedule: false, day: "Saturday", startTime: "11:00 AM", location: "TEST field" });
+    expect(coming[0]).toMatchObject({ showAges: true, showSchedule: false, day: "Saturday", startTime: "11:00 AM", location: "TEST field", note: null });
   });
 
   it("saves a parent for a coming programme, and refuses a public or hidden one", async () => {

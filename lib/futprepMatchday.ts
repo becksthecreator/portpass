@@ -23,7 +23,7 @@ export type ClassCard = {
   imageUrl: string | null;
 };
 
-export type WaitlistCard = { kind: "waitlist"; slug: string; name: string; ages: string | null; when: string | null; where: string | null };
+export type WaitlistCard = { kind: "waitlist"; slug: string; name: string; ages: string | null; when: string | null; where: string | null; note: string | null };
 
 // "Ages 1½–3"; Futprep's own label wins over the whole years.
 export function agesOf(min: number | null, max: number | null, label?: string | null): string | null {
@@ -93,7 +93,7 @@ export function waitlistCards(coming: ComingProgramme[], open: ClassCard[]): Wai
     const time = programme.startTime.trim() ? timeRange(programme.startTime, programme.endTime ?? "") : "";
     const when = programme.showSchedule ? [programme.day.trim(), time].filter(Boolean).join(", ") || null : null;
     const where = programme.showSchedule ? programme.location.trim() || null : null;
-    return { kind: "waitlist", slug: programme.slug, name: programme.name, ages: programme.showAges ? agesOf(programme.ageMin, programme.ageMax) : null, when, where };
+    return { kind: "waitlist", slug: programme.slug, name: programme.name, ages: programme.showAges ? agesOf(programme.ageMin, programme.ageMax) : null, when, where, note: programme.note };
   });
 }
 
