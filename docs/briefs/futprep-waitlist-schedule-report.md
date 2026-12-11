@@ -21,16 +21,7 @@ A follow-up to #345, stacked on it, so #345's clear stands.
 
 **Times:** a programme with no end time was read as "9:00–9:00 AM" (seen in #345's TEST screenshots; live Lil Kickers and Kickers have end times). `timeRange` now says the start once.
 
-**Photo strip:** HQ saw an empty white band at 1440 on the live page after #345. The strip under the coaches had four columns but only three photos (four consent-confirmed photos, one of them used beside the coaches), and its lazy images were still white in a full-page capture. Now the strip has one column per photo (up to four), with a black background while images load. At 375, an odd last photo spans both columns.
-
-**Photo strip, eight photos (HQ, 12 Dec):** with eight gallery photos live, the strip at 1440 showed white cells and one photo hanging down over "Save your child's place", and the hero showed again in the strip.
-* **The cause:** the strip's row took its height from each photo's natural size, so a loaded portrait photo grew the row far past the 260px band, and the band's own `height` didn't clip it. The lazy photos still loading were the white cells. In a browser test the old CSS left the photos 892px below the strip.
-* **The fix:** the row now has a fixed height (260px at 1440, 160px at 375 in two columns), with `overflow: hidden` and `min-height: 0` on the photos. Each photo is cropped to its cell.
-* **Which photos go where** (`pagePhotos` in `lib/futprepMatchday.ts`):
-  * the hero is never used again lower down;
-  * the next photo sits beside the coaches;
-  * the strip takes at most four more, in one row at 1440 and two rows of two at 375.
-* **The test:** with eight photos, measured in a browser at 1440 and 375 for one, three and four photos, nothing reaches outside the strip and there's no sideways scroll. The fixture now seeds eight consent-confirmed TEST gallery photos with the hero in the middle. These are adult wedding photos from `public/`, never a child. The two strip shots fail if a photo isn't loaded, if the hero is in the strip, if there are more than four photos, or if any photo reaches outside the strip.
+**Photo strip:** moved out of this PR to #349 (12 Dec, HQ: the strip broke live with Bex's new portrait photos, so the fix ships on its own off main). This PR leaves the strip as it is on main.
 
 **Coaches section:** one line under "Meet the Futprep coaches": "Coach Alexander Thompson, Head Coach of the Bahamas U14 Boys National Team." The words are Bex's. Alex's coach profile (`position_title` "Founder & CEO · Coach") is unchanged.
 
@@ -67,7 +58,6 @@ Until 0026 is applied, this code can't read the coming programmes. The page then
 * Screenshots (Staff screenshots, TEST data, with the TEST "TEST Futsal" programme switched on):
   * `futprep-matchday-schedule-375`;
   * `futprep-matchday-coaches-375` and `futprep-matchday-coaches-1440`.
-  * `futprep-matchday-strip-375` and `futprep-matchday-strip-1440` (eight gallery photos).
 
 ## Env vars
 
