@@ -10,7 +10,7 @@
 // form that app/futprep/staff-auth.ts does for a real account (Brief 24 D).
 //
 // Writes the ids the capture script needs to $SCREENSHOT_FIXTURE (JSON).
-import { createHash } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { writeFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
 import { assertLocalSupabase } from "../../lib/localStackOnly.mjs";
@@ -477,7 +477,19 @@ async function main() {
   ]);
   if (postError) throw new Error(`Could not seed the class updates: ${postError.message}`);
 
-  writeFileSync(out, JSON.stringify({ guideId: guide.id, billingOrgId: org.id, billingDraftId: Number(draft.data),  programId: program.id, termId: term.id, sessionId: session.id, sessionDate: session.session_date, adminEmail, leadId, registrationId, businessRegistrationId: businessRegistration.id }, null, 2));
+  // Staff invite links (migration 202610280027): one open invite whose
+  // link the capture opens, and one used and waiting for approval.
+  const inviteToken = () => randomBytes(18).toString("base64url");
+  const joinToken = inviteToken();
+  const pendingToken = inviteToken();
+  for (const [token, inviteName] of [[joinToken, `${MARK} Invited Coach`], [pendingToken, `${MARK} New Coach`]] as const) {
+    const { error: inviteError } = await db.rpc("create_staff_invite", { p_organization_id: 1, p_name: inviteName, p_role: "coach", p_token_hash: createHash("sha256").update(token).digest("hex"), p_created_by_staff_id: null, p_hours: 48 });
+    if (inviteError) throw new Error(`Could not seed a TEST staff invite: ${inviteError.message}`);
+  }
+  const { error: pendingError } = await db.rpc("use_staff_invite", { p_token_hash: createHash("sha256").update(pendingToken).digest("hex"), p_account_key: "test-new-coach", p_pin_hash: pinHash, p_display_name: `${MARK} Coach Sam`, p_position_title: "Coach, Lil Kickers", p_bio: "TEST — delete. Played at school, coaching four years.", p_slug: "test-delete-coach-sam" });
+  if (pendingError) throw new Error(`Could not seed the TEST pending invite: ${pendingError.message}`);
+
+  writeFileSync(out, JSON.stringify({ joinToken, guideId: guide.id, billingOrgId: org.id, billingDraftId: Number(draft.data),  programId: program.id, termId: term.id, sessionId: session.id, sessionDate: session.session_date, adminEmail, leadId, registrationId, businessRegistrationId: businessRegistration.id }, null, 2));
   console.log(`Seeded TEST staff fixture: program ${program.id}, term ${term.id}, session ${session.id} on ${session.session_date}.`);
 }
 
