@@ -37,6 +37,9 @@ export function showProgramInAddress(offer: RegisterOffer): boolean {
   const title = registerTitleFor(offer);
   if (document.title !== title) document.title = title;
   if (next === current) return false;
-  window.history.replaceState(window.history.state, "", next);
+  // null, as Next's docs show: Next then syncs useSearchParams (the header's
+  // class name) with the new address. Passing Next's own state would read
+  // as Next's internal call and skip that.
+  window.history.replaceState(null, "", next);
   return true;
 }
