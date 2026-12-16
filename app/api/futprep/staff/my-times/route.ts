@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { currentInboxViewer } from "@/app/futprep/staff/private-sessions/viewer";
+import { listCoachDaysAway } from "@/db/coaches";
 import { addMyOpenTimes, listMyOpenTimes, setMyOpenTimeBlocked } from "@/db/coachOpenTimes";
 import { listPrivateSessionPlaces } from "@/db/futprepLocations";
 import { bodyOf, readJson } from "@/lib/api/body";
@@ -26,10 +27,11 @@ export async function POST(request: Request) {
   if (!who.ok) return who.error;
   const read = await readJson(request, AddBody);
   if (!read.ok) return read.response;
-  const choice = readOpenTimesChoice(read.value, nassauToday());
-  if (!choice.ok) return NextResponse.json({ error: choice.error }, { status: 400 });
 
   try {
+    // Days away are left out before the 200 cap, as on the page.
+    const choice = readOpenTimesChoice(read.value, nassauToday(), await listCoachDaysAway(who.coachId));
+    if (!choice.ok) return NextResponse.json({ error: choice.error }, { status: 400 });
     // The place is one of Futprep's private-session places, by id; no free text.
     let location = "";
     if (choice.value.placeId !== null) {

@@ -9,6 +9,8 @@ vi.mock("@/app/futprep/staff/private-sessions/viewer", () => ({
   currentInboxViewer: vi.fn(async () => ({ account: who.account, viewer: { role: who.role, coachId: who.coachId } })),
 }));
 vi.mock("@/lib/futprepTerms", () => ({ nassauToday: () => "2026-12-16" }));
+const away = vi.hoisted(() => ({ days: [] as string[] }));
+vi.mock("@/db/coaches", () => ({ listCoachDaysAway: vi.fn(async () => away.days) }));
 vi.mock("@/db/futprepLocations", () => ({ listPrivateSessionPlaces: vi.fn(async () => [{ id: 4, name: "TEST Lyford Cay field", area: null }]) }));
 vi.mock("@/db/coachOpenTimes", () => ({
   addMyOpenTimes: vi.fn(async (input: { coachId: number; dates: string[]; times: string[]; location: string }) => {
@@ -38,6 +40,7 @@ beforeEach(() => {
   calls.added = [];
   calls.taps = [];
   calls.tapError = "";
+  away.days = [];
 });
 
 describe("My times: adding", () => {
@@ -46,6 +49,24 @@ describe("My times: adding", () => {
     expect(response.status).toBe(201);
     expect(await response.json()).toMatchObject({ ok: true, added: 8 });
     expect(calls.added).toEqual([{ coachId: 12, dates: ["2026-12-16", "2026-12-21", "2026-12-28", "2026-12-30"], times: ["9:00 AM", "4:00 PM"], location: "TEST Lyford Cay field" }]);
+  });
+
+  // Codex, 16 Dec 2026: days away are left out before the cap, as on the page.
+  it("leaves the coach's days away out of the dates and the 200 cap", async () => {
+    away.days = ["2026-12-21"];
+    expect((await send("POST", choice)).status).toBe(201);
+    expect(calls.added[0]?.dates).toEqual(["2026-12-16", "2026-12-28", "2026-12-30"]);
+    const big = { ...choice, until: "2027-01-05", weekdays: [0, 1, 2, 3, 4, 5, 6], times: ["7:00 AM", "8:00 AM", "9:00 AM", "10:00 AM", "11:00 AM", "12:00 PM", "1:00 PM", "2:00 PM", "3:00 PM", "4:00 PM"], skip: [] };
+    away.days = [];
+    expect((await send("POST", big)).status).toBe(400);
+    away.days = ["2026-12-20"];
+    expect((await send("POST", big)).status).toBe(201);
+    expect(calls.added[1]?.dates).toHaveLength(20);
+  });
+
+  it("refuses times beyond 12 weeks, which Your times wouldn't show", async () => {
+    expect((await send("POST", { ...choice, from: "2027-03-17", until: "2027-03-31" })).status).toBe(400);
+    expect(calls.added).toEqual([]);
   });
 
   it("leaves the place to be agreed, and refuses a place that isn't one of Futprep's", async () => {

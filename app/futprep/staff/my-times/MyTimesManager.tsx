@@ -102,8 +102,8 @@ export function MyTimesManager({ initial, places, workingDays, daysAway = [], to
         </fieldset>
 
         <div className="my-times-range">
-          <label><span>From</span><input type="date" value={from} min={today} onChange={(e) => setFrom(e.target.value)} /></label>
-          <label><span>Until</span><input type="date" value={until} min={from} max={from ? addDays(from, MAX_SPAN_DAYS) : undefined} onChange={(e) => setUntil(e.target.value)} /></label>
+          <label><span>From</span><input type="date" value={from} min={today} max={addDays(today, MAX_SPAN_DAYS)} onChange={(e) => setFrom(e.target.value)} /></label>
+          <label><span>Until</span><input type="date" value={until} min={from} max={addDays(today, MAX_SPAN_DAYS)} onChange={(e) => setUntil(e.target.value)} /></label>
         </div>
 
         {allDates.length > 0 && (

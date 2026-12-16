@@ -41,13 +41,36 @@ describe("readOpenTimesChoice", () => {
     expect(noPlace.ok && noPlace.value.placeId).toBe(null);
   });
 
-  it("refuses the past, a backwards range, more than 12 weeks, and dates that aren't real", () => {
+  it("refuses the past, a backwards range, more than 12 weeks ahead, and dates that aren't real", () => {
     expect(readOpenTimesChoice({ ...ok, from: "2026-12-15" }, TODAY)).toMatchObject({ ok: false, error: "Start today or later." });
     expect(readOpenTimesChoice({ ...ok, until: "2026-12-10" }, TODAY).ok).toBe(false);
-    expect(readOpenTimesChoice({ ...ok, until: addDays(TODAY, 84) }, TODAY)).toMatchObject({ ok: false, error: "Post up to 12 weeks at a time." });
+    expect(readOpenTimesChoice({ ...ok, until: addDays(TODAY, 84) }, TODAY)).toMatchObject({ ok: false, error: "Post up to 12 weeks ahead." });
     expect(readOpenTimesChoice({ ...ok, until: addDays(TODAY, 83) }, TODAY).ok).toBe(true);
     expect(readOpenTimesChoice({ ...ok, from: "2026-13-01" }, TODAY).ok).toBe(false);
     expect(readOpenTimesChoice({ ...ok, skip: ["soon"] }, TODAY).ok).toBe(false);
+  });
+
+  // Codex, 16 Dec 2026: From could start at day +91, past what "Your times"
+  // shows. Now the whole range is within 12 weeks of today.
+  it("refuses a From and Until that start beyond 12 weeks from today", () => {
+    expect(readOpenTimesChoice({ ...ok, from: addDays(TODAY, 91), until: addDays(TODAY, 100) }, TODAY)).toMatchObject({ ok: false, error: "Post up to 12 weeks ahead." });
+    expect(readOpenTimesChoice({ ...ok, from: addDays(TODAY, 80), until: addDays(TODAY, 84) }, TODAY).ok).toBe(false);
+    expect(readOpenTimesChoice({ ...ok, from: addDays(TODAY, 77), until: addDays(TODAY, 83), weekdays: [0, 1, 2, 3, 4, 5, 6] }, TODAY).ok).toBe(true);
+  });
+
+  // Codex, 16 Dec 2026: the page leaves days away out of its count, so the
+  // server leaves them out before the cap too. 21 days, one away, 10 times:
+  // the page says 200, and the server takes it.
+  it("leaves days away out before the 200 cap, as the page's count does", () => {
+    const twentyOne = { ...ok, from: TODAY, until: addDays(TODAY, 20), weekdays: [0, 1, 2, 3, 4, 5, 6], times: TIME_CHIPS.slice(0, 10), skip: [] };
+    expect(readOpenTimesChoice(twentyOne, TODAY).ok).toBe(false);
+    const read = readOpenTimesChoice(twentyOne, TODAY, [addDays(TODAY, 5)]);
+    expect(read.ok).toBe(true);
+    if (read.ok) {
+      expect(read.dates).toHaveLength(20);
+      expect(read.dates).not.toContain(addDays(TODAY, 5));
+    }
+    expect(readOpenTimesChoice({ ...ok, until: "2026-12-21", weekdays: [1] }, TODAY, ["2026-12-21"])).toMatchObject({ ok: false, error: "You're away on all of those days." });
   });
 
   it("takes only the day numbers and the time chips on offer", () => {

@@ -7,7 +7,8 @@ import { clockMinutes } from "./coachPay";
 // is an hour long. The parent picks 30 or 60 minutes when booking.
 export const TIME_CHIPS = ["7:00 AM", "8:00 AM", "9:00 AM", "10:00 AM", "11:00 AM", "12:00 PM", "1:00 PM", "2:00 PM", "3:00 PM", "4:00 PM", "5:00 PM", "6:00 PM", "7:00 PM"] as const;
 export const SLOT_MINUTES = 60;
-// From and Until can be at most 12 weeks apart. Parents see 30 days ahead.
+// Until can be at most 12 weeks from today, so every saved time shows in
+// "Your times" (Codex, 16 Dec 2026). Parents see 30 days ahead.
 export const MAX_SPAN_DAYS = 83;
 // One save makes at most this many open times.
 export const MAX_OPEN_TIMES = 200;
@@ -53,13 +54,15 @@ export function openTimeDates(input: { from: string; until: string; weekdays: re
 export type OpenTimesChoice = { from: string; until: string; weekdays: number[]; times: string[]; skip: string[]; placeId: number | null };
 
 // Checks a choice sent to the API. The coach comes from the login, never
-// from here.
-export function readOpenTimesChoice(body: Record<string, unknown>, today: string): { ok: true; value: OpenTimesChoice; dates: string[] } | { ok: false; error: string } {
+// from here. `away` is the coach's days away: they get no times, so they are
+// left out before the cap, as the page's live count leaves them out (Codex,
+// 16 Dec 2026).
+export function readOpenTimesChoice(body: Record<string, unknown>, today: string, away: readonly string[] = []): { ok: true; value: OpenTimesChoice; dates: string[] } | { ok: false; error: string } {
   const { from, until } = body;
   if (!isRealDate(from) || !isRealDate(until)) return { ok: false, error: "Choose a From and an Until date." };
   if (from < today) return { ok: false, error: "Start today or later." };
   if (until < from) return { ok: false, error: "Until must be on or after From." };
-  if (until > addDays(from, MAX_SPAN_DAYS)) return { ok: false, error: "Post up to 12 weeks at a time." };
+  if (until > addDays(today, MAX_SPAN_DAYS)) return { ok: false, error: "Post up to 12 weeks ahead." };
   const weekdays = Array.isArray(body.weekdays) ? body.weekdays : [];
   if (!weekdays.length || weekdays.length > 7 || !weekdays.every((d) => Number.isInteger(d) && d >= 0 && d <= 6)) return { ok: false, error: "Choose at least one day." };
   const times = Array.isArray(body.times) ? body.times : [];
@@ -69,8 +72,11 @@ export function readOpenTimesChoice(body: Record<string, unknown>, today: string
   const placeId = body.placeId === null || body.placeId === undefined ? null : Number(body.placeId);
   if (placeId !== null && (!Number.isInteger(placeId) || placeId < 1)) return { ok: false, error: "Choose a place." };
   const value: OpenTimesChoice = { from, until, weekdays: [...new Set(weekdays as number[])], times: [...new Set(times as string[])], skip: [...new Set(skip as string[])], placeId };
-  const dates = openTimeDates(value);
-  if (!dates.length) return { ok: false, error: "Those days don't fall between From and Until." };
+  const inRange = openTimeDates(value);
+  if (!inRange.length) return { ok: false, error: "Those days don't fall between From and Until." };
+  const awayDays = new Set(away);
+  const dates = inRange.filter((date) => !awayDays.has(date));
+  if (!dates.length) return { ok: false, error: "You're away on all of those days." };
   if (dates.length * value.times.length > MAX_OPEN_TIMES) return { ok: false, error: `That's more than ${MAX_OPEN_TIMES} open times. Choose fewer days or times.` };
   return { ok: true, value, dates };
 }

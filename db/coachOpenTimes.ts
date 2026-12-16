@@ -16,7 +16,8 @@ async function assertFutprepCoach(coachId: number): Promise<void> {
   if (!data) throw new Error("COACH_NOT_FOUND");
 }
 
-// The coach's times from today, for 12 weeks, in clock order. A day away is
+// The coach's times from today, for 12 weeks (as far as My times lets them
+// post, so every time they save shows here), in clock order. A day away is
 // shown on My days, not here.
 export async function listMyOpenTimes(coachId: number, today: string = nassauToday()): Promise<MyOpenTime[]> {
   const db = getSupabaseAdmin();
@@ -24,7 +25,7 @@ export async function listMyOpenTimes(coachId: number, today: string = nassauTod
     .select("id,availability_date,start_time,end_time,status,location")
     .eq("coach_id", coachId)
     .gte("availability_date", today)
-    .lte("availability_date", addDays(today, MAX_SPAN_DAYS + 7));
+    .lte("availability_date", addDays(today, MAX_SPAN_DAYS));
   throwIfSupabaseError(error, "Could not load your open times");
   return (data ?? [])
     .filter((row) => !isDayAway({ status: String(row.status), start_time: String(row.start_time), end_time: String(row.end_time) }))
@@ -59,6 +60,8 @@ export async function addMyOpenTimes(input: { coachId: number; dates: string[]; 
 // locked, a past one is left alone, and a time a day away closed opens with
 // the day (on My days), not here.
 export async function setMyOpenTimeBlocked(input: { coachId: number; slotId: number; blocked: boolean; today?: string }): Promise<MyOpenTime["status"]> {
+  // As when adding: Futprep's active coaches only (Security, 16 Dec 2026).
+  await assertFutprepCoach(input.coachId);
   const db = getSupabaseAdmin();
   const { data: slot, error } = await db.from("coach_availability").select("id,availability_date,start_time,end_time,status,note").eq("id", input.slotId).eq("coach_id", input.coachId).maybeSingle();
   throwIfSupabaseError(error, "Could not load the time");

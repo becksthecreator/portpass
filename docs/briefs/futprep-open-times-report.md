@@ -7,7 +7,7 @@ This is PR 1 of the four private-session PRs that HQ approved for Bex: open time
 - **/futprep/staff/my-times** is a new page for a signed-in coach. It is linked from the coach dashboard, the private-sessions inbox and My days.
   - **Days** chips, Mon to Sun. The coach's working days from My days are already picked.
   - **Start times** chips, on the hour from 7:00 AM to 7:00 PM. Each open time is an hour long. The parent still picks 30 or 60 minutes when booking.
-  - **From** and **Until** dates. They default to today and four weeks on. They can be at most 12 weeks apart, and parents see 30 days ahead.
+  - **From** and **Until** dates. They default to today and four weeks on. Both must fall within 12 weeks of today, so every saved time shows under "Your times". Parents see 30 days ahead.
   - **Skip dates:** every date the choice covers shows as a chip. Tapping one skips it.
   - **Place:** one of Futprep's private-session places, or "To be agreed with the parent". This phone remembers the last place chosen (HQ: "remember the last place used" is enough). No new column was needed.
   - **A live count**, e.g. "8 open times: 4 days × 2 times". The button reads "Add 8 open times". One save makes at most 200.
@@ -20,6 +20,13 @@ This is PR 1 of the four private-session PRs that HQ approved for Bex: open time
   - `POST` adds times. It refuses a coach id in the body, helpers, and a login with no linked coach profile. The place must be one of Futprep's by id; free text is not taken.
   - `PATCH` blocks or opens one of the coach's own times. The update runs only from the state just read, so a time booked in the meantime stays booked.
 - **Plan note:** the plan said to extend `addWeeklyCoachSlots` with skip dates and an end date. Instead, the new page has its own `addMyOpenTimes` (`db/coachOpenTimes.ts`), which also takes several days and times at once. The old weekly form on the inbox page and its route are unchanged.
+
+## After review (16 Dec 2026)
+
+- **Codex 1:** the page's count left days away out, but the server applied the 200 cap before leaving them out. A choice the page showed as 200 could be refused. The server now leaves the coach's days away out first (`readOpenTimesChoice(body, today, away)`), as the page does. Regression tests are in `lib/openTimes.test.ts` and the route test.
+- **Codex 2:** From could start beyond 12 weeks, past what "Your times" lists, so saved times wouldn't show. Until must now be within 12 weeks of today, both on the page (the date inputs' `max`) and on the server. "Your times" lists exactly that window. Regression tests as above.
+- **Security nit:** tapping a time now checks the coach profile is Futprep's and active, as adding does.
+- Not changed: a coach can reopen a time the desk blocked. That is a question for Bex, sent through HQ.
 
 ## Branching
 
