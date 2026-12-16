@@ -577,7 +577,9 @@ try {
       });
       if (error) throw new Error(`Could not add the TEST private session for the Owners shots: ${error.message}`);
     }
-    await page.reload({ waitUntil: "networkidle" });
+    // Late in the run a page can take ~30 s to go quiet, so this gets the
+    // same 60 s as every first load.
+    await page.goto(page.url(), { waitUntil: "networkidle", timeout: 60_000 });
   };
   SHOTS.push(
     ["owners-ceo-375", "test-ceo", "/futprep/staff/owners", ".owners-week", null, acceptTodaysPrivate],
