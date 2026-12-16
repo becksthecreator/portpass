@@ -4,13 +4,13 @@ import Link from "next/link";
 import { currentFutprepStaffId, currentFutprepStaffRole } from "@/app/futprep/staff-auth";
 import { coachSlotPrompt, listFutprepPrivateServices, listPublicCoachProfiles } from "@/db/coaches";
 import { isUploadedCoachPhoto } from "@/lib/imageUpload";
-import { money, sessionButtonLabel } from "@/lib/privateSessions";
-import { cleanBlockedDates, workingDaysLabel } from "@/lib/workingDays";
-import { listPrivateSessionPlaces } from "@/db/futprepLocations";
+import { money } from "@/lib/privateSessions";
+import { workingDaysLabel } from "@/lib/workingDays";
+import { byDateAndTime, timeLabel } from "@/lib/privateSessionForm";
+import { BOOKING_PATH } from "@/lib/bookingLink";
 import "./booking-days.css";
 import "../tap-steps.css";
 import { initialsOf } from "@/lib/team";
-import { PrivateSessionBooking } from "./PrivateSessionBooking";
 import { MATCHDAY_ID, matchdayStyle } from "@/app/futprep/matchdayLook";
 import { getFutprepAvailability } from "@/db/registrations";
 
@@ -30,7 +30,7 @@ function dayLabel(value:string){
 }
 
 export default async function FutprepCoachesPage(){
-  const [{schemaReady,coaches},services,staffId,places]=await Promise.all([
+  const [{coaches},services,staffId]=await Promise.all([
     listPublicCoachProfiles(),
     // Only confirmed (published) prices are offered to parents.
     listFutprepPrivateServices({publishedOnly:true}).catch(()=>[]),
@@ -39,19 +39,18 @@ export default async function FutprepCoachesPage(){
     // prompt needs the staff cookie and a login linked to this coach. A
     // helper can't open the slot editor, so a helper never sees it either.
     Promise.all([currentFutprepStaffId(),currentFutprepStaffRole()]).then(([id,role])=>role&&role!=="helper"?id:null).catch(()=>null),
-    // Brief 31 (C4): the places that take private sessions, name only.
-    listPrivateSessionPlaces().then((rows)=>rows.map((p)=>({id:p.id,name:p.name}))).catch(()=>[]),
   ]);
   // "Holiday camps" only while a camp is open (Bex, 12 Dec: no Christmas camp).
   const campOpen=await getFutprepAvailability().then((offers)=>offers.some((offer)=>offer.programType==="camp")).catch(()=>false);
   const own=staffId?await coachSlotPrompt(staffId).catch(()=>null):null;
-  const bookable=coaches.filter((coach)=>coach.bookable && coach.member_type==="coach");
-  const bookingCoaches=bookable.map((c)=>({id:c.id,displayName:c.display_name,workingDays:c.working_days??[],blockedDates:cleanBlockedDates(c.availability.filter((s)=>s.status==="blocked"&&s.start_time==="00:00"&&s.end_time==="23:59").map((s)=>s.availability_date)),slots:c.availability.filter((s)=>s.status==="available").map((s)=>({id:s.id,date:s.availability_date,startTime:s.start_time,endTime:s.end_time,location:s.location}))}));
-  const bookingServices=services.map((s)=>({slug:s.slug,name:s.name,priceCents:s.priceCents,priceUnit:s.priceUnit,kind:s.kind,durationMinutes:s.durationMinutes,minChildren:s.minChildren,maxChildren:s.maxChildren,perChildCents:s.perChildCents}));
+  // Bex, 12 Dec 2026: one booking form everywhere. Every Book button opens
+  // /futprep/book (the month calendar, then the day's times), never a
+  // drawer with every slot listed.
+  const bookHref=(coachSlug:string|null,serviceSlug:string|null=null)=>{const q=new URLSearchParams();if(coachSlug)q.set("coach",coachSlug);if(serviceSlug)q.set("service",serviceSlug);const t=q.toString();return t?`${BOOKING_PATH}?${t}`:BOOKING_PATH;};
   // Brief 29, part B: the button reads the published sessions ("30 min $35 ·
   // 60 min $70"), and the party button is there only while a party service
   // is published.
-  const sessionLabel=sessionButtonLabel(services);
+  const sessionPrices=services.filter((s)=>s.kind==="session"&&s.priceCents!==null).sort((a,b)=>a.durationMinutes-b.durationMinutes).map((s)=>`${s.durationMinutes} min ${money(s.priceCents!)}`).join(" · ");
   const partyService=services.find((s)=>s.kind==="party"&&s.priceCents!==null);
   const partyLabel=partyService?`Book a party · ${money(partyService.priceCents!)} →`:null;
 
@@ -66,7 +65,7 @@ export default async function FutprepCoachesPage(){
         <span>Futprep Athletics · Team</span>
         <h1>The people behind<br/>the <em>progress.</em></h1>
         <p>Meet the coaches and team members shaping the Futprep experience on the field and in the community.</p>
-        <PrivateSessionBooking coaches={bookingCoaches} services={bookingServices} places={places} schemaReady={schemaReady} triggerLabel="Book a private session →" />
+        <Link className="private-session-trigger" href={bookHref(null)}>Book a private session →</Link>
       </section>
 
       <section className="futprep-team-grid">
@@ -97,13 +96,22 @@ export default async function FutprepCoachesPage(){
               {coach.bookable && (
                 <div className="coach-availability">
                   <strong>Availability</strong>
-                  {(coach.working_days??[]).length>0 && <span className="availability-days">{workingDaysLabel(coach.working_days)} · suggest a time</span>}
-                  {(()=>{const open=coach.availability.filter((s)=>s.status==="available").slice(0,3);return open.length ? open.map((slot)=>(
-                    <span className={`availability-${slot.status}`} key={slot.id}>{dayLabel(slot.availability_date)} · {slot.start_time}–{slot.end_time}</span>
-                  )) : (coach.working_days??[]).length===0 && <span className="availability-unset">Schedule not posted yet — you can still request a time.</span>;})()}
+                  {(()=>{
+                    // The card says what the calendar will show: the next open
+                    // time, or that this coach takes requests for a time.
+                    const open=coach.availability.filter((s)=>s.status==="available").sort(byDateAndTime((s)=>s.availability_date,(s)=>s.start_time));
+                    const next=open[0];
+                    return next ? <>
+                      <span className="availability-next">Next: {dayLabel(next.availability_date)}, {timeLabel(next.start_time)}</span>
+                      <span className="availability-count">{open.length} open {open.length===1?"time":"times"}{(coach.working_days??[]).length>0?` · ${workingDaysLabel(coach.working_days)}`:""}</span>
+                    </> : (coach.working_days??[]).length>0
+                      ? <span className="availability-days">{workingDaysLabel(coach.working_days)} · suggest a time</span>
+                      : <span className="availability-unset">Times coming soon. You can still request a time.</span>;
+                  })()}
+                  {sessionPrices && <span className="availability-price">{sessionPrices}</span>}
                   <div className="coach-book-actions">
-                    <PrivateSessionBooking coaches={bookingCoaches} services={bookingServices} places={places} schemaReady={schemaReady} preferredCoachId={coach.id>0?coach.id:undefined} defaultKind="session" triggerLabel={sessionLabel} />
-                    {partyLabel && <PrivateSessionBooking coaches={bookingCoaches} services={bookingServices} places={places} schemaReady={schemaReady} preferredCoachId={coach.id>0?coach.id:undefined} defaultKind="party" triggerLabel={partyLabel} />}
+                    <Link className="private-session-trigger" href={bookHref(coach.slug)}>{coach.availability.some((s)=>s.status==="available")?"Pick a time →":"Request a time →"}</Link>
+                    {partyService && partyLabel && <Link className="private-session-trigger" href={bookHref(coach.slug,partyService.slug)}>{partyLabel}</Link>}
                   </div>
                 </div>
               )}
@@ -117,7 +125,7 @@ export default async function FutprepCoachesPage(){
       <section className="futprep-team-note">
         <div><span>Private lessons + birthdays</span><h2>Request it here. Keep the conversation simple.</h2></div>
         <p>A request is not confirmed until a coach accepts it. If a coach needs to refer the session, Futprep tracks the handoff and the parent must be informed.</p>
-        <PrivateSessionBooking coaches={bookingCoaches} services={bookingServices} places={places} schemaReady={schemaReady} triggerLabel="Start a request →" />
+        <Link className="private-session-trigger" href={bookHref(null)}>Start a request →</Link>
       </section>
 
       <footer className="futprep-team-footer">
