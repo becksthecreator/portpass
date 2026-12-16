@@ -65,8 +65,8 @@ const STEPS = [
   // [file, account, path, focus, act]
   ["1a-parent-books-private-session", "parent", "/futprep/book?coach=demo-coach-jordan", ".book-summary", fillBooking(false)],
   ["1b-parent-request-sent", "parent", "/futprep/book?coach=demo-coach-jordan", ".book-next-step", fillBooking(true), true],
-  ["2-coach-my-times", "demo-coach", "/futprep/staff/my-times", ".my-times-list", null],
-  ["3-desk-sees-request", "demo-desk", "/futprep/staff/private-sessions", ".private-request-card", null],
+  ["2-coach-my-times", "demo-coach", "/futprep/staff/my-times", ".my-times", null],
+  ["3-desk-sees-request", "demo-desk", "/futprep/staff/private-sessions", ".private-request-card:has-text(\"Ava, age\")", null],
   ["4-owners-page", "demo-ceo", "/futprep/staff/owners", ".owners-week", null],
 ];
 
