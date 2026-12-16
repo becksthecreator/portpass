@@ -193,6 +193,12 @@ async function main() {
   }
   const { error: publishError } = await db.from("offerings").update({ is_published: true }).eq("organization_id", org.id).in("slug", ["private-1on1", "private-60"]);
   if (publishError) throw new Error(`Could not publish the TEST private sessions: ${publishError.message}`);
+  // The prices live since 16 Dec 2026 (migration 202610280028): $40 for 30
+  // minutes and $80 for 60, so the shots match what parents see.
+  for (const [slug, cents] of [["private-1on1", 4000], ["private-60", 8000]] as const) {
+    const { error: priceError } = await db.from("offerings").update({ price_cents: cents }).eq("organization_id", org.id).eq("slug", slug);
+    if (priceError) throw new Error(`Could not set the TEST private session price: ${priceError.message}`);
+  }
   // A second public, bookable TEST
   // coach with open times, like Coach Bex's on production (Mon, Wed and Fri
   // at 10, 11 and 12), and one in a later month for the calendar's arrows.
