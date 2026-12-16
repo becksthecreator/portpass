@@ -5,6 +5,7 @@ The page both sides read first: Claude Code in this repo, and the Beckford HQ pr
 ## Live on production
 | Feature | PR | Merged |
 | --- | --- | --- |
+| Futprep My times: coaches post their own open times from chips (days, hours, From and Until up to 12 weeks, skip dates, a remembered place) and block or reopen one with a tap; booked times locked, days away skipped | #366 | 16 Dec |
 | Futprep private sessions are $40 for 30 minutes and $80 for 60 (migration `202610280028`, applied to live by HQ on Bex's yes) | #367 | 16 Dec |
 | Futprep coaches page: every Book button opens the one calendar-and-times form (`?coach=`), and each card shows the next open time, the count and the prices | #365 | 16 Dec |
 | Futprep booking: a coach with open times is booked from a month calendar of open days, then that day's times, then a summary with place and price | #359 | 16 Dec |
@@ -84,7 +85,6 @@ Previews are `https://portpass-git-<branch, / as ->-port-pass.vercel.app`, behin
 | `chore/graphify` (brief 30) | #190 | Nothing; CI green. Parked by the growth plan | The fifth paid invoice |
 | `chore/csp-enforce` (brief 26) | #183 | #185 is in; rebase on `main`. Parked by the growth plan | The fifth paid invoice |
 | `claude/epic-pascal-exee2o` (lint in CI) | #176 | Rebase on `main`, re-run CI (green on 6 Oct). Parked by the growth plan | The fifth paid invoice |
-| `feat/futprep-open-times` (16 Dec, private sessions PR 1, HQ for Bex; [report](../briefs/futprep-open-times-report.md)) | (this PR) | /futprep/staff/my-times: a coach posts their own open times from chips (days, start times on the hour, From and Until up to 12 weeks, tap a date to skip it, a place that the phone remembers) with a live count, then taps a time to block it or open it again; booked times are locked. Days away are skipped. The coach comes from the login. Rebased on main 766c59f (after #365 and #367). No migration, no env var | Security's clear; Bex's yes; HQ merges |
 
 **19 Oct 2026: PortPass is sports, fitness and gyms only.** Weddings, Venues, Tours, Entertainment, Food & Drink, Services and Shop are hidden in Admin → Sections; PortPass Market, Drops and orders redirect home on portpassbahamas.com; the wedding pages redirect to Bahamas Weddings By The Sea's own domain, which renders it through `/sites` (the business stays published for that, unlisted from the directory and filtered out of search). No code was deleted: each section comes back by un-hiding it and deleting its redirect lines in `next.config.ts`. This PR is the one exception to the no-PRs rule below.
 
@@ -155,4 +155,4 @@ Launch checklist for 19 Nov: `docs/ops/launch-checklist-19nov.md` (12 fail, 6 un
 - The billing chain has run only in the rehearsal, never in production: no billing account, no invoice yet.
 
 ## Last updated
-16 Dec 2026, by Claude Code (Futprep private sessions: #359, #365 and #367 moved to Live; #366 rebased on main 766c59f). Other rows as of their own dates.
+16 Dec 2026, by Claude Code (#366 My times is live; the Owners page PR is rebased on main b70abd8). Other rows as of their own dates.
