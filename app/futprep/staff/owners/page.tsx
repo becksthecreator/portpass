@@ -121,7 +121,7 @@ export default async function FutprepOwnersPage({ searchParams }: { searchParams
                 <span role="cell"><strong>{p.program}</strong><small>{[p.term, p.place].filter(Boolean).join(" · ")}{p.trials ? ` · ${p.trials} on trial` : ""}</small></span>
                 <span role="cell">{p.registered}</span>
                 <span role="cell">{p.paid}</span>
-                <span role="cell">{p.owing ? `${p.owing} · ${money(p.owedCents)}` : "0"}</span>
+                <span role="cell">{p.owing ? `${p.owing} owe · ${money(p.owedCents)}` : "None"}</span>
               </div>
             ))}
           </div>
