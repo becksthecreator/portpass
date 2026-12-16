@@ -16,6 +16,7 @@ Bex, via HQ: "these need to go and be organized in the calendar format and choos
   - With neither: "Times coming soon. You can still request a time." Button: "Request a time →".
   - Only `available` slots from today on are counted; booked and blocked ones never show.
 - **Times in clock order.** Slot times are stored as text ("10:00 AM"), and the database sorted them as text, so a day could read "10:00 AM, 4:00 PM, 9:00 AM" and a card's "Next" could name the wrong time. `byDateAndTime` in `lib/privateSessionForm.ts` sorts by the clock; the form's Times row and the cards use it. Found while building this; it was live in #359's form too.
+- **The card's "Availability" label** was set in Georgia by `globals.css` (already on main), the only serif on the page. It is now a small uppercase label in the page's own type (HQ, 16 Dec).
 - **Kept:** cash or bank transfer only; a coach confirms before anything is booked.
 
 ## Files

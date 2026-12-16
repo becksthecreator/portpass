@@ -55,3 +55,6 @@
 .coach-availability > .availability-unset,
 .coach-availability > .availability-days { font-size: 0.875rem; }
 a.private-session-trigger { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; }
+/* HQ, 16 Dec 2026: the "Availability" label was Georgia (globals.css), the
+   only serif on the page. It now reads as a label in the page's own type. */
+.coach-availability > strong { font-family: inherit; font-size: 0.75rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--fp-navy, #121212); }
