@@ -114,6 +114,7 @@ export function buildOwnersView(input: {
 
   // Only terms that are live (listFutprepStaffSessions already leaves out
   // switched-off terms), so a finished term's children don't swell the counts.
+  // With no live term at all, nothing is counted (Security's nit, 16 Dec).
   const liveTerms = new Set(input.sessions.map((s) => s.term_id));
   const termName = new Map(input.sessions.map((s) => [s.term_id, s.term_name]));
   const sessionPlace = new Map<string, string>();
@@ -122,7 +123,7 @@ export function buildOwnersView(input: {
   const programmes = new Map<string, OwnersView["programmes"][number]>();
   const owes: OwnersView["owes"] = [];
   for (const r of input.registrations) {
-    if (liveTerms.size && !liveTerms.has(r.term_id)) continue;
+    if (!liveTerms.has(r.term_id)) continue;
     if (!inPlace(r.program_slug)) continue;
     const key = `${r.program_slug}:${r.term_id}`;
     const place = placeName(r.program_slug, sessionPlace.get(r.program_slug));

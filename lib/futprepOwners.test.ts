@@ -47,6 +47,13 @@ describe("buildOwnersView: registered, paid and owes", () => {
     expect(view.totals).toEqual({ registered: 4, paid: 1, owing: 2, owedCents: 58000 });
   });
 
+  it("counts nothing when no term is live", () => {
+    const view = build({ sessions: [], registrations: [reg({ term_id: 1, child_name: "Old" })] });
+    expect(view.programmes).toEqual([]);
+    expect(view.owes).toEqual([]);
+    expect(view.totals.registered).toBe(0);
+  });
+
   it("leaves out registrations from terms that are not live", () => {
     const view = build({ registrations: [reg({ term_id: 1, child_name: "Old" }), reg({ child_name: "New" })] });
     expect(view.totals.registered).toBe(1);
