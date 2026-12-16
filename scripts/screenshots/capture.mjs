@@ -141,6 +141,24 @@ const pickTime = async (page) => {
   // Let the pressed button's colour change (140 ms) finish before the shot.
   await page.waitForTimeout(400);
 };
+// My times (private sessions PR 1): Mon and Wed, 10 AM and 4 PM, for the
+// live count; then add them and block the first one.
+const pickOpenTimes = async (page) => {
+  for (const label of ["Mon", "Wed"]) {
+    const chip = page.locator(".my-times-chips button", { hasText: new RegExp(`^${label}$`) });
+    if ((await chip.getAttribute("aria-pressed")) !== "true") await chip.click();
+  }
+  for (const time of ["10:00 AM", "4:00 PM"]) await page.locator(".my-times-chips button", { hasText: new RegExp(`^${time}$`) }).click();
+  await page.waitForTimeout(400);
+};
+const addAndBlockOpenTime = async (page) => {
+  await pickOpenTimes(page);
+  await page.locator(".my-times .primary-button").click();
+  await page.locator(".my-times-slots button.is-available").first().waitFor({ timeout: 15_000 });
+  await page.locator(".my-times-slots button.is-available").first().click();
+  await page.locator(".my-times-slots button.is-blocked").first().waitFor({ timeout: 15_000 });
+  await page.waitForTimeout(400);
+};
 const addChildAndDetails = async (page) => {
   await pickTime(page);
   await page.locator(".book-chips button", { hasText: /^7$/ }).click();
@@ -387,6 +405,13 @@ const SHOTS = [
   ["rule3-desk-list-375", "test-ceo", "/futprep/staff/admin", ".staff-registration-card"],
   ["rule3-desk-list-1440", "test-ceo@1440", "/futprep/staff/admin", ".staff-registration-card"],
   ["rule3-business-registration-375", "admin", `/business/test-delete-photo-booth/registrations/${fixture.businessRegistrationId}`, ".account-details"],
+  // My times (private sessions PR 1, 16 Dec 2026): the chips and the live
+  // count, then the coach's times with one blocked.
+  // Last: adding times gives TEST Coach Bex open times, which would change
+  // the earlier shots of Bex's booking form (suggest-a-time, the place).
+  ["my-times-pick-390", "test-coach", "/futprep/staff/my-times", ".my-times-count", null, pickOpenTimes],
+  ["my-times-added-390", "test-coach", "/futprep/staff/my-times", ".my-times-list", null, addAndBlockOpenTime],
+  ["my-times-1440", "test-coach", "/futprep/staff/my-times", null, null, pickOpenTimes],
 ];
 
 // RFC 6238: the six-digit code an authenticator app would show right now.

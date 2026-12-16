@@ -27,6 +27,7 @@ export default async function MyDaysPage() {
         <div><Link className="brand" href="/"><BrandLogo /></Link><span className="staff-workspace-label">Futprep · My days</span></div>
         <nav>
           <Link href="/futprep/staff/private-sessions">Private sessions</Link>
+          <Link href="/futprep/staff/my-times">My times</Link>
           <Link href="/futprep/staff/pay">My pay</Link>
           <StaffLogoutButton />
         </nav>
