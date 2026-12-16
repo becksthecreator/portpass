@@ -1,5 +1,6 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { cleanExtraChildren, countWord, extraChildrenNote, timeLabel } from "./privateSessionForm";
+import { byDateAndTime, cleanExtraChildren, countWord, extraChildrenNote, startMinutes, timeLabel } from "./privateSessionForm";
 import { monthCells } from "@/app/futprep/coaches/SlotCalendar";
 
 describe("the easy private session form", () => {
@@ -35,5 +36,24 @@ describe("the easy private session form", () => {
     expect(extraChildrenNote([{ name: "Sam", age: 7 }, { name: "Ava", age: 5 }])).toBe("Also coming: Sam (7), Ava (5). 3 children in all: the coach confirms the price for three.");
     expect(extraChildrenNote([{ name: "Sam", age: 7 }])).not.toMatch(/\$/);
     expect(countWord(2)).toBe("two");
+  });
+
+  it("is the one booking form: the coaches page links to it, with no drawer of slots (Bex, 12 Dec 2026)", () => {
+    const page = readFileSync("app/futprep/coaches/page.tsx", "utf8");
+    expect(page).not.toMatch(/PrivateSessionBooking/);
+    expect(page).toContain("BOOKING_PATH");
+    expect(page).not.toMatch(/start_time\}–\{slot\.end_time/);
+  });
+
+  it("puts a day's times in clock order, though they are stored as text", () => {
+    const slots = [
+      { date: "2026-12-14", time: "4:00 PM" }, { date: "2026-12-14", time: "10:00 AM" },
+      { date: "2026-12-14", time: "9:00 AM" }, { date: "2026-12-14", time: "12:00 PM" },
+      { date: "2026-12-11", time: "5:30 PM" }, { date: "2026-12-14", time: "13:15" },
+    ];
+    const sorted = [...slots].sort(byDateAndTime((s) => s.date, (s) => s.time)).map((s) => s.time);
+    expect(sorted).toEqual(["5:30 PM", "9:00 AM", "10:00 AM", "12:00 PM", "13:15", "4:00 PM"]);
+    expect(startMinutes("12:00 AM")).toBe(0);
+    expect(startMinutes("whenever")).toBe(24 * 60);
   });
 });

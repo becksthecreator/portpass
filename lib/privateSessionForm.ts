@@ -3,6 +3,25 @@
 
 // "10:00", "14:30" or "10:00 AM" in; "10:00 AM", "2:30 PM" out. Coaches'
 // open times are typed by hand, so anything else is shown as it is.
+// Slot times are stored as text ("10:00 AM", "4:00 PM", or "16:00"), so the
+// database sorts them as text: "10:00 AM" before "9:00 AM". These put a day's
+// times in clock order. A time that can't be read goes last.
+export function startMinutes(value: string): number {
+  const m = /^\s*(\d{1,2})(?::(\d{2}))?(?::\d{2})?\s*([ap])\.?m\.?\s*$/i.exec(value) ?? /^\s*(\d{1,2}):(\d{2})(?::\d{2})?\s*()$/.exec(value);
+  if (!m) return 24 * 60;
+  let hours = Number(m[1]);
+  const minutes = Number(m[2] ?? 0);
+  const half = m[3]?.toLowerCase();
+  if (minutes > 59 || hours > 23 || (half && (hours < 1 || hours > 12))) return 24 * 60;
+  if (half === "p" && hours !== 12) hours += 12;
+  if (half === "a" && hours === 12) hours = 0;
+  return hours * 60 + minutes;
+}
+
+export function byDateAndTime<T>(date: (item: T) => string, time: (item: T) => string) {
+  return (a: T, b: T) => date(a).localeCompare(date(b)) || startMinutes(time(a)) - startMinutes(time(b));
+}
+
 export function timeLabel(value: string): string {
   const text = value.trim();
   const match = /^(\d{1,2}):(\d{2})(?::\d{2})?$/.exec(text);

@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, useMemo, useState } from "react";
-import { countWord, MAX_EXTRA_CHILDREN, timeLabel } from "@/lib/privateSessionForm";
+import { byDateAndTime, countWord, MAX_EXTRA_CHILDREN, timeLabel } from "@/lib/privateSessionForm";
 import { PrivacyNote } from "@/app/_components/PrivacyNote";
 import { dayNote, workingDaysLabel } from "@/lib/workingDays";
 import { SlotCalendar } from "./SlotCalendar";
@@ -72,7 +72,7 @@ export function PrivateSessionBooking({
 
   const service = services.find((s) => s.slug === serviceSlug) ?? null;
   const coach = coaches.find((c) => c.id === coachId) ?? null;
-  const slots = coach?.slots ?? [];
+  const slots = useMemo(() => [...(coach?.slots ?? [])].sort(byDateAndTime((s: BookingSlot) => s.date, (s) => s.startTime)), [coach]);
   // Bex, 11 Dec 2026: a coach with open times is booked from a calendar of
   // those times only; a coach with none (or "any coach") keeps
   // suggest-a-time.

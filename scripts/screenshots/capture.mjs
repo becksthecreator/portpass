@@ -216,6 +216,11 @@ const SHOTS = [
   ["book-easy-more-390", "anon", "/futprep/book?coach=test-delete-coach-kai", ".book-extra", null, addChildAndDetails],
   ["book-easy-sent-390", "anon", "/futprep/book?coach=test-delete-coach-kai", ".book-next-step", null, sendBooking],
   ["book-easy-any-coach-390", "anon", "/futprep/book", ".private-session-two"],
+  // The coaches page (Bex, 12 Dec 2026): each card's next open time and a
+  // Book button to the same calendar form; no drawer of slots.
+  ["coaches-cards-390", "anon", "/futprep/coaches", "#test-delete-coach-kai .coach-availability"],
+  ["coaches-cards-1440", "anon", "/futprep/coaches", null],
+  ["coaches-book-from-card-390", "anon", "/futprep/coaches", ".slot-calendar", "#test-delete-coach-kai .coach-book-actions a"],
   // Brief 31 (D): a child's Progress Passport opened on the roster, and the
   // family's lookup once it is shared.
   ["brief31-passport-roster-375", "test-coach", `/futprep/staff/coach?session=${fixture.sessionId}`, ".passport-body", ".passport-panel > summary"],
