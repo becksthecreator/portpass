@@ -53,11 +53,12 @@ describe("buildOwnersView: registered, paid and owes", () => {
     expect(view.owes.map((o) => o.child)).toEqual(["New"]);
   });
 
-  it("adds a private session that has happened and is not paid, but not one still ahead", () => {
+  it("adds an unpaid private session from the day after it, not today's or one ahead", () => {
     const view = build({
       privates: [
         priv({ id: 1, requested_date: "2026-12-15", child_name: "Past", paid_cents: 3000 }),
         priv({ id: 2, requested_date: "2026-12-19", child_name: "Ahead" }),
+        priv({ id: 5, requested_date: "2026-12-16", child_name: "Today" }),
         priv({ id: 3, requested_date: "2026-12-10", child_name: "Paid", payment_status: "paid", paid_cents: 8000 }),
         priv({ id: 4, requested_date: "2026-12-10", child_name: "Declined", status: "declined" }),
       ],

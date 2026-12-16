@@ -144,10 +144,10 @@ export function buildOwnersView(input: {
   const privatePlace = (p: OwnerPrivateSession) => p.location_name?.trim() || p.location_preference?.trim() || NO_PLACE;
   const privateInPlace = (p: OwnerPrivateSession) => input.locationId === null || (p.location_id ?? null) === input.locationId;
 
-  // A private session owes once it has happened (today or before) and isn't
-  // paid in full; a booked one ahead is not yet owed.
+  // A private session owes from the day after it, if it isn't paid in full:
+  // today's is usually paid at the session, and one ahead is not yet owed.
   for (const p of input.privates) {
-    if (!privateInPlace(p) || !BOOKED.has(p.status) || p.requested_date > input.today) continue;
+    if (!privateInPlace(p) || !BOOKED.has(p.status) || p.requested_date >= input.today) continue;
     if (PAID_UP.has(p.payment_status)) continue;
     const owed = balance(p.price_cents ?? 0, p.paid_cents);
     if (owed > 0) owes.push({ key: `p:${p.id}`, child: p.child_name, what: `Private session, ${p.requested_date}`, place: privatePlace(p), balanceCents: owed });

@@ -8,7 +8,7 @@
   - **Totals:** registered, paid in full, how many owe and the amount outstanding, and private-session requests waiting for an answer.
   - **This week:** Monday to Sunday (Nassau date). Each day's scheduled classes appear with the number expected, and each accepted private session with its time, child, coach and place.
   - **Registered:** one row per programme and live term, giving its place, how many are registered, paid and owing (with the amount), and how many are on trial.
-  - **Still to pay:** a child's name, what it's for, the place and the balance, largest first. A private session counts here once it has happened and isn't paid in full.
+  - **Still to pay:** a child's name, what it's for, the place and the balance, largest first. A private session counts here from the day after it, if it isn't paid in full (today's is usually paid at the session).
 - **Links to the page** from the CEO overview and the registration desk headers.
 - **Children's details (rule 3):** a child appears by name only. No parent contact, and no health, emergency or pickup detail, reaches the page. The view is built from the desk's list rows (`lib/futprepOwners.ts`), and a test checks that no such field is in its output.
 
