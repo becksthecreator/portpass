@@ -15,7 +15,7 @@ const PLACE_KEY = "futprep-my-times-place";
 // My times (private sessions PR 1): pick days, times and dates, see the
 // count, add. Then tap a time to block it or open it again. Booked times
 // are locked. The server takes the coach from the login.
-export function MyTimesManager({ initial, places, workingDays, today }: { initial: MyOpenTime[]; places: Place[]; workingDays: number[]; today: string }) {
+export function MyTimesManager({ initial, places, workingDays, daysAway = [], today }: { initial: MyOpenTime[]; places: Place[]; workingDays: number[]; daysAway?: string[]; today: string }) {
   const [times, setTimes] = useState(initial);
   const [weekdays, setWeekdays] = useState<number[]>(workingDays);
   const [chosenTimes, setChosenTimes] = useState<string[]>([]);
@@ -33,7 +33,8 @@ export function MyTimesManager({ initial, places, workingDays, today }: { initia
   }, [places]);
 
   const allDates = useMemo(() => openTimeDates({ from, until, weekdays }), [from, until, weekdays]);
-  const dates = allDates.filter((d) => !skip.includes(d));
+  // A day away gets no times, so it is left out of the count and shown as away.
+  const dates = allDates.filter((d) => !skip.includes(d) && !daysAway.includes(d));
   const count = dates.length * chosenTimes.length;
   const tooMany = count > MAX_OPEN_TIMES;
 
@@ -109,7 +110,9 @@ export function MyTimesManager({ initial, places, workingDays, today }: { initia
           <fieldset className="my-times-chips my-times-skip">
             <legend>Tap a date to skip it</legend>
             {allDates.map((date) => (
-              <button key={date} type="button" aria-pressed={!skip.includes(date)} onClick={() => setSkip((s) => toggle(s, date))}>{dayLabel(date)}</button>
+              daysAway.includes(date)
+                ? <button key={date} type="button" className="is-away" disabled aria-pressed={false}>{dayLabel(date)} · away</button>
+                : <button key={date} type="button" aria-pressed={!skip.includes(date)} onClick={() => setSkip((s) => toggle(s, date))}>{dayLabel(date)}</button>
             ))}
           </fieldset>
         )}

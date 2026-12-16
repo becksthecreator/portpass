@@ -46,7 +46,7 @@ export default async function MyTimesPage() {
           <p>The times parents can pick when they book you. Choose the days and start times, the dates, and where. Tap a time later to block it.</p>
         </div>
         {days ? (
-          <MyTimesManager initial={times} places={places} workingDays={workingDays} today={today} />
+          <MyTimesManager initial={times} places={places} workingDays={workingDays} daysAway={days.daysAway} today={today} />
         ) : (
           <div className="dashboard-empty">
             <h3>Your login isn&rsquo;t linked to a coach profile yet.</h3>

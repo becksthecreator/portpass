@@ -15,7 +15,7 @@ This is PR 1 of the four private-session PRs that HQ approved for Bex: open time
     - **Booked** times are locked ("ask the desk to move it").
     - Past times are left alone.
     - A time closed by a day away opens again only with the day, on My days.
-- **Days away are skipped.** A date the coach is away gets no open times, and the message says how many dates were skipped. Times already posted are left as they were.
+- **Days away are skipped.** A date the coach is away shows as "away" in the date chips, is left out of the count, and gets no open times. The server skips it too. Times already posted are left as they were.
 - **The coach always comes from the login**, never from the request, as on My days. `/api/futprep/staff/my-times`:
   - `POST` adds times. It refuses a coach id in the body, helpers, and a login with no linked coach profile. The place must be one of Futprep's by id; free text is not taken.
   - `PATCH` blocks or opens one of the coach's own times. The update runs only from the state just read, so a time booked in the meantime stays booked.

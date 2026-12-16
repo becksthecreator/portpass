@@ -10,6 +10,7 @@
 }
 .my-times-chips button[aria-pressed="true"] { background: #fff; border-color: #fff; color: #121212; }
 .my-times-skip button[aria-pressed="false"] { opacity: 0.45; text-decoration: line-through; }
+.my-times-skip button.is-away { cursor: not-allowed; text-decoration: none; }
 .my-times-range { display: grid; gap: 12px; grid-template-columns: 1fr 1fr; margin-top: 18px; }
 .my-times-range label,
 .my-times-place { display: grid; gap: 6px; }
