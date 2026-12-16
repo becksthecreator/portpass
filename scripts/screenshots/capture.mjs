@@ -219,11 +219,6 @@ const SHOTS = [
   ["brief31-inbox-coach-375", "test-coach", "/futprep/staff/private-sessions", ".private-request-card"],
   ["brief31-inbox-desk-375", "test-desk", "/futprep/staff/private-sessions", ".private-request-card"],
   ["brief31-my-days-375", "test-coach", "/futprep/staff/my-days", ".my-days-card"],
-  // My times (private sessions PR 1, 16 Dec 2026): the chips and the live
-  // count, then the coach's times with one blocked.
-  ["my-times-pick-390", "test-coach", "/futprep/staff/my-times", ".my-times-count", null, pickOpenTimes],
-  ["my-times-added-390", "test-coach", "/futprep/staff/my-times", ".my-times-list", null, addAndBlockOpenTime],
-  ["my-times-1440", "test-coach", "/futprep/staff/my-times", null, null, pickOpenTimes],
   // Class feed (Nov 2026): a coach's posting screen, and the parents' page
   // (the TEST platform owner is the parent of one TEST child).
   ["class-feed-staff-375", "test-coach", "/futprep/staff/feed", ".class-feed-list"],
@@ -410,6 +405,13 @@ const SHOTS = [
   ["rule3-desk-list-375", "test-ceo", "/futprep/staff/admin", ".staff-registration-card"],
   ["rule3-desk-list-1440", "test-ceo@1440", "/futprep/staff/admin", ".staff-registration-card"],
   ["rule3-business-registration-375", "admin", `/business/test-delete-photo-booth/registrations/${fixture.businessRegistrationId}`, ".account-details"],
+  // My times (private sessions PR 1, 16 Dec 2026): the chips and the live
+  // count, then the coach's times with one blocked.
+  // Last: adding times gives TEST Coach Bex open times, which would change
+  // the earlier shots of Bex's booking form (suggest-a-time, the place).
+  ["my-times-pick-390", "test-coach", "/futprep/staff/my-times", ".my-times-count", null, pickOpenTimes],
+  ["my-times-added-390", "test-coach", "/futprep/staff/my-times", ".my-times-list", null, addAndBlockOpenTime],
+  ["my-times-1440", "test-coach", "/futprep/staff/my-times", null, null, pickOpenTimes],
 ];
 
 // RFC 6238: the six-digit code an authenticator app would show right now.
