@@ -1,0 +1,31 @@
+/* The Owners page. Phone first: one column at 375px, no horizontal scroll. */
+.owners-page .owners-totals{grid-template-columns:repeat(4,1fr)}
+.owners-places{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}
+.owners-places a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font-size:.8rem;font-weight:800;text-decoration:none}
+.owners-places a[aria-current="page"]{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.owners-empty{color:var(--muted);margin:0}
+.owners-week{list-style:none;margin:0;padding:0;display:grid;gap:18px}
+.owners-week h3{font-size:.72rem;font-weight:900;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin:0 0 8px}
+.owners-week li[aria-current="date"] h3{color:var(--ink)}
+.owners-week ul,.owners-owes{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.owners-week ul li,.owners-owes li{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:12px;border:1px solid var(--line)}
+.owners-owes li{grid-template-columns:1fr auto}
+.owners-week strong,.owners-owes strong,.owners-row strong{display:block;font-size:.92rem}
+.owners-week small,.owners-owes small,.owners-row small{display:block;color:var(--muted);font-size:.72rem;line-height:1.4;overflow-wrap:anywhere}
+.owners-time{font-weight:800;font-size:.8rem;white-space:nowrap;min-width:64px}
+.owners-count{font-weight:800;font-size:.85rem;white-space:nowrap;text-align:right}
+.owners-table{display:grid;gap:0}
+.owners-row{display:grid;grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr));gap:10px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.owners-row>span:not(:first-child){text-align:right;font-weight:800;font-size:.85rem}
+.owners-row-head{border-top:0;padding-top:0}
+.owners-row-head span{color:var(--muted);font-size:.62rem;font-weight:900;text-transform:uppercase}
+@media(max-width:620px){
+  .owners-page .owners-totals{grid-template-columns:repeat(2,1fr)}
+  .owners-page .ceo-summary-grid article{min-height:0;padding:14px}
+  .owners-page .ceo-summary-grid strong{font-size:1.8rem}
+  .owners-page .ceo-panel{padding:16px}
+  .owners-page .ceo-panel-head{flex-direction:column;align-items:flex-start;gap:8px}
+  .owners-page .ceo-panel-head h2{font-size:1.6rem}
+  .owners-row{grid-template-columns:minmax(0,1.6fr) repeat(3,minmax(0,1fr));gap:6px}
+  .owners-time{min-width:0}
+}
