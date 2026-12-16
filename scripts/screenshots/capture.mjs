@@ -132,6 +132,34 @@ const closeBrowseMenu = async (page) => {
 // that checks something after it loads is shot once it has the answer.
 const settled = async () => {};
 
+// The easy booking form: tap the first open time; then a child's age,
+// another child and the optional details; then send a TEST request (TEST
+// addresses only: never emailed).
+const pickTime = async (page) => {
+  await page.locator(".book-times button").first().click();
+  await page.locator(".book-summary.is-set").waitFor({ timeout: 10_000 });
+  // Let the pressed button's colour change (140 ms) finish before the shot.
+  await page.waitForTimeout(400);
+};
+const addChildAndDetails = async (page) => {
+  await pickTime(page);
+  await page.locator(".book-chips button", { hasText: /^7$/ }).click();
+  await page.locator(".book-add").click();
+  await page.locator(".book-extra input").first().fill("TEST Sam");
+  await page.locator(".book-extra input").nth(1).fill("5");
+  await page.locator(".book-details-toggle").click();
+};
+const sendBooking = async (page) => {
+  await pickTime(page);
+  await page.locator("input[name=parentName]").fill("TEST Parent Book (delete)");
+  await page.locator("input[name=parentPhone]").fill("242-555-0150");
+  await page.locator("input[name=parentEmail]").fill("test-delete-book@test.portpass.local");
+  await page.locator("input[name=childName]").fill("TEST Mia");
+  await page.locator(".book-chips button", { hasText: /^8$/ }).click();
+  await page.locator(".private-session-submit").click();
+  await page.locator(".book-next-step").waitFor({ timeout: 30_000 });
+};
+
 const SHOTS = [
   ["brief12-roster-coaches-today-375", "test-coach", `/futprep/staff/coach?session=${fixture.sessionId}`, ".coach-ratio"],
   // Brief 13: Alex's Coach pay view, a coach's own view, and who coached.
@@ -180,6 +208,14 @@ const SHOTS = [
   ["brief31-ops-private-rates-375", "test-desk", "/futprep/staff/ops", "#ops-pay"],
   ["brief31-pay-private-375", "test-coach", "/futprep/staff/pay", "#pay-private"],
   ["brief31-book-place-375", "anon", "/futprep/book?coach=test-delete-coach-bex", ".private-session-two"],
+  // The easy booking form (Bex, 11 Dec 2026): the calendar of open days,
+  // a time picked, another child and the details opened, and sent.
+  ["book-easy-390", "anon", "/futprep/book?coach=test-delete-coach-kai", ".slot-calendar"],
+  ["book-easy-1440", "anon", "/futprep/book?coach=test-delete-coach-kai", null],
+  ["book-easy-time-390", "anon", "/futprep/book?coach=test-delete-coach-kai", ".book-summary", null, pickTime],
+  ["book-easy-more-390", "anon", "/futprep/book?coach=test-delete-coach-kai", ".book-extra", null, addChildAndDetails],
+  ["book-easy-sent-390", "anon", "/futprep/book?coach=test-delete-coach-kai", ".book-next-step", null, sendBooking],
+  ["book-easy-any-coach-390", "anon", "/futprep/book", ".private-session-two"],
   // Brief 31 (D): a child's Progress Passport opened on the roster, and the
   // family's lookup once it is shared.
   ["brief31-passport-roster-375", "test-coach", `/futprep/staff/coach?session=${fixture.sessionId}`, ".passport-body", ".passport-panel > summary"],

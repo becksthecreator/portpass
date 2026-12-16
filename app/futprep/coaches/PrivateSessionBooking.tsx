@@ -1,9 +1,12 @@
 "use client";
 
 import { FormEvent, useMemo, useState } from "react";
+import { countWord, MAX_EXTRA_CHILDREN, timeLabel } from "@/lib/privateSessionForm";
 import { PrivacyNote } from "@/app/_components/PrivacyNote";
 import { dayNote, workingDaysLabel } from "@/lib/workingDays";
+import { SlotCalendar } from "./SlotCalendar";
 import steamerStyles from "./SteamerLeft.module.css";
+import "./booking-easy.css";
 
 export type BookingSlot = { id: number; date: string; startTime: string; endTime: string; location: string };
 // blockedDates (brief 31, C2): the coach's days away, as plain dates.
@@ -50,11 +53,19 @@ export function PrivateSessionBooking({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [reference, setReference] = useState("");
+  const [sentChild, setSentChild] = useState("");
   const firstService = (preferredServiceSlug ? services.find((s) => s.slug === preferredServiceSlug) : undefined) ?? services.find((s) => s.kind === defaultKind) ?? services[0] ?? null;
   const [serviceSlug, setServiceSlug] = useState<string>(firstService?.slug ?? "");
   const [coachId, setCoachId] = useState<number | null>(preferredCoachId ?? null);
-  const [slotId, setSlotId] = useState<number | "suggest">("suggest");
+  const [pickingCoach, setPickingCoach] = useState(!coaches.some((c) => c.id === preferredCoachId));
+  const firstDate = (id: number | null) => coaches.find((c) => c.id === id)?.slots[0]?.date ?? null;
+  const [date, setDate] = useState<string | null>(() => firstDate(preferredCoachId ?? null));
+  const [slotId, setSlotId] = useState<number | null>(null);
   const [children, setChildren] = useState(4);
+  const [age, setAge] = useState<number | null>(null);
+  const [otherAge, setOtherAge] = useState(false);
+  const [extras, setExtras] = useState<Array<{ name: string; age: string }>>([]);
+  const [details, setDetails] = useState(false);
   const [suggestedDate, setSuggestedDate] = useState("");
   const [place, setPlace] = useState<string>(places[0] ? String(places[0].id) : "suggest");
   const today = useMemo(() => new Date().toISOString().slice(0, 10), []);
@@ -62,25 +73,43 @@ export function PrivateSessionBooking({
   const service = services.find((s) => s.slug === serviceSlug) ?? null;
   const coach = coaches.find((c) => c.id === coachId) ?? null;
   const slots = coach?.slots ?? [];
+  // Bex, 11 Dec 2026: a coach with open times is booked from a calendar of
+  // those times only; a coach with none (or "any coach") keeps
+  // suggest-a-time.
+  const useCalendar = slots.length > 0;
+  const daySlots = slots.filter((slot) => slot.date === date);
+  const slot = slots.find((s) => s.id === slotId) ?? null;
   // Brief 29, part C: a suggested date must be one of the coach's working
   // days; brief 31 (C2, C3): never a day the coach is away, and a coach with
   // no days set confirms a time. The API enforces the same rules; these are
   // the gentle messages first.
   const workingDays = coach?.workingDays ?? [];
-  const note = coach && slotId === "suggest" ? dayNote({ name: coach.displayName, workingDays, blockedDates: coach.blockedDates ?? [] }, suggestedDate || null) : null;
+  const note = coach && !useCalendar ? dayNote({ name: coach.displayName, workingDays, blockedDates: coach.blockedDates ?? [] }, suggestedDate || null) : null;
   const dayOff = note && note.kind !== "confirm" ? note.message : "";
   const confirmNote = note?.kind === "confirm" ? note.message : "";
   const legacyType = service?.kind === "party" ? "birthday" : defaultKind === "party" ? "birthday" : "private_lesson";
   const variableChildren = service ? (service.maxChildren ?? 1) > (service.minChildren ?? 1) : false;
   const childrenCount = service ? (variableChildren ? Math.min(Math.max(children, service.minChildren ?? 1), service.maxChildren ?? 8) : service.minChildren ?? 1) : 1;
   const totalCents = service?.priceCents === null || service?.priceCents === undefined ? null : service.priceUnit === "per_child" ? service.priceCents * childrenCount : service.priceCents;
+  // Short labels for the segmented service buttons: "30 min" when each
+  // service has its own length, else its name.
+  const lengthsDiffer = new Set(services.map((s) => s.durationMinutes)).size === services.length;
+  const extraCount = extras.length;
+
+  function chooseCoach(id: number | null) {
+    setCoachId(id);
+    setDate(firstDate(id));
+    setSlotId(null);
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setBusy(true);
     setError("");
+    if (useCalendar && !slot) return setError("Pick a day, then a time.");
+    if (age === null) return setError("Pick your child's age.");
+    setBusy(true);
     const form = new FormData(event.currentTarget);
-    const usingSlot = typeof slotId === "number";
+    const childName = String(form.get("childName") ?? "").trim();
     try {
       const response = await fetch("/api/futprep/private-sessions", {
         method: "POST",
@@ -90,19 +119,20 @@ export function PrivateSessionBooking({
           serviceSlug: service?.slug ?? null,
           childrenCount: service ? childrenCount : null,
           preferredCoachId: coachId,
-          availabilityId: usingSlot ? slotId : null,
+          availabilityId: slot ? slot.id : null,
           parentName: form.get("parentName"),
           parentEmail: form.get("parentEmail"),
           parentPhone: form.get("parentPhone"),
-          childName: form.get("childName"),
-          childAge: Number(form.get("childAge")),
-          requestedDate: usingSlot ? "" : form.get("requestedDate"),
-          requestedStartTime: usingSlot ? "" : form.get("requestedStartTime"),
+          childName,
+          childAge: age,
+          extraChildren: extras.map((child) => ({ name: child.name, age: Number(child.age) })),
+          requestedDate: slot ? "" : form.get("requestedDate"),
+          requestedStartTime: slot ? "" : form.get("requestedStartTime"),
           durationMinutes: service?.durationMinutes ?? Number(form.get("durationMinutes") ?? 60),
-          locationId: !usingSlot && place !== "suggest" ? Number(place) : null,
-          locationPreference: !usingSlot && place === "suggest" ? form.get("locationPreference") : "",
-          sessionGoal: form.get("sessionGoal"),
-          notes: form.get("notes"),
+          locationId: !slot && place !== "suggest" ? Number(place) : null,
+          locationPreference: !slot && place === "suggest" ? form.get("locationPreference") ?? "" : "",
+          sessionGoal: form.get("sessionGoal") ?? "",
+          notes: form.get("notes") ?? "",
           utmSource: attribution?.utmSource ?? null,
           utmMedium: attribution?.utmMedium ?? null,
           utmCampaign: attribution?.utmCampaign ?? null,
@@ -112,6 +142,7 @@ export function PrivateSessionBooking({
       });
       const data = (await response.json()) as { referenceCode?: string; error?: string };
       if (!response.ok) throw new Error(data.error ?? "Could not send your request.");
+      setSentChild(childName.split(" ")[0] ?? "");
       setReference(data.referenceCode ?? "Sent");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not send your request.");
@@ -119,6 +150,9 @@ export function PrivateSessionBooking({
       setBusy(false);
     }
   }
+
+  const priceText = service && totalCents !== null ? money(totalCents) : "";
+  const summary = slot && coach ? [dayLabel(slot.date), timeLabel(slot.startTime), coach.displayName, service ? `${service.durationMinutes} min` : "", priceText].filter(Boolean).join(" · ") : "";
 
   const body = <>
         {reference ? <div className="private-session-success">
@@ -155,52 +189,70 @@ export function PrivateSessionBooking({
             <strong>{reference}</strong>
             <span className="request-reference-full">Use it as the transfer reference if you pay by bank.</span>
           </div>
+          {/* One clear next step (Bex, 11 Dec 2026). The name is not carried
+              in the link: addresses end up in logs and analytics. */}
+          <a className="book-next-step" href="/futprep/register">Register {sentChild || "your child"} for a class</a>
           {inline ? <a className="private-session-back" href="/futprep/coaches">Back to the coaches</a> : <button type="button" onClick={() => setOpen(false)}>Done</button>}
         </div> : <>
-          <span className="private-session-kicker">Futprep private sessions &amp; parties</span>
-          <h2>{service?.kind === "party" ? "Book a football party." : "Book a private session."}</h2>
-          <p className="private-session-intro">Pick a service, a coach and one of their open times, or suggest a time. A coach confirms before anything is booked.</p>
+          {/* The page has its own heading; the drawer needs this one. */}
+          {!inline && <>
+            <span className="private-session-kicker">Futprep private sessions &amp; parties</span>
+            <h2>{service?.kind === "party" ? "Book a football party." : "Book a private session."}</h2>
+          </>}
+          <p className="private-session-intro">Pick a day and a time, then tell us who&apos;s coming. A coach confirms before anything is booked.</p>
           {!schemaReady && <p className="private-session-warning">Booking is being connected. Please try again shortly.</p>}
-          <form onSubmit={submit}>
-            {/* Brief 27 (C): the same Pick / Who / Done reading as the Saturday
-                registration; the fields and rules are brief 29's, unchanged. */}
+          <form className="book-easy" onSubmit={submit}>
             <p className="tap-step"><span>1</span>Pick</p>
-            {services.length > 0 ? (
-              <fieldset className="private-session-services">
-                <legend>Service</legend>
-                {services.map((s) => (
-                  <label key={s.slug} className={s.slug === serviceSlug ? "is-selected" : ""}>
-                    <input type="radio" name="service" value={s.slug} checked={s.slug === serviceSlug} onChange={() => setServiceSlug(s.slug)} />
-                    <strong>{s.name}</strong>
-                    <span>{priceLine(s)} · {s.durationMinutes} min</span>
-                  </label>
-                ))}
-              </fieldset>
-            ) : (
+            {services.length > 1 && (
+              <div className="book-field">
+                <p className="book-label" id="book-length">{lengthsDiffer ? "Length" : "Session"}</p>
+                <div className="book-segmented" role="group" aria-labelledby="book-length">
+                  {services.map((s) => (
+                    <button key={s.slug} type="button" aria-pressed={s.slug === serviceSlug} onClick={() => setServiceSlug(s.slug)}>
+                      <strong>{lengthsDiffer ? `${s.durationMinutes} min` : s.name}</strong>
+                      {s.priceCents !== null && <span>{priceLine(s)}</span>}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+            {services.length === 0 && (
               <label><span>Request type</span><select name="requestType" defaultValue={legacyType}><option value="private_lesson">Private lesson</option><option value="birthday">Birthday session</option></select></label>
             )}
-            <label><span>Coach</span>
-              <select value={coachId ?? ""} onChange={(e) => { setCoachId(Number(e.target.value) || null); setSlotId("suggest"); }}>
-                <option value="">Any available coach</option>
-                {coaches.map((c) => <option value={c.id} key={c.id}>{c.displayName}</option>)}
-              </select>
-            </label>
-            {coach && (
-              <fieldset className="private-session-slots">
-                <legend>When</legend>
-                {slots.map((slot) => (
-                  <label key={slot.id} className={slotId === slot.id ? "is-selected" : ""}>
-                    <input type="radio" name="slot" checked={slotId === slot.id} onChange={() => setSlotId(slot.id)} />
-                    {dayLabel(slot.date)} · {slot.startTime}–{slot.endTime}{slot.location ? ` · ${slot.location}` : ""}
-                  </label>
-                ))}
-                <label className={slotId === "suggest" ? "is-selected" : ""}>
-                  <input type="radio" name="slot" checked={slotId === "suggest"} onChange={() => setSlotId("suggest")} />
-                  {slots.length ? "None of these: suggest a time" : "No open times posted yet: suggest a time"}
-                </label>
-              </fieldset>
+            {pickingCoach ? (
+              <label><span>Coach</span>
+                <select value={coachId ?? ""} onChange={(e) => chooseCoach(Number(e.target.value) || null)}>
+                  <option value="">Any available coach</option>
+                  {coaches.map((c) => <option value={c.id} key={c.id}>{c.displayName}{c.slots.length ? "" : " (suggest a time)"}</option>)}
+                </select>
+              </label>
+            ) : coach && (
+              <p className="book-coach">With <strong>{coach.displayName}</strong> <button type="button" className="book-link-button" onClick={() => setPickingCoach(true)}>change</button></p>
             )}
-            {slotId === "suggest" && (
+
+            {useCalendar ? (
+              <>
+                <div className="book-field">
+                  <p className="book-label">Day</p>
+                  <SlotCalendar key={coachId ?? 0} slots={slots} selected={date} onSelect={(d) => { setDate(d); setSlotId(null); }} />
+                </div>
+                <div className="book-field">
+                  <p className="book-label" id="book-times">Times{date ? `: ${dayLabel(date)}` : ""}</p>
+                  <div className="book-times" role="group" aria-labelledby="book-times">
+                    {daySlots.length === 0 ? <p className="book-hint">Tap an open day to see its times.</p> : daySlots.map((s) => (
+                      <button key={s.id} type="button" aria-pressed={s.id === slotId} onClick={() => setSlotId(s.id)}>{timeLabel(s.startTime)}</button>
+                    ))}
+                  </div>
+                </div>
+                <div className={`book-summary${slot ? " is-set" : ""}`} aria-live="polite">
+                  {slot ? <>
+                    <strong>{summary}</strong>
+                    {slot.location && <span>{slot.location}</span>}
+                    {extraCount > 0 && <span>{priceText ? `${priceText} is the price for one. ` : ""}The coach confirms the price for {countWord(extraCount + 1)}.</span>}
+                  </> : <span>Pick a time to see your session here.</span>}
+                </div>
+              </>
+            ) : (
               <div className="private-session-two">
                 <label><span>Suggested date</span><input name="requestedDate" type="date" min={today} required value={suggestedDate} onChange={(e) => setSuggestedDate(e.target.value)} aria-invalid={dayOff ? true : undefined} /></label>
                 {coach && workingDays.length > 0 && <p className="private-session-days">{coach.displayName} works {workingDaysLabel(workingDays)}.</p>}
@@ -209,16 +261,24 @@ export function PrivateSessionBooking({
                 <label><span>Suggested start time</span><input name="requestedStartTime" type="time" required /></label>
               </div>
             )}
+
             <p className="tap-step"><span>2</span>Who</p>
-            <div className="private-session-two">
-              <label><span>Parent / guardian</span><input name="parentName" autoComplete="name" required /></label>
-              <label><span>Phone</span><input name="parentPhone" type="tel" autoComplete="tel" required /></label>
+            <label><span>Your name</span><input name="parentName" autoComplete="name" required /></label>
+            <label><span>Phone</span><input name="parentPhone" type="tel" inputMode="tel" autoComplete="tel" required placeholder="242-555-0123" /></label>
+            {/* Kept required: the reference and the coach's answer go by email. */}
+            <label><span>Email</span><input name="parentEmail" type="email" inputMode="email" autoComplete="email" required /></label>
+            <label><span>Child&apos;s first name</span><input name="childName" autoComplete="off" required /></label>
+            <div className="book-field">
+              <p className="book-label" id="book-age">Child&apos;s age</p>
+              <div className="book-chips" role="group" aria-labelledby="book-age">
+                {Array.from({ length: 12 }, (_, i) => i + 3).map((n) => (
+                  <button key={n} type="button" aria-pressed={!otherAge && age === n} onClick={() => { setOtherAge(false); setAge(n); }}>{n}</button>
+                ))}
+                <button type="button" aria-pressed={otherAge} onClick={() => { setOtherAge(true); setAge(null); }}>Other</button>
+              </div>
+              {otherAge && <label className="book-other-age"><span>Age (1 to 18)</span><input type="number" inputMode="numeric" min="1" max="18" value={age ?? ""} onChange={(e) => setAge(Number(e.target.value) >= 1 && Number(e.target.value) <= 18 ? Number(e.target.value) : null)} /></label>}
             </div>
-            <label><span>Email</span><input name="parentEmail" type="email" autoComplete="email" required /></label>
-            <div className="private-session-two">
-              <label><span>Child&apos;s name</span><input name="childName" required /></label>
-              <label><span>Child&apos;s age</span><input name="childAge" type="number" min="1" max="18" required /></label>
-            </div>
+
             {variableChildren && service && (
               <label><span>How many children?</span>
                 <select value={childrenCount} onChange={(e) => setChildren(Number(e.target.value))}>
@@ -226,31 +286,51 @@ export function PrivateSessionBooking({
                 </select>
               </label>
             )}
-            {!service && (
-              <label><span>Length</span><select name="durationMinutes" defaultValue="60"><option value="30">30 minutes</option><option value="45">45 minutes</option><option value="60">60 minutes</option><option value="90">90 minutes</option><option value="120">120 minutes</option></select></label>
+
+            {!variableChildren && extras.map((child, index) => (
+              <fieldset key={index} className="book-extra">
+                <legend>Child {index + 2}</legend>
+                <label><span>First name</span><input value={child.name} autoComplete="off" required onChange={(e) => setExtras((rows) => rows.map((row, i) => (i === index ? { ...row, name: e.target.value } : row)))} /></label>
+                <label><span>Age</span><input type="number" inputMode="numeric" min="1" max="18" required value={child.age} onChange={(e) => setExtras((rows) => rows.map((row, i) => (i === index ? { ...row, age: e.target.value } : row)))} /></label>
+                <button type="button" className="book-link-button" onClick={() => setExtras((rows) => rows.filter((_, i) => i !== index))}>Remove</button>
+              </fieldset>
+            ))}
+            {!variableChildren && extras.length < MAX_EXTRA_CHILDREN && (
+              <button type="button" className="book-add" onClick={() => setExtras((rows) => [...rows, { name: "", age: "" }])}>+ Add another child</button>
             )}
-            {slotId === "suggest" && places.length > 0 && (
-              <label><span>Where</span>
-                <select value={place} onChange={(e) => setPlace(e.target.value)}>
-                  {places.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-                  <option value="suggest">Suggest a place</option>
-                </select>
-              </label>
-            )}
-            {slotId === "suggest" && place === "suggest" && <label><span>Where would suit you?</span><input name="locationPreference" placeholder="Lyford Cay, home, other…" /></label>}
-            <label><span>{service?.kind === "party" ? "About the party (how many children, the occasion)" : "What should the coach focus on?"}</span><textarea name="sessionGoal" rows={3} placeholder={service?.kind === "party" ? "Up to 15 children, a 7th birthday…" : "Confidence, first touch, shooting…"} /></label>
-            <label><span>Anything else?</span><textarea name="notes" rows={2} /></label>
-            <p className="private-session-days">Please don&apos;t put medical details here. Futprep&apos;s desk will ask for anything the coach needs to know.</p>
-            {service && totalCents !== null && (
+
+            <button type="button" className="book-details-toggle" aria-expanded={details} aria-controls="book-details" onClick={() => setDetails((d) => !d)}>
+              {details ? "Hide details" : "Add details (optional)"}
+            </button>
+            <div id="book-details" className="book-details" hidden={!details}>
+              {!service && (
+                <label><span>Length</span><select name="durationMinutes" defaultValue="60"><option value="30">30 minutes</option><option value="45">45 minutes</option><option value="60">60 minutes</option><option value="90">90 minutes</option><option value="120">120 minutes</option></select></label>
+              )}
+              {!useCalendar && places.length > 0 && (
+                <label><span>Where</span>
+                  <select value={place} onChange={(e) => setPlace(e.target.value)}>
+                    {places.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                    <option value="suggest">Suggest a place</option>
+                  </select>
+                </label>
+              )}
+              {!useCalendar && place === "suggest" && <label><span>Where would suit you?</span><input name="locationPreference" placeholder="Lyford Cay, home, other…" /></label>}
+              <label><span>{service?.kind === "party" ? "About the party (how many children, the occasion)" : "What should the coach focus on?"}</span><textarea name="sessionGoal" rows={3} placeholder={service?.kind === "party" ? "Up to 15 children, a 7th birthday…" : "Confidence, first touch, shooting…"} /></label>
+              <label><span>Anything else?</span><textarea name="notes" rows={2} /></label>
+              <p className="private-session-days">Please don&apos;t put medical details here. Futprep&apos;s desk will ask for anything the coach needs to know.</p>
+            </div>
+
+            {!useCalendar && service && totalCents !== null && (
               <p className="private-session-price">
                 Price: <strong>{money(totalCents)}</strong>
                 {service.priceUnit === "per_child" ? ` (${money(service.priceCents)} per child × ${childrenCount})` : (service.minChildren ?? 1) > 1 && service.perChildCents ? ` (${money(service.perChildCents)} per child)` : ""}.
-                {" "}Pay cash at the session or by bank transfer using your reference.
+                {extraCount > 0 && ` That's for one: the coach confirms the price for ${countWord(extraCount + 1)}.`}
               </p>
             )}
+            <p className="book-pay">Pay cash at the session or by bank transfer using your reference.</p>
             {error && <p className="form-error" role="alert">{error}</p>}
+            <button className="private-session-submit" disabled={busy || !schemaReady || dayOff !== ""} type="submit">{busy ? "Sending…" : "Send request"}</button>
             <PrivacyNote childDetails />
-            <button className="private-session-submit" disabled={busy || !schemaReady || dayOff !== ""} type="submit">{busy ? "Sending…" : "Send request →"}</button>
           </form>
         </>}
   </>;

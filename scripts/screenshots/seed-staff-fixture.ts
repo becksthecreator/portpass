@@ -178,6 +178,31 @@ async function main() {
   const awayDay = iso(weekAhead);
   const { error: awayError } = await db.from("coach_availability").insert({ coach_id: bex, availability_date: awayDay, start_time: "00:00", end_time: "23:59", status: "blocked", location: "", note: "", created_by: MARK });
   if (awayError) throw new Error(`Could not seed Bex's day away: ${awayError.message}`);
+
+  // The easy booking form (11 Dec 2026): the two private sessions that are
+  // published on production (30 and 60 minutes), so the form shows its
+  // segmented length buttons.
+  const { data: haveServices } = await db.from("offerings").select("slug").eq("organization_id", org.id).in("slug", ["private-1on1", "private-60"]);
+  const missing = [
+    { slug: "private-1on1", name: "Private session · 30 min", price_cents: 3500, duration_minutes: 30 },
+    { slug: "private-60", name: "Private session · 60 min", price_cents: 7000, duration_minutes: 60 },
+  ].filter((row) => !(haveServices ?? []).some((have) => have.slug === row.slug));
+  if (missing.length) {
+    const { error: serviceError } = await db.from("offerings").insert(missing.map((row) => ({ ...row, summary: "TEST — delete.", organization_id: org.id, type: "service", price_unit: "per_session", min_children: 1, max_children: 1, is_published: true })));
+    if (serviceError) throw new Error(`Could not seed the TEST private sessions: ${serviceError.message}`);
+  }
+  const { error: publishError } = await db.from("offerings").update({ is_published: true }).eq("organization_id", org.id).in("slug", ["private-1on1", "private-60"]);
+  if (publishError) throw new Error(`Could not publish the TEST private sessions: ${publishError.message}`);
+  // A second public, bookable TEST
+  // coach with open times, like Coach Bex's on production (Mon, Wed and Fri
+  // at 10, 11 and 12), and one in a later month for the calendar's arrows.
+  const { data: kai, error: kaiError } = await db.from("coach_profiles").insert({ organization_id: org.id, slug: "test-delete-coach-kai", display_name: `${MARK} Coach Kai`, nickname: "Coach Kai", member_type: "coach", active: true, public_visible: true, bookable: true, working_days: [1, 3, 5] }).select("id").single();
+  if (kaiError || !kai) throw new Error(`Could not seed the TEST coach with open times: ${kaiError?.message}`);
+  const openDay = (offset: number) => { const day = new Date(weekAhead); day.setUTCDate(day.getUTCDate() + offset); return iso(day); };
+  const openTimes = [0, 2, 4].flatMap((offset) => [["10:00 AM", "11:00 AM"], ["11:00 AM", "12:00 PM"], ["12:00 PM", "1:00 PM"]].map(([start, end]) => ({ coach_id: kai.id, availability_date: openDay(offset), start_time: start, end_time: end, status: "available", location: "Location to be agreed", note: "", created_by: MARK })));
+  openTimes.push({ coach_id: kai.id, availability_date: openDay(35), start_time: "10:00 AM", end_time: "11:00 AM", status: "available", location: "Location to be agreed", note: "", created_by: MARK });
+  const { error: openError } = await db.from("coach_availability").insert(openTimes);
+  if (openError) throw new Error(`Could not seed the TEST open times: ${openError.message}`);
   const requestDay = new Date(weekAhead);
   requestDay.setUTCDate(requestDay.getUTCDate() + 2);
   const request = (n: number, coach: number | null, status: string, minutes: number) => ({
