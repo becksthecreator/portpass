@@ -577,9 +577,10 @@ try {
       });
       if (error) throw new Error(`Could not add the TEST private session for the Owners shots: ${error.message}`);
     }
-    // Late in the run a page can take ~30 s to go quiet, so this gets the
-    // same 60 s as every first load.
-    await page.goto(page.url(), { waitUntil: "networkidle", timeout: 60_000 });
+    // Late in the run the network can take 30 s or more to go quiet, so the
+    // reload waits for the server-rendered page itself; the shot loop then
+    // waits for the focus element.
+    await page.goto(page.url(), { waitUntil: "domcontentloaded", timeout: 60_000 });
   };
   SHOTS.push(
     ["owners-ceo-375", "test-ceo", "/futprep/staff/owners", ".owners-week", null, acceptTodaysPrivate],
