@@ -1,0 +1,34 @@
+/* My times (private sessions PR 1): chips a thumb can hit, 16px inputs so a
+   phone never zooms, and the same look as My days. */
+.my-times-chips { border: 0; display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 0; padding: 0; }
+.my-times-chips legend { font-size: 0.8125rem; font-weight: 800; letter-spacing: 0.06em; margin-bottom: 8px; padding: 0; text-transform: uppercase; }
+.my-times-chips button,
+.my-times-slots button {
+  background: transparent; border: 1.5px solid currentColor; border-radius: 999px; color: inherit; cursor: pointer;
+  font: inherit; font-size: 0.9375rem; font-weight: 700; min-height: 44px; padding: 8px 14px;
+  transition: background-color 140ms ease, color 140ms ease, opacity 140ms ease;
+}
+.my-times-chips button[aria-pressed="true"] { background: #fff; border-color: #fff; color: #121212; }
+.my-times-skip button[aria-pressed="false"] { opacity: 0.45; text-decoration: line-through; }
+.my-times-range { display: grid; gap: 12px; grid-template-columns: 1fr 1fr; margin-top: 18px; }
+.my-times-range label,
+.my-times-place { display: grid; gap: 6px; }
+.my-times-place { margin-top: 18px; }
+.my-times-range span,
+.my-times-place span { font-size: 0.8125rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; }
+.my-times-range input,
+.my-times-place select { font-size: 16px; min-height: 44px; min-width: 0; padding: 8px 10px; }
+.my-times-count { font-size: 1rem; font-weight: 700; margin: 18px 0 0; }
+.my-times-list { display: grid; gap: 16px; list-style: none; margin: 16px 0 0; padding: 0; }
+.my-times-list strong { display: block; margin-bottom: 8px; }
+.my-times-slots { display: flex; flex-wrap: wrap; gap: 8px; }
+.my-times-slots button { align-items: center; border-radius: 12px; display: inline-flex; flex-direction: column; line-height: 1.15; }
+.my-times-slots small { font-size: 0.6875rem; font-weight: 600; opacity: 0.8; }
+.my-times-slots button.is-available { background: #fff; border-color: #fff; color: #121212; }
+.my-times-slots button.is-blocked { border-style: dashed; opacity: 0.7; }
+.my-times-slots button.is-booked { cursor: not-allowed; opacity: 0.55; }
+.my-times-chips button:focus-visible,
+.my-times-slots button:focus-visible { outline: 3px solid #f2a7c3; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  .my-times-chips button, .my-times-slots button { transition: none; }
+}

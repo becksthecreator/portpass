@@ -141,6 +141,24 @@ const pickTime = async (page) => {
   // Let the pressed button's colour change (140 ms) finish before the shot.
   await page.waitForTimeout(400);
 };
+// My times (private sessions PR 1): Mon and Wed, 10 AM and 4 PM, for the
+// live count; then add them and block the first one.
+const pickOpenTimes = async (page) => {
+  for (const label of ["Mon", "Wed"]) {
+    const chip = page.locator(".my-times-chips button", { hasText: new RegExp(`^${label}$`) });
+    if ((await chip.getAttribute("aria-pressed")) !== "true") await chip.click();
+  }
+  for (const time of ["10:00 AM", "4:00 PM"]) await page.locator(".my-times-chips button", { hasText: new RegExp(`^${time}$`) }).click();
+  await page.waitForTimeout(400);
+};
+const addAndBlockOpenTime = async (page) => {
+  await pickOpenTimes(page);
+  await page.locator(".my-times .primary-button").click();
+  await page.locator(".my-times-slots button.is-available").first().waitFor({ timeout: 15_000 });
+  await page.locator(".my-times-slots button.is-available").first().click();
+  await page.locator(".my-times-slots button.is-blocked").first().waitFor({ timeout: 15_000 });
+  await page.waitForTimeout(400);
+};
 const addChildAndDetails = async (page) => {
   await pickTime(page);
   await page.locator(".book-chips button", { hasText: /^7$/ }).click();
@@ -201,6 +219,11 @@ const SHOTS = [
   ["brief31-inbox-coach-375", "test-coach", "/futprep/staff/private-sessions", ".private-request-card"],
   ["brief31-inbox-desk-375", "test-desk", "/futprep/staff/private-sessions", ".private-request-card"],
   ["brief31-my-days-375", "test-coach", "/futprep/staff/my-days", ".my-days-card"],
+  // My times (private sessions PR 1, 16 Dec 2026): the chips and the live
+  // count, then the coach's times with one blocked.
+  ["my-times-pick-390", "test-coach", "/futprep/staff/my-times", ".my-times-count", null, pickOpenTimes],
+  ["my-times-added-390", "test-coach", "/futprep/staff/my-times", ".my-times-list", null, addAndBlockOpenTime],
+  ["my-times-1440", "test-coach", "/futprep/staff/my-times", null, null, pickOpenTimes],
   // Class feed (Nov 2026): a coach's posting screen, and the parents' page
   // (the TEST platform owner is the parent of one TEST child).
   ["class-feed-staff-375", "test-coach", "/futprep/staff/feed", ".class-feed-list"],
