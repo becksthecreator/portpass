@@ -557,6 +557,35 @@ try {
     [`look-b-status-${width}`, "anon", "/futprep/my", ".my-status-page"],
   );
 
+  // The Owners page (16 Dec 2026, HQ for Bex): read-only, for the CEO and
+  // the desk (admin). Taken last, after a TEST private session is accepted
+  // for today, so "This week" shows a class day and a private session. No
+  // earlier shot sees that row.
+  const { data: ownersField } = await supabase.from("programs").select("location_id").eq("slug", "test-delete-kickers").maybeSingle();
+  const acceptTodaysPrivate = async (page) => {
+    const { data: have } = await supabase.from("private_session_requests").select("id").eq("reference_code", "FP-S-TEST5").maybeSingle();
+    if (!have) {
+      const { data: org } = await supabase.from("organizations").select("id").eq("slug", "futprep").single();
+      const { data: bex } = await supabase.from("coach_profiles").select("id").eq("slug", "test-delete-coach-bex").single();
+      const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Nassau" });
+      const { error } = await supabase.from("private_session_requests").insert({
+        reference_code: "FP-S-TEST5", organization_id: org.id, preferred_coach_id: bex.id, assigned_coach_id: bex.id, request_type: "private_lesson",
+        parent_name: "TEST — delete Parent 5", parent_email: "test-delete-private-5@test.portpass.local", parent_phone: "242-555-0115",
+        child_name: "TEST — delete Child 5", child_age: 8, requested_date: today, requested_start_time: "4:00 PM", duration_minutes: 60,
+        location_preference: "", location_id: ownersField?.location_id ?? null, session_goal: "TEST first touch", notes: "", status: "accepted",
+        time_to_confirm: false, price_cents: 8000, accepted_at: new Date().toISOString(),
+      });
+      if (error) throw new Error(`Could not add the TEST private session for the Owners shots: ${error.message}`);
+    }
+    await page.reload({ waitUntil: "networkidle" });
+  };
+  SHOTS.push(
+    ["owners-ceo-375", "test-ceo", "/futprep/staff/owners", ".owners-week", null, acceptTodaysPrivate],
+    ["owners-desk-375", "test-desk", "/futprep/staff/owners", ".owners-owes", null, acceptTodaysPrivate],
+    ["owners-place-375", "test-ceo", `/futprep/staff/owners?place=${ownersField?.location_id ?? 0}`, ".owners-places", null, acceptTodaysPrivate],
+    ["owners-ceo-1440", "test-ceo", "/futprep/staff/owners", ".owners-week", null, acceptTodaysPrivate],
+  );
+
   for (const [name, account, path, focus, press, act] of SHOTS) {
     const started = Date.now();
     let loaded = started;
