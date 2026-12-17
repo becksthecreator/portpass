@@ -63,9 +63,9 @@ async function main() {
   // Logins: an owner (CEO), the desk (admin) and a coach.
   const pinHash = createHash("sha256").update(pin).digest("hex");
   const staff = must(await db.from("staff_members").insert([
-    { organization_id: 1, account_key: "demo-ceo", name: "Sam K.", role: "ceo", pin_hash: pinHash, responsibilities: "", active: true },
-    { organization_id: 1, account_key: "demo-desk", name: "Nia P.", role: "admin", pin_hash: pinHash, responsibilities: "", active: true },
-    { organization_id: 1, account_key: "demo-coach", name: "Coach Jordan T.", role: "coach", pin_hash: pinHash, responsibilities: "", active: true },
+    { organization_id: org.id, account_key: "demo-ceo", name: "Sam K.", role: "ceo", pin_hash: pinHash, responsibilities: "", active: true },
+    { organization_id: org.id, account_key: "demo-desk", name: "Nia P.", role: "admin", pin_hash: pinHash, responsibilities: "", active: true },
+    { organization_id: org.id, account_key: "demo-coach", name: "Coach Jordan T.", role: "coach", pin_hash: pinHash, responsibilities: "", active: true },
   ]).select("id,account_key"), "add the demo logins");
   const coachLogin = staff.find((s) => s.account_key === "demo-coach")!.id;
 
