@@ -10,10 +10,9 @@ name: Demo click-through (invented data)
 
 on:
   workflow_dispatch:
-  # A workflow that isn't on main yet can't be started by hand, so a push to
-  # its own branch runs it until then.
-  push:
-    branches: [feat/futprep-demo-shots]
+
+permissions:
+  contents: read
 
 concurrency:
   group: demo-clickthrough-${{ github.ref }}
