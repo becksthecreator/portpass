@@ -24,11 +24,14 @@ export function PrivateSessionManager({ initialRequests, coaches, services, sche
 
   async function act(id: number, action: string, coachId?: number, targetCoachId?: number, reason?: string) {
     setMessage("");
+    // Accept on an accepted request only changes the coach: the server sends
+    // the parent's email on the first accept alone (db/coaches.ts).
+    const wasAccepted = requests.find((r) => r.id === id)?.status === "accepted";
     const response = await fetch(`/api/futprep/private-sessions/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, coachId, targetCoachId, reason }) });
     const data = (await response.json()) as { error?: string; requests?: PrivateSessionRequest[] };
     if (!response.ok) { setMessage(data.error ?? "Could not update request."); return; }
     if (data.requests) setRequests(data.requests);
-    setMessage(action === "accept" ? "Accepted. The parent has been emailed the time, place, price and payment reference." : "Updated.");
+    setMessage(action === "accept" && wasAccepted ? "Coach updated. The parent was not emailed again." : action === "accept" ? "Accepted. The parent has been emailed the time, place, price and payment reference." : "Updated.");
   }
 
   async function addSlots(event: FormEvent<HTMLFormElement>) {
@@ -85,7 +88,7 @@ export function PrivateSessionManager({ initialRequests, coaches, services, sche
       </div>
       <div className="team-form-two">
         <label><span>For how many weeks *</span><input name="weeks" type="number" min={1} max={26} defaultValue={6} required /></label>
-        <label><span>Where</span><input name="location" placeholder="Lyford Cay Lower Campus Soccer Field" /></label>
+        <label><span>Where</span><input name="location" placeholder="Field or park name" /></label>
       </div>
       <button className="primary-button" disabled={busy || !schemaReady || !slotCoaches.length}>{busy ? "Adding…" : "Add times →"}</button>
       {!slotCoaches.length && !seesAll && <p className="team-manager-hint">Your login isn&rsquo;t linked to a bookable coach profile yet. Ask Alex to link it.</p>}
@@ -108,7 +111,7 @@ export function PrivateSessionManager({ initialRequests, coaches, services, sche
       {/* Completed is final (brief 31 C, QA): no Accept, Decline or Refer. */}
       {request.status !== "completed" && <div className="private-request-actions">
         <select id={`coach-${request.id}`} defaultValue={request.assigned_coach_id ?? request.preferred_coach_id ?? ""}><option value="">Choose coach</option>{bookable.map((coach) => <option value={coach.id} key={coach.id}>{coach.display_name}</option>)}</select>
-        <button disabled={!schemaReady} onClick={() => { const el = document.getElementById(`coach-${request.id}`) as HTMLSelectElement | null; void act(request.id, "accept", seesAll ? Number(el?.value) || undefined : myCoachId ?? undefined); }}>Accept</button>
+        <button disabled={!schemaReady} onClick={() => { const el = document.getElementById(`coach-${request.id}`) as HTMLSelectElement | null; void act(request.id, "accept", seesAll ? Number(el?.value) || undefined : myCoachId ?? undefined); }}>{request.status === "accepted" ? "Change coach" : "Accept"}</button>
         <button disabled={!schemaReady} onClick={() => { const reason = prompt("Why are you declining this request?"); if (reason) void act(request.id, "decline", undefined, undefined, reason); }}>Decline</button>
         <button disabled={!schemaReady} onClick={() => { const el = document.getElementById(`coach-${request.id}`) as HTMLSelectElement | null; const target = Number(el?.value); if (!target) return alert("Choose the coach receiving the referral first."); const note = prompt("Referral note (optional):") ?? ""; void act(request.id, "refer", request.assigned_coach_id ?? undefined, target, note); }}>Refer</button>
         {request.status === "referred" && !request.parent_notified_at && <button disabled={!schemaReady} onClick={() => void act(request.id, "parent_notified")}>Parent informed</button>}
