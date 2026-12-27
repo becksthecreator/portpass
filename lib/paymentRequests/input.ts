@@ -193,7 +193,7 @@ const MESSAGES: Record<string, string> = {
   DUE_DATE_PAST: "The due date can't be in the past.",
   NEEDS_METHOD: "Pick at least one way the customer can pay.",
   NEEDS_GET_PAID: "Add how you get paid first: Payments → Settings.",
-  NEEDS_GET_PAID_METHOD: "Pick at least one way customers can pay you: cash, bank transfer or a Kanoo wallet transfer.",
+  NEEDS_GET_PAID_METHOD: "Pick at least one way customers can pay you: cash or bank transfer.",
   METHOD_NOT_AVAILABLE: "That way of paying isn't available. Card payments are coming with a licensed partner.",
   BANK_NEEDS_DETAILS: "Bank transfer needs the bank, the account name, and the last four digits of the account or your transfer instructions.",
   KANOO_NEEDS_HANDLE: "A Kanoo wallet transfer needs your Kanoo handle or number.",

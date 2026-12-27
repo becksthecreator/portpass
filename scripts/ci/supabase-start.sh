@@ -35,6 +35,13 @@ clean_up() {
   echo "Ports still busy after cleanup:$busy (continuing; the start will say why if it fails)."
 }
 
+# The stack's ports sit in Linux's range for outgoing connections (32768 to
+# 60999), so any other program on the runner can be handed one of them before
+# the stack binds it: 54324 on a first start, twice, on 27 Dec 2026. Reserving
+# them keeps the kernel from giving them out; a port already taken is left to
+# the retries below.
+sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329 || echo "Could not reserve the stack's ports (continuing)."
+
 if supabase start; then exit 0; fi
 
 for attempt in 1 2; do

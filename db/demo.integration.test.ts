@@ -26,7 +26,7 @@ import { getBusinessSessionRoster, listBusinessSessions, markBusinessAttendance 
 import { getBusinessRegistration, listBusinessRegistrations } from "./businessRegistrations";
 import { DEMO_SLUG, ensureDemoBusiness, forgetDemoBusiness, getDemoBusiness, resetDemoBusiness } from "./demo";
 import { getGrowthReport } from "./growth";
-import { getOrganizationListingBySlug, getOrganizationListingForPreview, listCategoryOrganizations, listPublishedOrganizations, listSectionBusinesses } from "./organizations";
+import { getOrganizationListingBySlug, getOrganizationListingForPreview, listCategoryOrganizations, listOpenNowBusinesses, listPublishedOrganizations, listSectionBusinesses } from "./organizations";
 import { customerSaysPaid, getPaymentRequest, getPublicPaymentRequest, listPaymentRequests, listPaymentSetup, markPaymentRequestSent, paymentVolumeReport, recordRequestPayment } from "./paymentRequests";
 import { getRegistrationBusiness } from "./registrationBusiness";
 import { getSiteVisits } from "./siteVisits";
@@ -148,6 +148,8 @@ describe("what the demo holds", () => {
 describe("the demo is never public", () => {
   it("is in no listing, section, search source or registration form", async () => {
     expect((await listPublishedOrganizations()).some((o) => o.slug === DEMO_SLUG)).toBe(false);
+    // The home page's "Open now" strip.
+    expect((await listOpenNowBusinesses()).some((o) => o.slug === DEMO_SLUG)).toBe(false);
     expect((await listSectionBusinesses("sports-fitness")).some((o) => o.slug === DEMO_SLUG)).toBe(false);
     expect((await listCategoryOrganizations("sports-fitness")).some((o) => o.slug === DEMO_SLUG)).toBe(false);
     expect(await getOrganizationListingBySlug(DEMO_SLUG)).toBeNull();

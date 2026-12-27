@@ -1,7 +1,7 @@
 import "server-only";
 import { notFound } from "next/navigation";
 import { NextResponse } from "next/server";
-import { currentFutprepStaffName, currentFutprepStaffRole, requireFutprepStaff } from "@/app/futprep/staff-auth";
+import { currentFutprepActor, currentFutprepStaffRole, requireFutprepStaff } from "@/app/futprep/staff-auth";
 import { getOrganizationSummary } from "@/db/accounts";
 import { memberCanManagePayments, type Actor } from "@/db/paymentRequests";
 import type { DemoBusiness } from "@/db/demo";
@@ -67,13 +67,15 @@ function businessAccess(access: OrgAccess): PaymentsAccess {
 async function futprepAccess(role: string): Promise<PaymentsAccess | null> {
   const org = await getOrganizationSummary({ slug: FUTPREP_SLUG });
   if (!org) return null;
-  const name = (await currentFutprepStaffName()) ?? `Futprep ${role}`;
+  // The PortPass owner acting as CEO is recorded by user id and name.
+  const who = await currentFutprepActor();
+  const name = who?.name ?? `Futprep ${role}`;
   return {
     orgId: org.id,
     orgName: org.name,
     orgSlug: org.slug,
     door: "futprep_staff",
-    actor: { userId: null, name },
+    actor: { userId: who?.userId ?? null, name },
     actorEmail: null,
     canEditSettings: true,
     canManageTeam: false,

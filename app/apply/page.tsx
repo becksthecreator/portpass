@@ -5,7 +5,7 @@ import { SiteHeader } from "@/app/_components/SiteHeader";
 import { SiteFooter } from "@/app/_components/SiteFooter";
 import { listPlans } from "@/db/pricing";
 import type { PricingPlan } from "@/lib/pricingFormat";
-import { Scorecard, Ticket, type ScoreRow } from "@/app/_components/ticket/Ticket";
+import { Scorecard, type ScoreRow } from "@/app/_components/ticket/Ticket";
 import { portpassWhatsAppUrl } from "@/lib/contact";
 import "./first-look.css";
 
@@ -75,11 +75,12 @@ export default async function ApplyPage() {
       <div className="fl">
         <div className="fl-left">
           <div className="fl-words">
-            <p className="fl-kicker">For Nassau businesses</p>
+            <p className="fl-kicker">For Bahamian businesses</p>
             <h1>Your free <br />First <span>Look.</span></h1>
             <p className="fl-sub">We look at your business the way a new customer does. Then we show you what we found.</p>
           </div>
-          <Ticket top="First Look" topRight="No cost" title="About 30 minutes" line="At your business or on a call · One-page scorecard after" stubLabel="Pass" stubValue="FREE" stubFoot="No obligation" stamp="Free" />
+          {/* Plain words in place of the old "Pass FREE" stub (website check, 3 Dec). */}
+          <p className="fl-facts"><b>Free.</b> About 30 minutes, at your business or on a call. You get a one-page scorecard after, and there&rsquo;s no obligation.</p>
           <a className="home-button fl-phone-only" href="#book">Book my free First Look</a>
           <DmFirstLook className="fl-phone-only" />
           <Scorecard rows={SCORE_ROWS} foot="Example scorecard. Yours is about your business, plus the two or three fixes we'd make first." />

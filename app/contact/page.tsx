@@ -23,7 +23,7 @@ export default function ContactPage() {
       <section className="form-intro">
         <div className="eyebrow"><span className="eyebrow-dot" />Contact</div>
         <h1>Talk to us.</h1>
-        <p>Questions about booking with one of our businesses, or about listing your own &mdash; either way, this is how to reach us.</p>
+        <p>Questions about a booking, or about putting your business on PortPass? Reach us here.</p>
       </section>
       <article className="legal-body">
         <h2>General enquiries</h2>
@@ -34,10 +34,10 @@ export default function ContactPage() {
         </p>
 
         <h2>Booking a specific business</h2>
-        <p>If your question is about a specific booking &mdash; a Futprep program or another club&rsquo;s class &mdash; that business&rsquo;s own page has the fastest way to reach them directly.</p>
+        <p>If your question is about a booking you made, the business&rsquo;s own page has the fastest way to reach them directly.</p>
 
         <h2>Listing your business</h2>
-        <p>If you run a Bahamian business and want to list with PortPass, start on our <a href="/apply">apply page</a> instead of here &mdash; it goes straight to the right form.</p>
+        <p>If you run a Bahamian business, start on our <a href="/business">For business page</a>. It explains what we do and books your free First Look.</p>
 
         <h2>Where we&rsquo;re based</h2>
         <p>PortPass Bahamas Technologies, Nassau, The Bahamas.</p>

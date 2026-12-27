@@ -4,7 +4,8 @@ import { Suspense, type ReactNode } from "react";
 import { RegistrationForm } from "../../RegistrationForm";
 import { openReturnLink } from "@/db/registrations";
 import { EMPTY_ATTRIBUTION } from "@/lib/attribution";
-import { FUTPREP_SITE } from "@/lib/futprepOffSite";
+import { FUTPREP_PORTPASS_PAGE } from "@/lib/futprepOffSite";
+import { MATCHDAY_ID, matchdayStyle } from "@/app/futprep/matchdayLook";
 import { loadFutprepHowToPay } from "@/db/futprepHowToPay";
 
 // A returning family's early-access link (brief 06 v2, Part C). Staff send
@@ -24,12 +25,12 @@ type Params = Promise<{ token: string }>;
 
 function Shell({ children }: { children: ReactNode }) {
   return (
-    <main className="registration-page futprep-theme">
+    <main id={MATCHDAY_ID} className="registration-page futprep-theme" style={matchdayStyle}>
       <header className="site-header form-header registration-header">
         <Link className="brand" href="/"><BrandLogo /></Link>
         <div className="registration-header-right">
           <div className="futprep-program-brand compact"><img src="/futprep-logo.png" alt="Futprep Athletics" /><span><b>FUTPREP ATHLETICS</b><small>Early access for Futprep families</small></span></div>
-          <a className="header-link" href={FUTPREP_SITE}>Futprep home</a>
+          <a className="header-link" href={FUTPREP_PORTPASS_PAGE}>Futprep home</a>
         </div>
       </header>
       {children}

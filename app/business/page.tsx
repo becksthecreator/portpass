@@ -9,11 +9,11 @@ import { portpassWhatsAppUrl } from "@/lib/contact";
 import { getSectionTiles } from "@/lib/navSections";
 import { getBusinessProof } from "@/db/businessProof";
 import { proofSentence } from "@/lib/businessProof";
-import { Board, Ticket } from "@/app/_components/ticket/Ticket";
 
-// The kinds of business on the board (Site Design, 24 Nov), each
-// "Opening soon" (Bex, 25 Nov): none is claimed to be live.
-const BOARD = ["Salons", "Barbers", "Gyms", "Restaurants", "Tours", "Events"].map((name) => ({ name, status: "Opening soon" }));
+// Website check (3 Dec): this is the one "For business" door (header,
+// footer and phone menu all link here), and it ends with "Book a free
+// First Look" to /apply. No ticket mock-up, no "Opening soon" board, no
+// Kanoo ("dont mention kanoo yet", Bex).
 import "@/app/phase1.css";
 
 // No openGraph here on purpose: the root file-based image is inherited
@@ -23,17 +23,17 @@ import "@/app/phase1.css";
 export const revalidate = 300;
 
 export const metadata = {
-  title: "PortPass for Business | Your bookings and payments in one place",
+  title: "PortPass for business | A new set of eyes for your business",
   description: "One link with your prices, photos and a booking button. Send us your photos and prices on WhatsApp, we build your page, you share one link.",
   alternates: { canonical: "/business" },
 };
 
-const WHATSAPP_HREF = portpassWhatsAppUrl("Hi PortPass — I run a business and want to get listed.");
+const WHATSAPP_HREF = portpassWhatsAppUrl("Hi PortPass, I run a business and want to get listed.");
 
 const STEPS = [
   ["Send us your photos and prices on WhatsApp", "A few photos, what you offer and what it costs. That's the whole form."],
   ["We build your page", "Your listing goes up on PortPass with a booking button, built from what you sent."],
-  ["Share one link", "In your bio, your status and your replies. Bookings and payments land in one place."],
+  ["Share one link", "In your bio, your status and your replies. Bookings and payment records land in one place."],
 ] as const;
 
 // The product, as three real screens (brief 18, A7). Until the demo
@@ -48,7 +48,7 @@ const SHOTS = [
 // Plain answers to what a business asks first. Nothing here says card
 // payments work: they don't yet.
 const FAQS: Array<{ q: string; a: ReactNode }> = [
-  { q: "How do customers pay me?", a: <>Straight to you: cash, bank transfer or a Kanoo wallet transfer. PortPass never holds your money. You send a payment request, the customer pays you the way you choose, and you mark it paid. Card payments are not available yet.</> },
+  { q: "How do customers pay me?", a: <>Straight to you, by cash or bank transfer. PortPass never holds your money. You send a payment request, the customer pays you the way you choose, and you mark it paid. Card payments are not available yet.</> },
   { q: "Do I need a website?", a: <>No. Your PortPass page is one link with your prices, your photos and a booking button. If you already have a website, link to your page from it.</> },
   { q: "What does it cost?", a: <>The first look is free. After it, we quote a price that fits your business. How it works is on the <Link href="/pricing">pricing page</Link>.</> },
   { q: "Who builds my page?", a: <>We do. Send us your photos and prices on WhatsApp and one of us builds it, then shows it to you before it goes live.</> },
@@ -67,8 +67,8 @@ export default async function BusinessPage() {
       <section className="biz-hero biz-hero-ticket">
         <div className="biz-hero-words">
           <span className="home-eyebrow">PortPass for business</span>
-          <h1>Your bookings and payments in one place, <span>not lost in WhatsApp.</span></h1>
-          <p>One link with your prices, your photos and a booking button. We build it for you; you share it everywhere you already talk to customers.</p>
+          <h1>A new set of eyes <span>for your business.</span></h1>
+          <p>We look at how your business runs, then set up what it needs: one link with your prices, your photos and a booking button, and a record of who has paid. We build it for you, and you share it wherever you already talk to customers.</p>
           <div className="biz-actions">
             <Link className="home-button" href="/apply">Book a free First Look</Link>
             <a className="home-button home-button-light" href={WHATSAPP_HREF} target="_blank" rel="noopener noreferrer">Message us on WhatsApp</a>
@@ -76,11 +76,10 @@ export default async function BusinessPage() {
           <p className="auth-alt">Want to see it first? <Link href="/demo">Try a demo business →</Link></p>
           <p className="auth-alt">Already on PortPass? <Link href="/login?next=%2Fbusiness%2Fsetup">Sign in to manage your listing.</Link></p>
         </div>
-        {/* The ad's first ticket and the board (Site Design, 24 Nov). Decorative:
-            the words beside them say it all. */}
+        {/* A real screen from the demo business (made-up names), in place of
+            the old ticket mock-up. Decorative: the words beside it say it all. */}
         <div className="biz-hero-stack" aria-hidden="true">
-          <Ticket top="Your business" topRight="Nassau" title="Saturday, 10:30" line="Found on PortPass · Booked in a minute" stubLabel="Ticket" stubValue="0001" stubFoot="Admit one" stamp="Booked" />
-          <Board rows={BOARD} label="Kinds of business opening soon" />
+          <div className="biz-shot-frame biz-hero-shot"><Image src="/brand/product/shot-requests.png" alt="" fill sizes="(max-width: 760px) 340px, 360px" /></div>
         </div>
       </section>
 
@@ -98,7 +97,7 @@ export default async function BusinessPage() {
       <section className="home-how" id="how-it-works">
         <div className="home-section-heading">
           <span className="home-eyebrow">How it works</span>
-          <h2>Three steps. No forms to fill.</h2>
+          <h2>Three steps. Send us what you have on WhatsApp.</h2>
         </div>
         <div className="biz-steps">
           {STEPS.map(([title, copy], index) => (
@@ -130,11 +129,11 @@ export default async function BusinessPage() {
       <section className="biz-pricing" id="pricing">
         <div className="home-section-heading">
           <span className="home-eyebrow">Pricing</span>
-          <h2>Priced for your business.</h2>
+          <h2>Quoted for your business.</h2>
         </div>
         <div className="biz-pricing-notes">
           <span>The first look is free. After it, we quote a price that fits your business.</span>
-          <span>Cash, bank transfer and Kanoo wallet transfers work today, paid straight to you. Card payments are not available yet.</span>
+          <span>Cash and bank transfer work today, paid straight to you. Card payments are not available yet.</span>
         </div>
         <p className="biz-pricing-more"><Link href="/pricing">How pricing works →</Link></p>
       </section>
@@ -153,23 +152,21 @@ export default async function BusinessPage() {
       </section>
 
       <section className="biz-founders" aria-label="The founders">
-        {/* Photo slot: swap this placeholder for the founders' photo once it exists. */}
-        <div className="biz-founders-photo" aria-hidden="true">A &amp; A</div>
         <div>
           <span className="home-eyebrow">Who you&rsquo;re talking to</span>
           <h2>Antonio and Adon Beckford</h2>
-          <p>The brothers behind PortPass, in Nassau. When you message us, it&rsquo;s one of us who replies — and one of us who builds your page.</p>
+          <p>The brothers behind PortPass, in Nassau. When you message us, one of us replies, and one of us builds your page.</p>
         </div>
       </section>
 
       <section className="home-business">
         <div>
-          <span className="home-eyebrow">Ready when you are</span>
-          <h2>Get your page built this week.</h2>
-          <p>Send the basics on WhatsApp or tell us about your business and we&rsquo;ll take it from there.</p>
+          <span className="home-eyebrow">Start with a look</span>
+          <h2>Book a free First Look.</h2>
+          <p>About 30 minutes, at your business or on a call. We show you where time, money and customers slip away, and you keep the plan whether or not you work with us.</p>
         </div>
         <div className="biz-actions">
-          <Link className="home-button home-button-light" href="/apply">Book a free First Look</Link>
+          <Link className="home-button" href="/apply?utm_source=business">Book a free First Look</Link>
           <a className="home-button home-button-light" href={WHATSAPP_HREF} target="_blank" rel="noopener noreferrer">Message us on WhatsApp</a>
         </div>
       </section>

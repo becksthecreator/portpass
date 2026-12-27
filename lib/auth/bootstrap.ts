@@ -11,6 +11,7 @@ import {
   markInviteAccepted,
   markOrganizationClaimed,
   ORG_ROLES,
+  phoneTakenBy,
   recordLegalAcceptance,
   upsertMembership,
   upsertProfile,
@@ -20,11 +21,15 @@ import { setSignupSource } from "@/db/memberPerks";
 import { cleanSignupSource } from "@/lib/memberPerks";
 import { PRIVACY_POLICY, TERMS_OF_SERVICE } from "@/lib/legal";
 import { platformOwnerEmails } from "./env";
+import { isVerifiedUser } from "./password";
 
 type AuthUser = {
   id: string;
   email?: string | null;
   phone?: string | null;
+  email_confirmed_at?: string | null;
+  phone_confirmed_at?: string | null;
+  confirmed_at?: string | null;
   user_metadata?: Record<string, unknown> | null;
 };
 
@@ -43,8 +48,17 @@ function metaString(meta: Record<string, unknown> | null | undefined, key: strin
 // `signupSource`: for a sign-up through Google, the tag the sign-up link
 // carried (an email sign-up carries it in user_metadata instead). Kept
 // only for a new account, only as a short tag, and never a reason to fail.
-export async function bootstrapUser(user: AuthUser, options: { signupSource?: string | null } = {}): Promise<void> {
-  const email = user.email?.trim().toLowerCase() ?? null;
+//
+// Only a verified address counts (normal sign-in brief): an email + password
+// account exists before its owner taps the confirmation link, so until
+// Supabase has stamped email_confirmed_at the address is not trusted for
+// anything -- not the founder role, not invites, not earlier bookings.
+// An emailed code and Google both arrive verified.
+//
+// Says whether this call created the profile (a first arrival), so the
+// caller can ask "Which one are you?" once the account exists.
+export async function bootstrapUser(user: AuthUser, options: { signupSource?: string | null } = {}): Promise<{ created: boolean }> {
+  const email = isVerifiedUser(user) ? (user.email?.trim().toLowerCase() || null) : null;
   const meta = user.user_metadata ?? null;
   const existing = await getProfile(user.id);
 
@@ -57,13 +71,25 @@ export async function bootstrapUser(user: AuthUser, options: { signupSource?: st
   const isFounder = email !== null && platformOwnerEmails().includes(email);
   const platformRole = existing?.platformRole ?? (isFounder ? "platform_owner" : null);
 
-  await upsertProfile({
-    userId: user.id,
-    fullName,
-    nameFromEmail,
-    phoneE164: phoneFromSignup ?? existing?.phoneE164 ?? user.phone ?? null,
-    platformRole,
-  });
+  // One phone per account: a number typed at sign-up that another account
+  // already has is left off (sign-up refuses it before the code is sent;
+  // this covers a race). Never a reason to fail the sign-in itself: if the
+  // check can't run, the new number is left off too, and if the number is
+  // taken between the check and the save (23505), it is saved without it.
+  const keptPhone = existing?.phoneE164 ?? null;
+  let phoneE164 = phoneFromSignup ?? existing?.phoneE164 ?? user.phone ?? null;
+  if (phoneE164 && phoneE164 !== existing?.phoneE164) {
+    const takenBy = await phoneTakenBy(phoneE164, { userId: user.id }).catch(() => "unknown");
+    if (takenBy) phoneE164 = keptPhone;
+  }
+
+  const profile = { userId: user.id, fullName, nameFromEmail, platformRole };
+  try {
+    await upsertProfile({ ...profile, phoneE164 });
+  } catch (error) {
+    if ((error as { code?: string } | null)?.code !== "23505" || phoneE164 === keptPhone) throw error;
+    await upsertProfile({ ...profile, phoneE164: keptPhone });
+  }
 
   // A new account: note the Terms and Privacy versions they signed up under.
   // Never a reason to fail the sign-in itself: the one-time code is already
@@ -136,4 +162,5 @@ export async function bootstrapUser(user: AuthUser, options: { signupSource?: st
       if (linked > 0) await logAudit({ actorUserId: user.id, action: "registrations.linked_to_account", targetTable: "registrations", targetId: person.id, after: { linked } });
     }
   }
+  return { created: !existing };
 }

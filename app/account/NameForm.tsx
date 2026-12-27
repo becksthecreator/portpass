@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
+import { MEMBER_PASS } from "@/lib/hiddenFeatures";
 
 // Sign-up asks only for an email (brief 18, F2), so the name is added
 // here: it is what a business sees when it checks the Member Pass.
@@ -37,7 +38,7 @@ export function NameForm({ current = "", compact = false }: { current?: string; 
         <span>{compact ? "Your name" : "What's your name?"}</span>
         <input autoComplete="name" required maxLength={120} value={name} onChange={(e) => setName(e.target.value)} />
       </label>
-      {!compact && <small>Businesses see your first name when you show your Member Pass.</small>}
+      {!compact && MEMBER_PASS && <small>Businesses see your first name when you show your Member Pass.</small>}
       {error && <p className="form-error" role="alert">{error}</p>}
       <button className="primary-button" type="submit" disabled={busy || name.trim().length < 2}>{busy ? "Saving…" : "Save my name"}</button>
     </form>

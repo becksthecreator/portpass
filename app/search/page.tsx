@@ -8,7 +8,8 @@ import { SiteHeader } from "@/app/_components/SiteHeader";
 import { ppDisplay, ppSans } from "@/app/fonts";
 import { listPublishedOrganizations, type OrganizationDirectoryEntry } from "@/db/organizations";
 import { withOneRetry } from "@/db/supabase";
-import { getNavTree } from "@/lib/navSections";
+import { industriesMatching } from "@/lib/industries";
+import { fullNavTree, industryTree, onlyLive } from "@/lib/navSections";
 import { matchesQuery, rankMatches, searchTerms } from "@/lib/seo/search";
 import { listPublishedGuides } from "@/db/guides";
 import "@/app/_components/seo/seo.css";
@@ -31,27 +32,33 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
   const { q } = await searchParams;
   const query = typeof q === "string" ? q.slice(0, 80) : "";
   const terms = searchTerms(query);
-  const [published, tree, guides] = await Promise.all([
+  const [published, allSections, guides] = await Promise.all([
     withOneRetry(() => listPublishedOrganizations()).catch((): OrganizationDirectoryEntry[] => []),
-    getNavTree().catch(() => []),
+    fullNavTree().catch(() => []),
     listPublishedGuides(),
   ]);
   // A business whose section is hidden (Admin -> Sections) is not on
   // PortPass's search either: since 19 Oct 2026 only sports, fitness and
   // gyms are shown, and Bahamas Weddings By The Sea stays published only so
   // its own domain can render it.
-  const shownSections = new Set(tree.map((section) => section.slug));
+  // Sections and subsections offered as results are only those with a live
+  // business (lib/navSections.ts onlyLive).
+  const tree = onlyLive(allSections);
+  const shownSections = new Set(allSections.map((section) => section.slug));
   const businesses = published.filter((business) => !business.primaryCategory || shownSections.has(business.primaryCategory));
-  const subsectionName = new Map(tree.flatMap((section) => section.subsections.map((sub) => [sub.slug, sub.name] as const)));
+  const subsectionName = new Map(allSections.flatMap((section) => section.subsections.map((sub) => [sub.slug, sub.name] as const)));
   const places = (business: OrganizationDirectoryEntry) => [business.area, business.island, !business.island || /new providence/i.test(business.island) ? "Nassau New Providence" : null];
   const ranked = rankMatches(terms, businesses, (business) => [business.name, business.oneLiner, categoryLabel(business.primaryCategory), business.subcategory ? (subsectionName.get(business.subcategory) ?? null) : null, ...places(business)]);
   const businessHits = ranked.items;
   const guideHits = terms.length ? guides.filter((guide) => matchesQuery(terms, [guide.title, guide.description])) : [];
-  const sections = [
-    ...tree.map((section) => ({ label: section.name, name: section.name, href: section.href })),
-    ...tree.flatMap((section) => section.subsections.map((sub) => ({ label: `${sub.name} · ${section.name}`, name: sub.name, href: sub.href }))),
-  ];
-  const sectionHits = terms.length ? sections.filter((section) => matchesQuery(terms, [section.name])) : [];
+  // Industries (8 Dec 2026) by name or by the words people use ("wedding"
+  // finds Events & weddings), each to its section or its own page; then
+  // live subsections by name.
+  const industryHref = new Map(industryTree(allSections).map((industry) => [industry.slug, industry.href]));
+  const industryHits = industriesMatching(terms).map((industry) => ({ label: industry.name, href: industryHref.get(industry.slug) ?? `/industries/${industry.slug}` }));
+  const subsections = tree.flatMap((section) => section.subsections.map((sub) => ({ label: `${sub.name} · ${section.name}`, name: sub.name, href: sub.href })));
+  const subsectionHits = terms.length ? subsections.filter((sub) => matchesQuery(terms, [sub.name])) : [];
+  const sectionHits = [...industryHits, ...subsectionHits.filter((sub) => !industryHits.some((hit) => hit.href === sub.href))];
 
   return (
     <main className={`tpl-page search-page ${ppDisplay.variable} ${ppSans.variable}`}>
@@ -70,7 +77,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
           <div className="search-results" aria-live="polite">
             {sectionHits.length > 0 && (
               <section aria-labelledby="search-sections">
-                <h2 id="search-sections">Sections</h2>
+                <h2 id="search-sections">Browse by industry</h2>
                 <ul className="search-sections">
                   {sectionHits.map((section) => <li key={section.href}><Link href={section.href}>{section.label} →</Link></li>)}
                 </ul>
@@ -98,7 +105,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
                   ))}
                 </ul>
               ) : (
-                <p className="search-none">PortPass is adding businesses every week. <Link href="/">Browse the sections</Link>, or tell us what you need from a section page and we&rsquo;ll let you know when it opens.</p>
+                <p className="search-none">PortPass adds businesses every week. <Link href="/industries">Browse by industry</Link>, or <Link href="/tell-us">tell us what you&rsquo;re looking for</Link> and we&rsquo;ll let you know when it&rsquo;s here.</p>
               )}
             </section>
           </div>

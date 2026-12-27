@@ -1,7 +1,7 @@
 import { BrandLogo } from "@/app/_components/BrandLogo";
 import Link from "next/link";
 import { listClassPosts, listFeedClasses } from "@/db/classFeed";
-import { currentFutprepStaffAccount, requireFutprepStaff } from "../../staff-auth";
+import { currentFutprepActorKey, requireFutprepStaff } from "../../staff-auth";
 import { StaffLogoutButton } from "../StaffLogoutButton";
 import { ClassFeedManager } from "./ClassFeedManager";
 import "../coaches.css";
@@ -19,7 +19,7 @@ export const metadata = {
 // the per-class WhatsApp groups.
 export default async function ClassFeedStaffPage() {
   const role = await requireFutprepStaff(["coach", "admin", "ceo"], "/futprep/staff/feed");
-  const account = (await currentFutprepStaffAccount()) ?? "";
+  const account = (await currentFutprepActorKey()) ?? "";
   const classes = await listFeedClasses();
   const first = classes.find((c) => c.families > 0) ?? classes[0] ?? null;
   const posts = first ? await listClassPosts(first.programId, first.termId) : [];

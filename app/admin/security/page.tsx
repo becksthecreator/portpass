@@ -42,7 +42,7 @@ export default async function AdminSecurityPage() {
     console.error(`admin security: ${label}`, error instanceof Error ? error.message : "");
     return fallback;
   });
-  const [lastDay, lastTenMinutes, addresses, devices, events, actions, sentAlerts] = await Promise.all([
+  const [lastDay, lastTenMinutes, addresses, devices, events, actions, sentAlerts, ownerEntries] = await Promise.all([
     safe("counts", () => countSecurityEvents(FAILED_LOGIN_KINDS, dayAgo), {}),
     safe("recent counts", () => countSecurityEvents(FAILED_LOGIN_KINDS, tenMinutesAgo), {}),
     safe("addresses", () => failedSignInsByAddress(FAILED_LOGIN_KINDS, dayAgo, 10), []),
@@ -50,6 +50,7 @@ export default async function AdminSecurityPage() {
     safe("events", () => listSecurityEvents(60), []),
     safe("actions", () => listAudit({ limit: 60 }), []),
     Promise.all(ALERTS.map((alert) => safe(`alerts sent: ${alert.kind}`, () => listMessages({ template: alertTemplate(alert.kind) }), []))),
+    safe("owner in Futprep staff", () => listAudit({ action: "futprep.owner_entered", limit: 20 }), []),
   ]);
   const recipients = platformOwnerEmails();
   const total = (counts: Partial<Record<SecurityEventKind, number>>) => Object.values(counts).reduce((sum, n) => sum + (n ?? 0), 0);
@@ -106,6 +107,25 @@ export default async function AdminSecurityPage() {
           <table className="admin-table">
             <thead><tr><th>When</th><th>What</th><th>Address</th><th>Detail</th></tr></thead>
             <tbody>{events.map((e) => <tr key={e.id}><td data-label="When">{when(e.createdAt)}</td><td data-label="What">{KIND_LABEL[e.kind] ?? e.kind}</td><td data-label="Address"><code>{e.ip ?? ""}</code></td><td data-label="Detail"><code>{e.detail ? JSON.stringify(e.detail).slice(0, 120) : ""}</code></td></tr>)}</tbody>
+          </table>
+        )}
+      </section>
+
+      <section className="admin-section">
+        <h2>PortPass owner in Futprep&rsquo;s staff area</h2>
+        <p className="admin-lede">One line for each admin window in which a founder used Futprep&rsquo;s staff screens as its CEO. Each change made there is in the audit log as <code>futprep.owner_api</code>.</p>
+        {ownerEntries.length === 0 ? <p className="admin-lede">None yet.</p> : (
+          <table className="admin-table">
+            <thead><tr><th>When</th><th>Who</th><th>Address</th></tr></thead>
+            <tbody>
+              {ownerEntries.map((row) => (
+                <tr key={row.id}>
+                  <td data-label="When">{when(row.createdAt)}</td>
+                  <td data-label="Who">{row.after && typeof row.after === "object" && "name" in (row.after as object) ? String((row.after as { name?: unknown }).name ?? "") : <code>{row.actorUserId?.slice(0, 8) ?? ""}</code>}</td>
+                  <td data-label="Address"><code>{row.ip ?? ""}</code></td>
+                </tr>
+              ))}
+            </tbody>
           </table>
         )}
       </section>

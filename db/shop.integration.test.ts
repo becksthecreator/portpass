@@ -1,6 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { NextRequest } from "next/server";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { POST as reserve } from "@/app/api/shop/reservations/route";
 import { POST as joinWaitlistRoute } from "@/app/api/shop/waitlist/route";
 import { serializeAttributionCookie, shopAttributionCookie } from "@/lib/attribution";
@@ -36,6 +36,17 @@ let jersey: Product;
 let cap: Product;
 let drop: Drop;
 let ip = 0;
+
+// The Shop is switched off on the live site (lib/hiddenFeatures.ts); these
+// tests turn it on to check the drop rules, and off again to check that the
+// public routes then refuse everything.
+const shopFlag = vi.hoisted(() => ({ on: true }));
+vi.mock("@/lib/hiddenFeatures", async (original) => ({
+  ...(await original<typeof import("@/lib/hiddenFeatures")>()),
+  get SHOP_PUBLIC() {
+    return shopFlag.on;
+  },
+}));
 
 const variant = (product: Product, label: string) => product.variants.find((v) => v.label === label)!;
 async function stockOf(variantId: number): Promise<number | null> {
@@ -180,6 +191,18 @@ describe("sell out -> waitlist", () => {
   it("sends a size that is still in stock back to Reserve", async () => {
     const response = await post(joinWaitlistRoute, "/api/shop/waitlist", { org: slug, drop: drop.slug, variantId: variant(jersey, "L").id, name: "TEST", phone: "242-555-0197" });
     expect(response.status).toBe(409);
+  });
+});
+
+describe("while the Shop is switched off", () => {
+  it("refuses new reservations and waitlist rows with 404", async () => {
+    shopFlag.on = false;
+    try {
+      expect((await post(reserve, "/api/shop/reservations", order([{ variantId: variant(jersey, "L").id, qty: 1 }]))).status).toBe(404);
+      expect((await post(joinWaitlistRoute, "/api/shop/waitlist", { org: slug, drop: drop.slug, variantId: variant(jersey, "M").id, name: "TEST", phone: "242-555-0196" })).status).toBe(404);
+    } finally {
+      shopFlag.on = true;
+    }
   });
 });
 

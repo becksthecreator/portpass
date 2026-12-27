@@ -3,6 +3,7 @@ import { bodyOf, readJson } from "@/lib/api/body";
 import { createReservation, getPublicDrop } from "@/db/shop";
 import { parseAttributionCookie, shopAttributionCookie } from "@/lib/attribution";
 import { clientIp, createRateLimiter } from "@/lib/auth/rateLimit";
+import { SHOP_PUBLIC } from "@/lib/hiddenFeatures";
 import { normalizePhoneE164 } from "@/lib/phone";
 import { canReserve, dropPhase, priceOrder, resolveShopSource, SHOP_PAYMENT_METHODS, soldOutMessage, type CatalogueVariant, type Fulfilment, type ShopPaymentMethod } from "@/lib/shop/rules";
 
@@ -25,6 +26,8 @@ const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const Body = bodyOf(["org", "drop", "key", "items", "buyerName", "buyerPhone", "buyerEmail", "fulfilment", "zone", "deliveryNote", "paymentMethod"]);
 
 export async function POST(request: NextRequest) {
+  // The Shop is switched off (lib/hiddenFeatures.ts): no new rows while every shop page answers 404.
+  if (!SHOP_PUBLIC) return NextResponse.json({ error: "This drop isn't available." }, { status: 404 });
   if (limited(clientIp(request))) return NextResponse.json({ error: "Too many attempts. Try again in a minute." }, { status: 429 });
   const read = await readJson(request, Body);
   if (!read.ok) return read.response;
@@ -65,7 +68,7 @@ export async function POST(request: NextRequest) {
 
   const buyerName = str(body.buyerName, 120);
   const buyerPhone = normalizePhoneE164(str(body.buyerPhone, 40));
-  const buyerEmail = str(body.buyerEmail, 180);
+  const buyerEmail = str(body.buyerEmail, 180).toLowerCase();
   if (!buyerName) return NextResponse.json({ error: "Enter your name." }, { status: 400 });
   if (!buyerPhone) return NextResponse.json({ error: "Enter a phone or WhatsApp number the seller can reach you on." }, { status: 400 });
   if (buyerEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(buyerEmail)) return NextResponse.json({ error: "Enter a valid email address, or leave it blank." }, { status: 400 });

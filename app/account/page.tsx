@@ -14,6 +14,7 @@ import { getMyPoints, type MyPoints } from "@/db/points";
 import { formatPointsDelta, howPointsAreEarned, pointsEventLabel, POINTS_RULES } from "@/lib/points";
 import { requireSignedIn } from "@/lib/auth/guards";
 import { destinationsFor } from "@/lib/auth/routing";
+import { MEMBER_PASS, PERKS } from "@/lib/hiddenFeatures";
 import { NameForm } from "./NameForm";
 import { SignOutEverywhere } from "./SignOutEverywhere";
 import "@/app/_components/perks/perks.css";
@@ -102,7 +103,7 @@ export default async function AccountPage() {
                 </li>
               ))}
             </ul>
-            <p className="account-pass-links"><Link className="primary-button" href="/pass">Open my Member Pass</Link></p>
+            {MEMBER_PASS && <p className="account-pass-links"><Link className="primary-button" href="/pass">Open my Member Pass</Link></p>}
           </section>
         )}
 
@@ -154,10 +155,11 @@ export default async function AccountPage() {
           )}
         </section>
 
+        {MEMBER_PASS && (
         <section className="account-section">
           <h2>Member Pass</h2>
           <p className="auth-lead">Show it at the counter for member perks. It works on your phone even with no signal.</p>
-          <p className="account-pass-links"><Link className="primary-button" href="/pass">Open my Member Pass</Link> <Link href="/perks">See member perks →</Link></p>
+          <p className="account-pass-links"><Link className="primary-button" href="/pass">Open my Member Pass</Link>{PERKS && <> <Link href="/perks">See member perks →</Link></>}</p>
           {perksUsed.length > 0 && (
             <>
               <h3 className="account-subhead">Perks you&rsquo;ve used</h3>
@@ -169,6 +171,7 @@ export default async function AccountPage() {
             </>
           )}
         </section>
+        )}
 
         {points && (
           <section className="account-section" aria-labelledby="account-points">

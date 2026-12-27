@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
-import { currentFutprepStaffAccount, currentFutprepStaffRole, canManageFutprepTeam } from "@/app/futprep/staff-auth";
+import { currentFutprepActorKey, currentFutprepStaffRole, canManageFutprepTeam } from "@/app/futprep/staff-auth";
 import { listAllCoachProfiles, restoreCoach, saveCoachAvailability, saveCoachProfile, setCoachWorkingDays, softDeleteCoach } from "@/db/coaches";
 import { bumpListings } from "@/lib/revalidate";
 
 function csv(value:unknown){return String(value??"").split(",").map((v)=>v.trim()).filter(Boolean);}
 
 export async function POST(request:Request){
-  const account=await currentFutprepStaffAccount();
+  const account=await currentFutprepActorKey();
   const role=await currentFutprepStaffRole();
   if(!account||!role) return NextResponse.json({error:"Sign in again."},{status:401});
   if(!canManageFutprepTeam(role)) return NextResponse.json({error:"Only an admin or CEO can manage the team."},{status:403});

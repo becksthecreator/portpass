@@ -45,7 +45,6 @@
 .tap-form input:focus-visible,.tap-form select:focus-visible,.tap-form textarea:focus-visible{outline:2px solid var(--fp-navy,#0F1B2D);outline-offset:1px}
 .tap-two{display:grid;gap:12px;grid-template-columns:1fr 1fr}
 .tap-two>*{min-width:0}
-.tap-age{display:grid;gap:12px;grid-template-columns:1fr 1fr}
 .tap-pills{display:grid;gap:8px}
 .tap-pills legend{font-size:.8rem;font-weight:800;color:var(--fp-navy,#0F1B2D);padding:0;margin:0 0 6px}
 .tap-pills fieldset,fieldset.tap-pills{border:0;margin:0;padding:0;min-width:0}

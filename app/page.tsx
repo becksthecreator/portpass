@@ -4,12 +4,13 @@ import { ProwMoment } from "./_components/motion/ProwMoment";
 import { FrontDoor } from "./_components/FrontDoor";
 import { BusinessCarousel } from "./_components/BusinessCarousel";
 import { OpenNowCards, type OpenNowCard } from "./_components/OpenNowCards";
-import { SectionGrid } from "./_components/SectionGrid";
+import { IndustryGrid } from "./_components/SectionGrid";
 import { Reveal } from "./_components/motion/Reveal";
 import { PageTransition } from "./_components/motion/PageTransition";
 import { OpenNowSkeleton } from "./_components/motion/Skeleton";
 import { Suspense } from "react";
 import { HomePerksRow } from "./_components/perks/HomePerksRow";
+import { PERKS } from "@/lib/hiddenFeatures";
 import { MARKET_TAGLINE } from "@/lib/market/copy";
 import { DEFAULT_BRAND } from "./_components/blocks/brand";
 import { categoryLabel } from "./_components/blocks/categoryLabel";
@@ -17,7 +18,7 @@ import { directoryHref } from "./_components/blocks/directoryHref";
 import { getFutprepAvailability, type FutprepAvailability } from "@/db/registrations";
 import { getSiteContent } from "@/db/siteContent";
 import { getWeddingSiteSettings, DEFAULT_SETTINGS, type WeddingSiteSettings } from "@/db/weddingSite";
-import { listPublishedOrganizations, liveCountsByCategory, type OrganizationDirectoryEntry } from "@/db/organizations";
+import { listOpenNowBusinesses, type OrganizationDirectoryEntry } from "@/db/organizations";
 import { withOneRetry } from "@/db/supabase";
 import { orderBySpotlight } from "@/lib/siteContent";
 import { programTimeRange } from "./futprep/config";
@@ -33,7 +34,7 @@ import { homeJsonLd } from "@/lib/seo/jsonLd";
 // "Open now" card lines, the section grid's Live chips) -- not something
 // worth a hard crash over. Found while investigating the 25 Sept /weddings
 // outage (Part 1b): the same PGRST303 clock-skew rejection had ALSO been
-// hitting listPublishedOrganizations() on this exact route, and
+// hitting the directory read on this exact route, and
 // getWeddingSiteSettings() here too. Same retry-then-fallback pattern as
 // /weddings.
 async function safeAvailability(): Promise<FutprepAvailability[]> {
@@ -56,24 +57,13 @@ async function safeWeddingSettings(): Promise<WeddingSiteSettings> {
 
 async function safeDirectory(): Promise<OrganizationDirectoryEntry[]> {
   try {
-    return await withOneRetry(() => listPublishedOrganizations());
+    // Every live business, Bahamas Weddings By The Sea included (it left
+    // the directory when it moved to its own domain; see db/organizations).
+    return await withOneRetry(() => listOpenNowBusinesses());
   } catch (error) {
     console.error("homepage: organization directory fetch failed, hiding the open-now cards", error);
     return [];
   }
-}
-
-// Which sections have something live, from the same counts the nav and
-// the section pages use -- a business listed under a second section makes
-// that section live too. Falls back to the directory's primary categories.
-async function safeLiveSections(directory: OrganizationDirectoryEntry[]): Promise<Set<string>> {
-  try {
-    const counts = await withOneRetry(() => liveCountsByCategory());
-    if (counts.size) return new Set(Array.from(counts).filter(([, n]) => n > 0).map(([slug]) => slug));
-  } catch (error) {
-    console.error("homepage: live counts failed, using primary categories", error);
-  }
-  return new Set(directory.map((biz) => biz.primaryCategory).filter((c): c is string => Boolean(c)));
 }
 
 // Title, description, and Open Graph/Twitter tags are inherited from the
@@ -101,7 +91,6 @@ export default async function Home() {
   const [availability, listed, content] = await Promise.all([safeAvailability(), safeDirectory(), getSiteContent()]);
   // The order the founders chose in Admin -> Content; the rest follow.
   const directory = orderBySpotlight(listed, content.spotlight);
-  const liveSlugs = await safeLiveSections(directory);
   const carousel = directory.length >= CAROUSEL_FROM;
   const campsOpen = availability.filter((offer) => offer.programType === "camp");
   const futprepListed = directory.some((biz) => biz.slug === "futprep");
@@ -120,25 +109,33 @@ export default async function Home() {
       <a className="home-skip-link" href="#chooser">Skip to browse</a>
 
       <SiteHeader tide />
-      <FrontDoor />
+      {/* The live listings sit inside the hero, right under the search, and
+          the red "Explore live listings" button jumps to them (11 Dec 2026). */}
+      <FrontDoor
+        liveCount={directory.length}
+        listings={
+          <>
+            <Suspense fallback={openNowCount > 0 ? <OpenNowSkeleton cards={openNowCount} camps={campCards} /> : null}>
+              <OpenNowSection directory={directory} availability={availability} weddingSettings={weddingSettings} carousel={carousel} />
+            </Suspense>
+            {carousel && <BusinessCarousel businesses={directory} />}
+          </>
+        }
+      />
 
-      <Suspense fallback={openNowCount > 0 ? <OpenNowSkeleton cards={openNowCount} camps={campCards} /> : null}>
-        <OpenNowSection directory={directory} availability={availability} weddingSettings={weddingSettings} carousel={carousel} />
-      </Suspense>
-      {carousel && <BusinessCarousel businesses={directory} />}
 
-
-      {/* Member perks (brief 10): hidden until three are live. */}
-      <HomePerksRow />
+      {/* Member perks (brief 10): hidden until three are live, and while
+          PERKS is off (lib/hiddenFeatures.ts). */}
+      {PERKS && <HomePerksRow />}
 
       {/* Brief 22 (M1): the section headings rise in as they come into
           view. The sections' own contents follow in M3. */}
       <section className="home-chooser" id="chooser">
         <Reveal className="home-section-heading" variant="rise">
-          <span className="home-eyebrow">What PortPass covers</span>
+          <span className="home-eyebrow">Browse by industry</span>
           <h2>Where do you want to go?</h2>
         </Reveal>
-        <SectionGrid liveSlugs={liveSlugs} />
+        <IndustryGrid />
       </section>
 
       <section className="home-how" id="how-it-works">
@@ -153,9 +150,9 @@ export default async function Home() {
             <h3>If you&rsquo;re booking</h3>
             <div className="home-how-steps-wrap">
               <Reveal as="ol" className="home-how-steps" variant="rise" stagger>
-                <li><span className="home-how-num">1</span><span>Find what you&rsquo;re looking for — classes, camps, sessions</span></li>
-                <li><span className="home-how-num">2</span><span>Book online, no phone tag. Pay the way the business accepts, and keep one record of it</span></li>
-                <li><span className="home-how-num">3</span><span>Your confirmation and details live in one place</span></li>
+                <li><span className="home-how-num">1</span><span>Find a class, tour, table or appointment</span></li>
+                <li><span className="home-how-num">2</span><span>Book online. Pay the business directly, by cash or bank transfer</span></li>
+                <li><span className="home-how-num">3</span><span>Your confirmation comes by email, with the details you need</span></li>
               </Reveal>
               <svg className="home-how-line" viewBox="0 0 2 100" preserveAspectRatio="none" aria-hidden="true"><path d="M1 0 V100" pathLength="100" /></svg>
               <HowFerry />
@@ -176,13 +173,24 @@ export default async function Home() {
         </div>
       </section>
 
+      {/* Adding PortPass to a phone, moved here from the hero's red button
+          (11 Dec 2026). The footer links to /app too. */}
+      <section className="home-install" aria-labelledby="home-install-title">
+        <div>
+          <span className="home-eyebrow">On your phone</span>
+          <h2 id="home-install-title">Add PortPass to your phone.</h2>
+          <p>Put PortPass on your home screen and open it like an app.</p>
+        </div>
+        <Link className="home-button" href="/app">Add PortPass to your phone</Link>
+      </section>
+
       {/* Brief 22 (M3): deck until it enters, then the ink layer eases in
           and the words and the button arrive after it, the button last. */}
       <Reveal as="section" className="home-business" variant="rise" stagger>
         <div>
-          <span className="home-eyebrow">Run a club or a business?</span>
-          <h2>List with PortPass.</h2>
-          <p>Bring your organization onto the same system powering Futprep Athletics.</p>
+          <span className="home-eyebrow">For business</span>
+          <h2>A new set of eyes for your business.</h2>
+          <p>PortPass is a Bahamian tech company. We set up your booking page, keep your records straight and show you what&rsquo;s working. Futprep Athletics runs its bookings on PortPass. Yours can too.</p>
         </div>
         <div className="home-business-action">
           <Link className="home-button home-button-light" href="/business">Learn more →</Link>
@@ -239,6 +247,9 @@ async function OpenNowSection({
       name: biz.name,
       logoUrl: biz.logoUrl,
       brand: biz.brandColor ?? DEFAULT_BRAND,
+      // A business on its own domain is linked there, not to a PortPass
+      // address that would only redirect.
+      // Its PortPass page, even when it has its own domain (8 Dec 2026).
       href: directoryHref(biz.slug, biz.primaryCategory),
     };
     if (biz.slug === "futprep" && futprepProgram) {

@@ -7,7 +7,7 @@ export const revalidate = 300;
 
 export const metadata = {
   title: "Get your business on PortPass | PortPass Bahamas",
-  description: "Sign up in 30 seconds at the OWN Conference: your prices, photos and a booking button in one link.",
+  description: "Sign up in 30 seconds: your prices, photos and a booking button in one link.",
   // A campaign form, not a page for search results.
   robots: { index: false, follow: true },
 };

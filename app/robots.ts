@@ -5,10 +5,9 @@ const PLATFORM_HOST = "portpassbahamas.com";
 
 // A business's own domain gets its own robots.txt pointing at its own
 // sitemap -- see app/sitemap.ts, which reads the same Host header.
-// The wedding staff desk lives only on Bahamas Weddings By The Sea's own
-// domain now (every /weddings path on portpassbahamas.com redirects there,
-// next.config.ts), so its private paths are kept out on that domain, and
-// portpassbahamas.com's robots.txt no longer names weddings.
+// The wedding staff desk and admin answer on both hosts again (8 Dec 2026:
+// the /weddings 301s are gone), so their private paths are kept out on
+// both.
 const WEDDINGS_HOST = "bahamasweddingsbythesea.com";
 
 export default async function robots(): Promise<MetadataRoute.Robots> {
@@ -22,7 +21,7 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
   }
 
   return {
-    rules: { userAgent: "*", allow: "/", disallow: ["/admin", "/demo/", "/organizations", "/api", "/claim", "/futprep/my", "/futprep/staff"] },
+    rules: { userAgent: "*", allow: "/", disallow: ["/admin", "/demo/", "/organizations", "/api", "/claim", "/futprep/my", "/futprep/staff", "/weddings/admin", "/weddings/staff"] },
     sitemap: `https://${PLATFORM_HOST}/sitemap.xml`,
   };
 }

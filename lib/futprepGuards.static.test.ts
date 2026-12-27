@@ -14,6 +14,8 @@ const OPEN = new Map<string, string>([
   ["app/futprep/staff/login/page.tsx", "the PIN sign-in page itself"],
   ["app/api/futprep/staff/session/route.ts", "the PIN sign-in itself (rate-limited and locked after five wrong PINs)"],
   ["app/api/futprep/staff/bootstrap-admin/route.ts", "the first-admin door, shut once any login exists (brief 21 and #204)"],
+  ["app/futprep/staff/join/page.tsx", "the staff invite form: shows nothing until its one-time link is checked (staff invites, Security's D1)"],
+  ["app/api/futprep/staff/join/route.ts", "a staff invite's one-time link: same-site POST only, rate-limited, the login it makes stays off until an admin approves (D2)"],
   ["app/api/futprep/availability/route.ts", "the public class list: programmes, ages, days, times, places left and fees; no child data"],
   ["app/api/futprep/places/route.ts", "places left per open class, counts only (register V4); no child data"],
   ["app/api/futprep/calendar/[program]/[term]/route.ts", "a listed class's sessions as a calendar file (register V4); no child or parent data"],

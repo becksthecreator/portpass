@@ -65,3 +65,22 @@
 .passport-scores button.is-active:disabled{opacity:.85}
 .passport-share{min-height:44px;padding:0 16px;border:0;border-radius:999px;background:var(--signal);color:#fff;font-weight:800;cursor:pointer;justify-self:start}
 .passport-share:disabled{opacity:.5;cursor:default}
+
+/* Staff invite links (migration 202610280027). */
+.staff-invites{display:grid;gap:18px;margin-bottom:24px}
+.staff-invites-block{border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:18px;display:grid;gap:10px}
+.staff-invites-block h2{margin:0;font-size:20px}
+.staff-invites-block h3{margin:8px 0 0;font-size:15px}
+.staff-invites-block p{margin:0}
+.staff-invites-empty{opacity:.75}
+.staff-invites-form{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
+.staff-invites-form label{display:grid;gap:4px;flex:1 1 180px}
+.staff-invites-form input,.staff-invites-form select,.staff-invites-link input{font:inherit;font-size:16px;padding:10px 12px;border-radius:8px;min-width:0}
+.staff-invites-link{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center}
+.staff-invites-link p{grid-column:1/-1}
+.staff-invites-list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.staff-invites-list li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;padding:12px;border-radius:10px;background:rgba(255,255,255,.05)}
+.staff-invites-list small{display:block;opacity:.8;margin-top:2px}
+.staff-invites-bio{white-space:pre-line;margin-top:6px!important;font-size:14px}
+.staff-invites-actions{display:flex;gap:8px;align-items:center}
+@media (max-width:520px){.staff-invites-link{grid-template-columns:1fr}.staff-invites-actions{width:100%}.staff-invites-actions button{flex:1}}

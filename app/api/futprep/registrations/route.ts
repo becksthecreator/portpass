@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
+import { notifyStaffOfNewRegistration } from "@/db/futprepRegistrationNotices";
 import { bodyOf, readJson } from "@/lib/api/body";
-import { FUTPREP_CLOSED_MESSAGE, FUTPREP_SITE, publicFutprepWriteAllowed } from "@/lib/futprepOffSite";
+import { FUTPREP_CLOSED_MESSAGE, FUTPREP_PORTPASS_URL, publicFutprepWriteAllowed } from "@/lib/futprepOffSite";
 import { futprepOrganization } from "@/db/growth";
 import { memberEarlyAccess, recordOnlineRedemption } from "@/db/memberPerks";
 import { afterResponse } from "@/lib/afterResponse";
@@ -71,7 +72,7 @@ export async function POST(request: Request) {
   // registration comes only through register.futprep.com; a returning
   // family's own link still finishes here.
   if (!publicFutprepWriteAllowed(request.headers.get("host"), { returnToken: body.returnToken })) {
-    return NextResponse.json({ error: FUTPREP_CLOSED_MESSAGE, url: FUTPREP_SITE }, { status: 410 });
+    return NextResponse.json({ error: FUTPREP_CLOSED_MESSAGE, url: FUTPREP_PORTPASS_URL }, { status: 410 });
   }
 
   const typedEmail = clean(body, "parentEmail").toLowerCase();
@@ -253,6 +254,15 @@ export async function POST(request: Request) {
         const { howToPay } = await loadFutprepHowToPay();
         return { title: method === "cash" ? "How to pay: cash" : "How to pay: bank transfer", lines: howToPayLines(method, howToPay, registration.referenceCode) };
       })(),
+    }));
+    // Futprep's desk hears about every new registration, place, waitlist
+    // or taster: first name, programme, term and reference only.
+    afterResponse(() => notifyStaffOfNewRegistration(registration.organizationId, {
+      childName: input.childName,
+      programName: registration.program.name,
+      termName: registration.term.name,
+      referenceCode: registration.referenceCode,
+      registrationStatus: registration.registrationStatus,
     }));
     return NextResponse.json({ registration }, { status: 201 });
   } catch (error) {

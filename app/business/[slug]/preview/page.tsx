@@ -29,7 +29,7 @@ export default async function BusinessPreviewPage({ params }: { params: Promise<
     <div className={`${bizDisplay.variable} ${ppSans.variable}`}>
       <SiteHeader breadcrumb={[{ label: "My business", href: `/business/${slug}` }, { label: "Preview", href: `/business/${slug}/preview` }]} />
       <div className="preview-banner" role="status">
-        <strong>Preview</strong> — this is how your page will look. {business.isPublished ? "It's live." : "It isn't public yet."}{" "}
+        <strong>Preview:</strong> this is how your page will look. {business.isPublished ? "It's live." : "It isn't public yet."}{" "}
         <Link href={`/business/${slug}/settings`}>Edit</Link>
       </div>
       <OrganizationTemplate listing={listing} />

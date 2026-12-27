@@ -15,7 +15,7 @@ export const metadata = {
   alternates: { canonical: "/privacy" },
 };
 
-// Privacy Policy v3 (v2: brief 16 D, brief 07; v3, 27 Nov: the BahamasLocal directory). Written for PortPass accounts,
+// Privacy Policy v4 (v2: brief 16 D, brief 07; v3, 27 Nov: the BahamasLocal directory; v4, 3 Dec: found by hand, never scraped). Written for PortPass accounts,
 // Google sign-in and children's programmes, with the retention periods
 // Antonio approved. Every statement on this page was checked against what
 // the code does on 1 Oct 2026 (cookies, storage, emails, who sees health
@@ -49,7 +49,7 @@ export default function PrivacyPage() {
           <strong>When you register, book or enquire.</strong> We collect what you type into the form: your name, email address and phone number, and the details that booking needs, such as dates, guest numbers, the class or package you chose and how you plan to pay. You don’t need an account to enquire or to register a child. Only the free taster needs one.
         </p>
         <p>
-          <strong>When you create a PortPass account.</strong> Your name, your email address and your phone number. The phone number is optional unless you sign up to run a business. We also record which version of our terms you agreed to and when you last signed in. You sign in with a 6-digit code sent to your email, or with Google where the sign-in page offers it. There are no passwords, so we store none. If you registered a child earlier with the same email address, we link those registrations to your account.
+          <strong>When you create a PortPass account.</strong> Your name, your email address and your phone number. The phone number is optional unless you sign up to run a business. We also record which version of our terms you agreed to and when you last signed in. You sign in with your email address and a password, or with Google where the sign-in page offers it. Your password is kept by our sign-in provider, Supabase, only in a scrambled form (a hash) that cannot be turned back into the password. We never see it, store it ourselves or write it to our logs. If you registered a child earlier with the same email address, we link those registrations to your account.
         </p>
         <p id="member-pass">
           <strong>Your member number, your Member Pass and perks.</strong> Every PortPass account has a member number, like PP-7K3Q. Your Member Pass shows your first name, that number, the month you joined and a code that changes every 30 seconds. When you show it at a business, the business sees your first name and member number, and which of its perks you can have. It does not see your email address or phone number. When a perk is used we record which perk, at which business, when, whether it was at the counter or online, and the discount if it was money. Each check of a pass by a business is counted (when, and whether it was valid) to stop anyone guessing codes. We also keep the tag on the link you signed up from (for example, that it was a member perk or a poster), to count sign-ups by source. Having an account for perks does not sign you up for marketing.
@@ -64,7 +64,7 @@ export default function PrivacyPage() {
           <strong>When you ask to be listed.</strong> Your name, business name, section, WhatsApp number, Instagram handle if you give one, and a short note. We also save the plan you picked, if any, and any tag on the link that brought you to the form (it shows which advert or poster you came from).
         </p>
         <p>
-          <strong>When we invite a business.</strong> To invite businesses to PortPass, we keep a list of businesses in The Bahamas with the details each one publishes about itself: its name, what it offers, its business phone, WhatsApp, email, website and Instagram page, and its Google rating. These come from Google’s business listings, the BahamasLocal directory (bahamaslocal.com), the business’s own public Instagram page, and what its owner tells us. We keep only the contact details a business publishes for itself or its owner gives us. We never take them from private chats or groups. A founder writes to a business personally, one at a time. If you ask us not to contact your business again, we delete its details and keep only its name, so that we never add it back.
+          <strong>When we invite a business.</strong> To invite businesses to PortPass, we keep a list of businesses in The Bahamas with the details each one publishes about itself: its name, what it offers, its business phone, WhatsApp, email, website and Instagram page, and its Google rating. A founder finds them by hand, one business at a time: by searching Google’s business listings through Google’s own search tool, by reading the BahamasLocal directory (bahamaslocal.com), by looking at the business’s own public Instagram page, and from what its owner tells us. We never use a program to copy a directory or a website. We keep only the contact details a business publishes for itself or its owner gives us. We never take them from private chats or groups. A founder writes to a business personally, one at a time. If you ask us not to contact your business again, we delete its details and keep only its name, so that we never add it back.
         </p>
         <p>
           <strong>When you work for a business on PortPass.</strong> Your name, your role, an account name and a staff sign-in, the hours and notes you log, and your name on the records you enter. We store a scrambled version of your PIN, not the digits themselves; a PIN is short, so don’t reuse one you use anywhere else. For coaches, the business may also record a public profile (name, nickname, title, photo, short biography, coaching licences, where you played, your favourite player and team, an introduction video and the times you are available), the sessions you worked and what you are owed for them. What you are owed is shown only to you, to the owner of the business and to PortPass’s founders. A coach’s profile may also show a short quote from a customer, with the name the business gives.
@@ -110,7 +110,7 @@ export default function PrivacyPage() {
           To handle your enquiry, registration or booking; to put you in touch with the business; to send you messages about that booking; to sign you in; to let a business run its listing, its team and its records; to answer questions you send us; and, if you asked us to tell you when something opens, to contact you about that.
         </p>
         <p>
-          <strong>Emails we send.</strong> Your sign-in code. For a child’s registration: that it was received, that a payment was recorded, and that it was confirmed. For a private session: that a coach accepted it, with the time, place and how to pay. If a business adds you to its team: an invitation. If you own a business on PortPass: a warning whenever its bank details are changed. These emails carry names, the class, amounts and your reference code. They never carry health or emergency details. We also email ourselves when someone asks to be listed, and the business when an enquiry arrives; those notes carry the names on the request.
+          <strong>Emails we send.</strong> A link to confirm your email when you create an account, and a link to set a new password when you ask for one. For a child’s registration: that it was received, that a payment was recorded, and that it was confirmed. For a private session: that a coach accepted it, with the time, place and how to pay. If a business adds you to its team: an invitation. If you own a business on PortPass: a warning whenever its bank details are changed. These emails carry names, the class, amounts and your reference code. They never carry health or emergency details. We also email ourselves when someone asks to be listed, and the business when an enquiry arrives; those notes carry the names on the request.
         </p>
         <p>
           We do not sell your information. We do not use it for advertising. We do not send marketing emails, other than the message you asked for when you joined a “tell me when this opens” list.
@@ -149,7 +149,7 @@ export default function PrivacyPage() {
           PortPass sets a small number of cookies, all of them its own:
         </p>
         <ul>
-          <li><strong>Sign-in:</strong> keeps you signed in to your PortPass account until you sign out, and holds a one-time check while you are signing in with Google.</li>
+          <li><strong>Sign-in:</strong> keeps you signed in to your PortPass account until you sign out, and holds a one-time check while you are signing in with Google or opening a link from one of our sign-in emails.</li>
           <li><strong>Last place:</strong> remembers which part of PortPass you opened last, for up to a year. It is removed when you sign out.</li>
           <li><strong>Staff sign-in:</strong> keeps a business’s staff signed in to their staff area for up to 12 hours.</li>
           <li><strong>Administrator check:</strong> remembers for up to 12 hours that a PortPass administrator passed the second sign-in step.</li>
@@ -176,7 +176,7 @@ export default function PrivacyPage() {
           <li><strong>Registrations and bookings</strong> (names, contact details, class, attendance): kept as the business’s record while you are its customer, and for up to 7 years where a payment was recorded.</li>
           <li><strong>PortPass accounts:</strong> until you ask us to delete the account.</li>
           <li><strong>A record of emails we send you</strong> (your email address, what kind of email it was and whether it was delivered; never the email’s text): 12 months.</li>
-          <li><strong>Sign-in codes:</strong> each one works once and stops working soon after it is sent.</li>
+          <li><strong>Password and sign-in links:</strong> your password (scrambled, as above) is kept until you change it or your account is deleted. Each emailed link works once and stops working soon after it is sent.</li>
           <li><strong>Perks you have used:</strong> kept as your record and the business’s while you have an account. If your account is deleted, the record stays with the business without you on it.</li>
           <li><strong>Checks of a Member Pass by a business:</strong> 30 days.</li>
           <li><strong>The log of changes</strong> to team invitations, approvals and payment details: for as long as the business is on PortPass.</li>

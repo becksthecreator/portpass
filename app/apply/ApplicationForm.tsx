@@ -14,8 +14,8 @@ type FormState = { name: string; businessName: string; kind: string; kindOther: 
 type PlanOption = { code: string; name: string };
 
 // `plans` come from the page (pricing_plans) so the form never carries its
-// own copy. Any kind of business can ask for a First Look (23 Nov 2026):
-// the kinds are in lib/businessKinds.ts, plus "Something else" in words.
+// own copy. Any business can ask for a First Look (23 Nov 2026): the 16
+// industries are in lib/industries.ts, plus "My industry isn't listed".
 export function ApplicationForm({ plans }: { plans: PlanOption[] }) {
   const searchParams = useSearchParams();
   // A coming-soon page's "Run a venue? Get listed" link arrives with
@@ -38,11 +38,11 @@ export function ApplicationForm({ plans }: { plans: PlanOption[] }) {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!form.kind) {
-      setError("Choose what kind of business you run.");
+      setError("Choose your industry.");
       return;
     }
     if (form.kind === OTHER_KIND && form.kindOther.trim().length < 2) {
-      setError("Tell us what kind of business it is, in a few words.");
+      setError("Tell us your industry, in a few words.");
       return;
     }
     setBusy(true);
@@ -100,14 +100,14 @@ export function ApplicationForm({ plans }: { plans: PlanOption[] }) {
         <label><span>Your name *</span><input name="name" autoComplete="name" required maxLength={120} value={form.name} onChange={(e) => set("name", e.target.value)} /></label>
         <label><span>Business name *</span><input name="businessName" autoComplete="organization" required maxLength={150} value={form.businessName} onChange={(e) => set("businessName", e.target.value)} /></label>
         <label>
-          <span>Kind of business *</span>
+          <span>Industry *</span>
           <select name="kind" required value={form.kind} onChange={(e) => set("kind", e.target.value)}>
             <option value="">Choose one</option>
             {BUSINESS_KINDS.map((kind) => <option key={kind.value} value={kind.value}>{kind.label}</option>)}
           </select>
         </label>
         {form.kind === OTHER_KIND && (
-          <label><span>What kind of business? *</span><input name="kindOther" required minLength={2} maxLength={OTHER_MAX} placeholder="For example: food truck, photography studio" value={form.kindOther} onChange={(e) => set("kindOther", e.target.value)} /></label>
+          <label><span>Your industry *</span><input name="kindOther" required minLength={2} maxLength={OTHER_MAX} placeholder="For example: printing, pet care" value={form.kindOther} onChange={(e) => set("kindOther", e.target.value)} /></label>
         )}
         <label><span>WhatsApp number *</span><PhoneInput name="whatsapp" required value={form.whatsapp} onChange={(v) => set("whatsapp", v)} /></label>
         <label><span>Instagram (optional)</span><input name="instagram" placeholder="@yourbusiness" maxLength={60} value={form.instagram} onChange={(e) => set("instagram", e.target.value)} /></label>
