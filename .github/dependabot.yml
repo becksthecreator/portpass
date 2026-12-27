@@ -13,6 +13,11 @@ updates:
       time: "07:00"
       timezone: "America/Nassau"
     open-pull-requests-limit: 5
+    ignore:
+      # From 16.5 it refuses TypeScript 7 (it wants <6.1), so `npm ci` fails and
+      # takes the Next.js update down with it. Remove this once it accepts 7.
+      - dependency-name: "eslint-config-next"
+        versions: [">=16.5.0"]
     groups:
       # Next.js and React move together; everything else in one PR a week.
       next-react:
