@@ -132,6 +132,52 @@ const closeBrowseMenu = async (page) => {
 // that checks something after it loads is shot once it has the answer.
 const settled = async () => {};
 
+// The easy booking form: tap the first open time; then a child's age,
+// another child and the optional details; then send a TEST request (TEST
+// addresses only: never emailed).
+const pickTime = async (page) => {
+  await page.locator(".book-times button").first().click();
+  await page.locator(".book-summary.is-set").waitFor({ timeout: 10_000 });
+  // Let the pressed button's colour change (140 ms) finish before the shot.
+  await page.waitForTimeout(400);
+};
+// My times (private sessions PR 1): Mon and Wed, 10 AM and 4 PM, for the
+// live count; then add them and block the first one.
+const pickOpenTimes = async (page) => {
+  for (const label of ["Mon", "Wed"]) {
+    const chip = page.locator(".my-times-chips button", { hasText: new RegExp(`^${label}$`) });
+    if ((await chip.getAttribute("aria-pressed")) !== "true") await chip.click();
+  }
+  for (const time of ["10:00 AM", "4:00 PM"]) await page.locator(".my-times-chips button", { hasText: new RegExp(`^${time}$`) }).click();
+  await page.waitForTimeout(400);
+};
+const addAndBlockOpenTime = async (page) => {
+  await pickOpenTimes(page);
+  await page.locator(".my-times .primary-button").click();
+  await page.locator(".my-times-slots button.is-available").first().waitFor({ timeout: 15_000 });
+  await page.locator(".my-times-slots button.is-available").first().click();
+  await page.locator(".my-times-slots button.is-blocked").first().waitFor({ timeout: 15_000 });
+  await page.waitForTimeout(400);
+};
+const addChildAndDetails = async (page) => {
+  await pickTime(page);
+  await page.locator(".book-chips button", { hasText: /^7$/ }).click();
+  await page.locator(".book-add").click();
+  await page.locator(".book-extra input").first().fill("TEST Sam");
+  await page.locator(".book-extra input").nth(1).fill("5");
+  await page.locator(".book-details-toggle").click();
+};
+const sendBooking = async (page) => {
+  await pickTime(page);
+  await page.locator("input[name=parentName]").fill("TEST Parent Book (delete)");
+  await page.locator("input[name=parentPhone]").fill("242-555-0150");
+  await page.locator("input[name=parentEmail]").fill("test-delete-book@test.portpass.local");
+  await page.locator("input[name=childName]").fill("TEST Mia");
+  await page.locator(".book-chips button", { hasText: /^8$/ }).click();
+  await page.locator(".private-session-submit").click();
+  await page.locator(".book-next-step").waitFor({ timeout: 30_000 });
+};
+
 const SHOTS = [
   ["brief12-roster-coaches-today-375", "test-coach", `/futprep/staff/coach?session=${fixture.sessionId}`, ".coach-ratio"],
   // Brief 13: Alex's Coach pay view, a coach's own view, and who coached.
@@ -180,6 +226,19 @@ const SHOTS = [
   ["brief31-ops-private-rates-375", "test-desk", "/futprep/staff/ops", "#ops-pay"],
   ["brief31-pay-private-375", "test-coach", "/futprep/staff/pay", "#pay-private"],
   ["brief31-book-place-375", "anon", "/futprep/book?coach=test-delete-coach-bex", ".private-session-two"],
+  // The easy booking form (Bex, 11 Dec 2026): the calendar of open days,
+  // a time picked, another child and the details opened, and sent.
+  ["book-easy-390", "anon", "/futprep/book?coach=test-delete-coach-kai", ".slot-calendar"],
+  ["book-easy-1440", "anon", "/futprep/book?coach=test-delete-coach-kai", null],
+  ["book-easy-time-390", "anon", "/futprep/book?coach=test-delete-coach-kai", ".book-summary", null, pickTime],
+  ["book-easy-more-390", "anon", "/futprep/book?coach=test-delete-coach-kai", ".book-extra", null, addChildAndDetails],
+  ["book-easy-sent-390", "anon", "/futprep/book?coach=test-delete-coach-kai", ".book-next-step", null, sendBooking],
+  ["book-easy-any-coach-390", "anon", "/futprep/book", ".private-session-two"],
+  // The coaches page (Bex, 12 Dec 2026): each card's next open time and a
+  // Book button to the same calendar form; no drawer of slots.
+  ["coaches-cards-390", "anon", "/futprep/coaches", "#test-delete-coach-kai .coach-availability"],
+  ["coaches-cards-1440", "anon", "/futprep/coaches", null],
+  ["coaches-book-from-card-390", "anon", "/futprep/coaches", ".slot-calendar", "#test-delete-coach-kai .coach-book-actions a"],
   // Brief 31 (D): a child's Progress Passport opened on the roster, and the
   // family's lookup once it is shared.
   ["brief31-passport-roster-375", "test-coach", `/futprep/staff/coach?session=${fixture.sessionId}`, ".passport-body", ".passport-panel > summary"],
@@ -346,6 +405,13 @@ const SHOTS = [
   ["rule3-desk-list-375", "test-ceo", "/futprep/staff/admin", ".staff-registration-card"],
   ["rule3-desk-list-1440", "test-ceo@1440", "/futprep/staff/admin", ".staff-registration-card"],
   ["rule3-business-registration-375", "admin", `/business/test-delete-photo-booth/registrations/${fixture.businessRegistrationId}`, ".account-details"],
+  // My times (private sessions PR 1, 16 Dec 2026): the chips and the live
+  // count, then the coach's times with one blocked.
+  // Last: adding times gives TEST Coach Bex open times, which would change
+  // the earlier shots of Bex's booking form (suggest-a-time, the place).
+  ["my-times-pick-390", "test-coach", "/futprep/staff/my-times", ".my-times-count", null, pickOpenTimes],
+  ["my-times-added-390", "test-coach", "/futprep/staff/my-times", ".my-times-list", null, addAndBlockOpenTime],
+  ["my-times-1440", "test-coach", "/futprep/staff/my-times", null, null, pickOpenTimes],
 ];
 
 // RFC 6238: the six-digit code an authenticator app would show right now.
@@ -489,6 +555,38 @@ try {
     [`look-b-coaches-${width}`, "anon", "/futprep/coaches", ".futprep-team-note"],
     [`look-b-camps-${width}`, "anon", "/futprep/camps", ".camps-empty"],
     [`look-b-status-${width}`, "anon", "/futprep/my", ".my-status-page"],
+  );
+
+  // The Owners page (16 Dec 2026, HQ for Bex): read-only, for the CEO and
+  // the desk (admin). Taken last, after a TEST private session is accepted
+  // for today, so "This week" shows a class day and a private session. No
+  // earlier shot sees that row.
+  const { data: ownersField } = await supabase.from("programs").select("location_id").eq("slug", "test-delete-kickers").maybeSingle();
+  const acceptTodaysPrivate = async (page) => {
+    const { data: have } = await supabase.from("private_session_requests").select("id").eq("reference_code", "FP-S-TEST5").maybeSingle();
+    if (!have) {
+      const { data: org } = await supabase.from("organizations").select("id").eq("slug", "futprep").single();
+      const { data: bex } = await supabase.from("coach_profiles").select("id").eq("slug", "test-delete-coach-bex").single();
+      const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Nassau" });
+      const { error } = await supabase.from("private_session_requests").insert({
+        reference_code: "FP-S-TEST5", organization_id: org.id, preferred_coach_id: bex.id, assigned_coach_id: bex.id, request_type: "private_lesson",
+        parent_name: "TEST — delete Parent 5", parent_email: "test-delete-private-5@test.portpass.local", parent_phone: "242-555-0115",
+        child_name: "TEST — delete Child 5", child_age: 8, requested_date: today, requested_start_time: "4:00 PM", duration_minutes: 60,
+        location_preference: "", location_id: ownersField?.location_id ?? null, session_goal: "TEST first touch", notes: "", status: "accepted",
+        time_to_confirm: false, price_cents: 8000, accepted_at: new Date().toISOString(),
+      });
+      if (error) throw new Error(`Could not add the TEST private session for the Owners shots: ${error.message}`);
+    }
+    // Late in the run the network can take 30 s or more to go quiet, so the
+    // reload waits for the server-rendered page itself; the shot loop then
+    // waits for the focus element.
+    await page.goto(page.url(), { waitUntil: "domcontentloaded", timeout: 60_000 });
+  };
+  SHOTS.push(
+    ["owners-ceo-375", "test-ceo", "/futprep/staff/owners", ".owners-week", null, acceptTodaysPrivate],
+    ["owners-desk-375", "test-desk", "/futprep/staff/owners", ".owners-owes", null, acceptTodaysPrivate],
+    ["owners-place-375", "test-ceo", `/futprep/staff/owners?place=${ownersField?.location_id ?? 0}`, ".owners-places", null, acceptTodaysPrivate],
+    ["owners-ceo-1440", "test-ceo", "/futprep/staff/owners", ".owners-week", null, acceptTodaysPrivate],
   );
 
   for (const [name, account, path, focus, press, act] of SHOTS) {
