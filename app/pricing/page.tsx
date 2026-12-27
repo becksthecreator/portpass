@@ -7,6 +7,10 @@
 // run. The plan tables (pricing_plans, the Prices screen, BillingScope,
 // CompareTable) are untouched and still drive invoicing; this page just
 // no longer lists them.
+//
+// Website check (3 Dec, Bex): "keep our prices as quotes only". No list
+// prices, no share of revenue or commission anywhere, and plain cards in
+// place of the ticket stubs.
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ppDisplay, ppSans } from "@/app/fonts";
@@ -17,8 +21,8 @@ import { portpassWhatsAppUrl } from "@/lib/contact";
 import { jsonLdString } from "@/lib/seo/jsonLd";
 
 const SITE_URL = "https://portpassbahamas.com";
-const TITLE = "PortPass pricing — priced for your business, the first look is free";
-const SUB = "Every business is different, so we set the price after the first look, once we know what needs fixing. The first look is free. Prices are in Bahamian dollars.";
+const TITLE = "PortPass pricing: quoted for your business, the first look is free";
+const SUB = "Every business is different, so we quote after the free first look, once we know what needs fixing. Quotes are in Bahamian dollars.";
 const WHATSAPP_HREF = portpassWhatsAppUrl("Hi PortPass, I'd like a free first look at my business");
 const APPLY_HREF = "/apply?utm_source=pricing";
 
@@ -31,18 +35,16 @@ export const metadata: Metadata = {
 };
 
 const STEPS: { step: string; name: string; price: string; text: string }[] = [
-  { step: "Diagnose", name: "We look", price: "Free", text: "We sit with you, find where your time, money and customers leak, and why earlier fixes didn't stick. You get a short written plan. No charge, and nothing to sign." },
+  { step: "Diagnose", name: "We look", price: "Free", text: "In about 30 minutes, at your business or on a call, we find where your time, money and customers leak, and why earlier fixes didn't stick. You get a short written plan. No charge, and nothing to sign." },
   { step: "Fix", name: "We fix", price: "Quoted", text: "If you want us to fix it, we quote the set-up for your business before we start: PortPass set up for you, your website and marketing where you need them, and your staff shown how to use it." },
-  { step: "Run", name: "We run it with you", price: "Monthly", text: "We keep it running and send you an update every week, on a monthly retainer or a share of revenue. We agree which, and the amount, before we start." },
+  { step: "Run", name: "We run it with you", price: "Monthly", text: "We keep it running and send you an update every week, for a monthly fee. We agree the amount before we start." },
 ];
 
 const FAQS: { q: string; a: string }[] = [
-  { q: "Why is there no price list?", a: "Because a gym, a salon and a summer camp need different things. We'd rather look first and quote you a price that fits your business than sell you a plan you don't need." },
-  { q: "Is the first look really free?", a: "Yes. We sit with you, look at how the business runs and give you a short written plan. You owe nothing, and you can keep the plan whether or not you work with us." },
-  { q: "Do you take a cut of my payments?", a: "No. Your customers pay you directly. If we agree a share of revenue for running things, we invoice it to you separately. We never take it out of your customers' payments, and PortPass never holds your money." },
+  { q: "How do you price it?", a: "We quote each business after the first look. A gym, a salon and a summer camp need different things, so the quote covers what yours needs and nothing else." },
+  { q: "Is the first look really free?", a: "Yes. In about 30 minutes, at your business or on a call, we look at how the business runs and give you a short written plan. You owe nothing, and you can keep the plan whether or not you work with us." },
+  { q: "Do you take a cut of my payments?", a: "No. Your customers pay you directly, and PortPass never holds your money. We invoice you for our work separately." },
   { q: "Can customers pay by card?", a: "Card payments are not available yet. Cash and bank transfer work today, paid straight to you." },
-  // VAT wording waits for the accountant's confirmation; this is the placeholder the brief asks for.
-  { q: "Is VAT included?", a: "Prices are in BSD." },
 ];
 
 export default function PricingPage() {
@@ -53,18 +55,20 @@ export default function PricingPage() {
 
       <section className="pricing-hero">
         <span className="home-eyebrow">Pricing</span>
-        <h1>Priced for your business. <strong>First look free.</strong></h1>
+        <h1>Quoted for your business. <strong>First look free.</strong></h1>
         <p>{SUB}</p>
       </section>
 
+      {/* The three steps, one label each; the last line is each step's
+          price status, never a price. */}
       <section className="pricing-cards" aria-label="Diagnose, fix, run">
         {STEPS.map((s, i) => (
-          <article className={`pricing-card${i === 0 ? " pricing-card-featured" : ""}`} key={s.step}>
-            <span className="pricing-badge">{`${i + 1}. ${s.step}`}</span>
-            <h2>{s.name}</h2>
-            <div className="pricing-price"><strong>{s.price}</strong></div>
-            <p className="pricing-card-blurb">{s.text}</p>
-            {i === 0 && <Link className="home-button" href={APPLY_HREF} data-still="">Book a free first look</Link>}
+          <article key={s.step} className="biz-step pricing-step">
+            <span aria-hidden="true">{i + 1}</span>
+            <h2>{s.step}: {s.name}</h2>
+            <p>{s.text}</p>
+            <strong className="pricing-step-status">{s.price}</strong>
+            {i === 0 && <Link className="home-button pricing-ticket-cta" href={APPLY_HREF} data-still="">Book a free First Look</Link>}
           </article>
         ))}
       </section>

@@ -4,6 +4,9 @@ import { Suspense, type ReactNode } from "react";
 import { RegistrationForm } from "../../RegistrationForm";
 import { openReturnLink } from "@/db/registrations";
 import { EMPTY_ATTRIBUTION } from "@/lib/attribution";
+import { FUTPREP_PORTPASS_PAGE } from "@/lib/futprepOffSite";
+import { MATCHDAY_ID, matchdayStyle } from "@/app/futprep/matchdayLook";
+import { loadFutprepHowToPay } from "@/db/futprepHowToPay";
 
 // A returning family's early-access link (brief 06 v2, Part C). Staff send
 // it by hand on WhatsApp, one family at a time. It fills in the parent,
@@ -22,12 +25,12 @@ type Params = Promise<{ token: string }>;
 
 function Shell({ children }: { children: ReactNode }) {
   return (
-    <main className="registration-page futprep-theme">
+    <main id={MATCHDAY_ID} className="registration-page futprep-theme" style={matchdayStyle}>
       <header className="site-header form-header registration-header">
         <Link className="brand" href="/"><BrandLogo /></Link>
         <div className="registration-header-right">
           <div className="futprep-program-brand compact"><img src="/futprep-logo.png" alt="Futprep Athletics" /><span><b>FUTPREP ATHLETICS</b><small>Early access for Futprep families</small></span></div>
-          <Link className="header-link" href="/sports-fitness/futprep-athletics">Futprep home</Link>
+          <a className="header-link" href={FUTPREP_PORTPASS_PAGE}>Futprep home</a>
         </div>
       </header>
       {children}
@@ -68,6 +71,7 @@ export default async function FutprepReturnPage({ params }: { params: Params }) 
           offers={view.offers}
           initialOfferKey={view.preselect ? `${view.preselect.programId}:${view.preselect.termId}` : null}
           returnToken={token}
+          howToPay={(await loadFutprepHowToPay()).howToPay}
           prefill={{
             parentName: view.prefill.parentName, parentEmail: view.prefill.parentEmail, parentPhone: view.prefill.parentPhone, relationship: view.prefill.relationship,
             childName: view.prefill.childName, childDob: view.prefill.childDob, gender: view.prefill.gender,

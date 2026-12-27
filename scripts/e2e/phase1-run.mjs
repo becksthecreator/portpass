@@ -216,8 +216,8 @@ try {
     }
     expect(org.is_published && org.status === "live", `The page should be live and public; it is ${org.status}, public: ${org.is_published}.`);
     state.listed = org.is_directory_listed;
-    await founder.goto(`${BASE}/admin/phase1`, { waitUntil: "load" });
-    await photo(founder, "1-admin-phase1");
+    await founder.goto(`${BASE}/admin/businesses`, { waitUntil: "load" });
+    await photo(founder, "1-admin-businesses");
     return `status ${org.status}, in the directory: ${org.is_directory_listed}`;
   });
 

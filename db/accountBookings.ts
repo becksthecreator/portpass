@@ -139,11 +139,12 @@ export async function listAccountBookings(email: string | null): Promise<Account
         kind: "Order" as const,
         business: businessName(row.organization_id),
         what: `${text(row.reference_code)} · ${money(row.total_cents)}`,
-        // A PortPass Market order (brief 25) has its own page, /order/<code>,
-        // and its own steps; a drop reservation keeps its receipt.
+        // A PortPass Market order (brief 25) keeps its own steps; its page,
+        // /order/<code>, was removed with the Market (Dec 2026). A drop
+        // reservation keeps its receipt.
         status: row.kind === "order" ? (isOrderStatus(row.order_status) ? ORDER_STATUS_LABEL[row.order_status] : "New") : text(row.status).replace(/_/g, " "),
         when: text(row.created_at),
-        href: row.kind === "order" ? `/order/${text(row.reference_code)}` : slug && row.receipt_token ? `/shop/${slug}/reservation/${text(row.receipt_token)}` : null,
+        href: row.kind !== "order" && slug && row.receipt_token ? `/shop/${slug}/reservation/${text(row.receipt_token)}` : null,
       };
     }),
     ...((weddings.data ?? []) as Row[]).map((row) => ({

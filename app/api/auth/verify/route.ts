@@ -5,8 +5,10 @@ import { saveSignInCodeUsed } from "@/db/adminHealth";
 import { recordFailedSignIn } from "@/db/alerts";
 import { afterResponse } from "@/lib/afterResponse";
 import { bootstrapUser } from "@/lib/auth/bootstrap";
+import { reissueOn, secureFirstConfirmation } from "@/lib/auth/firstConfirmation";
 import { clientIp, createRateLimiter } from "@/lib/auth/rateLimit";
-import { LAST_CHOICE_COOKIE, resolveDestination } from "@/lib/auth/routing";
+import { rejectCrossSite } from "@/lib/auth/sameOrigin";
+import { afterFirstConfirmation, LAST_CHOICE_COOKIE, resolveDestination } from "@/lib/auth/routing";
 import { createAuthClient } from "@/lib/auth/server";
 import { sessionForUser } from "@/lib/auth/session";
 
@@ -24,6 +26,8 @@ function str(body: Record<string, unknown>, key: string, max: number): string {
 const Body = bodyOf(["email", "token", "next", "intent"]);
 
 export async function POST(request: Request) {
+  const crossSite = rejectCrossSite(request);
+  if (crossSite) return crossSite;
   const ip = clientIp(request);
   if (ipLimited(ip)) return NextResponse.json({ error: "Too many attempts. Try again in a few minutes." }, { status: 429 });
 
@@ -59,11 +63,24 @@ export async function POST(request: Request) {
   // time is kept. Never in the way of the sign-in itself.
   afterResponse(() => saveSignInCodeUsed());
 
-  await bootstrapUser(data.user);
+  // A code that confirms the address for the first time also replaces any
+  // password set before it was proven, and ends other sessions, before this
+  // session is handed back (lib/auth/firstConfirmation.ts).
+  let rotated: boolean;
+  try {
+    rotated = (await secureFirstConfirmation(data.user, reissueOn(client))).rotated;
+  } catch (error) {
+    console.error("auth/verify: first confirmation", error instanceof Error ? error.message : "unknown");
+    await client.auth.signOut().catch(() => undefined);
+    return NextResponse.json({ error: "We couldn’t finish signing you in. Please request a new code and try again." }, { status: 503 });
+  }
+
+  const { created } = await bootstrapUser(data.user);
   const session = await sessionForUser({ id: data.user.id, email: data.user.email ?? null, phone: data.user.phone ?? null });
   const lastChoice = (await cookies()).get(LAST_CHOICE_COOKIE)?.value ?? null;
   const metaIntent = typeof data.user.user_metadata?.intent === "string" ? (data.user.user_metadata.intent as string) : null;
-  const next = resolveDestination(session, { next: str(body, "next", 512) || null, lastChoice, intent: str(body, "intent", 20) || metaIntent });
+  const destination = resolveDestination(session, { next: str(body, "next", 512) || null, lastChoice, intent: str(body, "intent", 20) || metaIntent, firstArrival: created });
+  const next = afterFirstConfirmation(destination, { rotated, signupMethod: data.user.user_metadata?.signup_method });
 
   return NextResponse.json({ ok: true, next });
 }

@@ -29,7 +29,7 @@ export async function POST(request: Request) {
   const read = await readJson(request, Body);
   if (!read.ok) return read.response;
   const staffId = Number(read.value.staffId);
-  const email = typeof read.value.email === "string" ? read.value.email.trim().slice(0, 254) : "";
+  const email = typeof read.value.email === "string" ? read.value.email.trim().toLowerCase().slice(0, 254) : "";
   if (!Number.isInteger(staffId) || staffId <= 0 || !email.includes("@")) return NextResponse.json({ error: "Invalid request." }, { status: 400 });
 
   try {

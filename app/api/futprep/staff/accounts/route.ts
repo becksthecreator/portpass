@@ -10,6 +10,7 @@ import {
   setStaffAccountActive,
   setStaffCanViewMedical,
   FUTPREP_STAFF_ROLES,
+  isFutprepOwnerSession,
 } from "@/app/futprep/staff-auth";
 import { futprepOwnerStaffState, revokeFutprepOwnerGrant, setFutprepStaffEmail } from "@/db/futprepOwner";
 import { bodyOf, readJson } from "@/lib/api/body";
@@ -27,6 +28,11 @@ async function requireManager() {
 // Alex and platform owners only). So only a CEO may create a CEO login or
 // switch one off or on; the registration desk manages every other login.
 const CEO_ONLY = "Only the CEO login can create or change a CEO login.";
+// The PortPass owner acts as the CEO here but never hands out logins,
+// PINs or the medical view: those stay with Futprep's own CEO login.
+const OWNER_REFUSED_LOGIN = "Signed in as the PortPass owner, you can't give a login or set a PIN. Ask Futprep's CEO.";
+const OWNER_REFUSED_EMAIL = "Signed in as the PortPass owner, you can't change a login's email: it decides who owns Futprep on PortPass. Ask Futprep's CEO.";
+const OWNER_REFUSED_MEDICAL ="Signed in as the PortPass owner, you can't change who sees medical details. Ask Futprep's CEO.";
 
 type Role = (typeof FUTPREP_STAFF_ROLES)[number];
 const isRole = (value: unknown): value is Role => typeof value === "string" && (FUTPREP_STAFF_ROLES as string[]).includes(value);
@@ -68,6 +74,7 @@ const PostBody = bodyOf(["action", "id", "name", "accountKey", "role", "pin"]);
 export async function POST(request: Request) {
   const manager = await requireManager();
   if (!manager) return NextResponse.json({ error: "Sign in again." }, { status: 401 });
+  if (await isFutprepOwnerSession()) return NextResponse.json({ error: OWNER_REFUSED_LOGIN }, { status: 403 });
 
   const read = await readJson(request, PostBody);
   if (!read.ok) return read.response;
@@ -129,6 +136,11 @@ export async function PATCH(request: Request) {
     if (typed && !EMAIL_PATTERN.test(typed)) return NextResponse.json({ error: "That email address doesn't look right." }, { status: 400 });
     email = typed || null;
   }
+  // A login's email feeds the owner bridge (db/futprepOwner.ts): changing it
+  // takes back the business ownership it was granted, and the next grant is
+  // checked against the new address. That stays Futprep's own decision.
+  if (hasEmail && (await isFutprepOwnerSession())) return NextResponse.json({ error: OWNER_REFUSED_EMAIL }, { status: 403 });
+  if (hasMedical && (await isFutprepOwnerSession())) return NextResponse.json({ error: OWNER_REFUSED_MEDICAL }, { status: 403 });
   if (hasMedical && !canSetMedicalSwitch(manager)) return NextResponse.json({ error: "Only the CEO login can change who sees medical details." }, { status: 403 });
 
   try {

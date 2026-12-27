@@ -2,7 +2,9 @@
 // business's page should have, each worked out from the data and each
 // with a link to where it is fixed. Pure: the facts come from
 // db/pageChecklist.ts, and the same list is drawn on the business's home,
-// in Admin -> Businesses and on Admin -> Phase 1.
+// and in Admin -> Businesses.
+
+import { PERKS } from "@/lib/hiddenFeatures";
 
 export const PHOTO_TARGET = 5;
 
@@ -42,12 +44,14 @@ export type ChecklistItem = {
   action: string;
 };
 
-export function pageChecklist(facts: PageFacts): ChecklistItem[] {
+// The member-perk item is left out while Perks are switched off
+// (lib/hiddenFeatures.ts): it would send the business to a hidden screen.
+export function pageChecklist(facts: PageFacts, { perks = PERKS }: { perks?: boolean } = {}): ChecklistItem[] {
   const base = `/business/${facts.slug}`;
   const settings = (step: number) => `${base}/settings?step=${step}`;
   const morePhotos = PHOTO_TARGET - facts.photos;
   const open = facts.openProgrammes + facts.openOfferings;
-  return [
+  const items: ChecklistItem[] = [
     {
       key: "hero",
       label: "Hero photo",
@@ -68,7 +72,7 @@ export function pageChecklist(facts: PageFacts): ChecklistItem[] {
       key: "price",
       label: "A price",
       done: facts.pricedOfferings > 0,
-      detail: facts.pricedOfferings > 0 ? `${facts.pricedOfferings} ${facts.pricedOfferings === 1 ? "offering has" : "offerings have"} a price.` : "Put a price on at least one thing you offer. A page with no price can't go live.",
+      detail: facts.pricedOfferings > 0 ? `${facts.pricedOfferings} ${facts.pricedOfferings === 1 ? "service or class has" : "services and classes have"} a price.` : "Put a price on at least one thing you offer. A page with no price can't go live.",
       href: settings(4),
       action: "Add a price",
     },
@@ -92,7 +96,7 @@ export function pageChecklist(facts: PageFacts): ChecklistItem[] {
       key: "get_paid",
       label: "Get paid",
       done: facts.getPaidDone,
-      detail: facts.getPaidDone ? "Customers know how to pay you." : "Say how customers pay you (cash, bank transfer or a Kanoo wallet transfer). You need this to send a payment request.",
+      detail: facts.getPaidDone ? "Customers know how to pay you." : "Say how customers pay you (cash or bank transfer). You need this to send a payment request.",
       href: settings(5),
       action: "Finish Get paid",
     },
@@ -118,12 +122,13 @@ export function pageChecklist(facts: PageFacts): ChecklistItem[] {
       done: open > 0,
       detail:
         open > 0
-          ? [facts.openProgrammes > 0 ? `${facts.openProgrammes} ${facts.openProgrammes === 1 ? "class or camp is" : "classes or camps are"} open for registration` : "", facts.openOfferings > 0 ? `${facts.openOfferings} priced ${facts.openOfferings === 1 ? "offering is" : "offerings are"} published` : ""].filter(Boolean).join(", ") + "."
-          : "Nothing can be booked yet. Publish a priced offering here, or open a class or camp under Registrations.",
+          ? [facts.openProgrammes > 0 ? `${facts.openProgrammes} ${facts.openProgrammes === 1 ? "class or camp is" : "classes or camps are"} open for registration` : "", facts.openOfferings > 0 ? `${facts.openOfferings} priced ${facts.openOfferings === 1 ? "service or class is" : "services and classes are"} published` : ""].filter(Boolean).join(", ") + "."
+          : "Nothing can be booked yet. Publish a priced service or class here, or open a class or camp under Registrations.",
       href: settings(4),
-      action: "Publish an offering",
+      action: "Publish a service or class",
     },
   ];
+  return perks ? items : items.filter((item) => item.key !== "perk");
 }
 
 export function missingItems(items: ChecklistItem[]): ChecklistItem[] {

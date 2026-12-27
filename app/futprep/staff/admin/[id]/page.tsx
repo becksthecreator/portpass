@@ -1,7 +1,7 @@
 import { BrandLogo } from "@/app/_components/BrandLogo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { currentFutprepStaffCanViewMedical, requireFutprepStaff } from "../../../staff-auth";
+import { currentFutprepStaffCanViewMedical, isFutprepOwnerSession, requireFutprepStaff } from "../../../staff-auth";
 import { withoutEmergencyDetail, withoutHealthDetail } from "@/lib/futprepRoles";
 import { getFutprepRegistrationDetail } from "@/db/staff";
 import { getFutprepAvailability } from "@/db/registrations";
@@ -20,10 +20,11 @@ export default async function FutprepRegistrationDetailPage({
   const registrationId = Number(id);
   if (!Number.isInteger(registrationId)) notFound();
 
-  const [found, availability, canViewMedical] = await Promise.all([
+  const [found, availability, canViewMedical, portpassOwner] = await Promise.all([
     getFutprepRegistrationDetail(registrationId),
     getFutprepAvailability(),
     currentFutprepStaffCanViewMedical(),
+    isFutprepOwnerSession(),
   ]);
   if (!found) notFound();
   // Brief 31 (A1): an admin login without the medical switch never gets
@@ -52,6 +53,9 @@ export default async function FutprepRegistrationDetailPage({
         </nav>
       </header>
       <section className="staff-workspace-content">
+        {/* The PortPass owner never gets health details here: only through
+            the /admin reveal, which asks for a reason and logs who and when. */}
+        {portpassOwner && <p className="detail-hint"><Link href={`/admin/bookings/registrations/${registrationId}`}>Show health details (logged)</Link></p>}
         <RegistrationDetailEditor detail={detail} programs={programs} healthHidden={!canViewMedical} />
       </section>
     </main>

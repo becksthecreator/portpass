@@ -226,7 +226,7 @@ export function AddProgramManager({ initialPrograms, sites = [], canChange = tru
 
           <div className="team-form-two">
             <label><span>Start time *</span><input name="startTime" placeholder="9:00 AM" required /></label>
-            <label><span>End time</span><input name="endTime" placeholder="9:35 AM" /></label>
+            <label><span>End time</span><input name="endTime" placeholder="9:30 AM" /></label>
           </div>
 
           <div className="team-form-two">

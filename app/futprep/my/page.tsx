@@ -1,6 +1,8 @@
 import { BrandLogo } from "@/app/_components/BrandLogo";
 import Link from "next/link";
 import { LookupForm } from "./LookupForm";
+import { FUTPREP_PORTPASS_PAGE } from "@/lib/futprepOffSite";
+import { MATCHDAY_ID, matchdayStyle } from "@/app/futprep/matchdayLook";
 
 export const metadata = {
   title: "Check registration status | Futprep",
@@ -11,12 +13,12 @@ export const metadata = {
 
 export default function FutprepMyRegistrationPage() {
   return (
-    <main className="futprep-theme my-status-page">
+    <main id={MATCHDAY_ID} className="futprep-theme my-status-page" style={matchdayStyle}>
       <header className="site-header form-header registration-header">
         <Link className="brand" href="/"><BrandLogo /></Link>
         <div className="registration-header-right">
-          <Link className="header-link" href="/sports-fitness/futprep-athletics">Futprep home</Link>
-          <Link className="header-link" href="/sports-fitness/futprep-athletics/lil-kickers">Program details</Link>
+          <a className="header-link" href={FUTPREP_PORTPASS_PAGE}>Futprep home</a>
+          <a className="header-link" href={FUTPREP_PORTPASS_PAGE}>Program details</a>
         </div>
       </header>
       <section className="my-status-intro">

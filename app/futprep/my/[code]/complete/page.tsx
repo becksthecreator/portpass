@@ -3,6 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getFutprepPendingRegistration } from "@/db/registrations";
 import { CompleteRegistrationForm } from "./CompleteRegistrationForm";
+import { FUTPREP_PORTPASS_PAGE } from "@/lib/futprepOffSite";
+import { MATCHDAY_ID, matchdayStyle } from "@/app/futprep/matchdayLook";
 
 // force-dynamic: reads the registration from the database at request time.
 export const dynamic = "force-dynamic";
@@ -20,11 +22,11 @@ export default async function CompleteRegistrationPage({ params }: { params: Pro
   if (!registration) notFound();
 
   return (
-    <main className="registration-page futprep-theme">
+    <main id={MATCHDAY_ID} className="registration-page futprep-theme" style={matchdayStyle}>
       <header className="site-header form-header registration-header">
         <Link className="brand" href="/"><BrandLogo /></Link>
         <div className="registration-header-right">
-          <Link className="header-link" href="/sports-fitness/futprep-athletics">Futprep home</Link>
+          <a className="header-link" href={FUTPREP_PORTPASS_PAGE}>Futprep home</a>
         </div>
       </header>
       <section className="registration-shell">

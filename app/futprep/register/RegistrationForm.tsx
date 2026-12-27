@@ -11,10 +11,12 @@ import { EMPTY_ATTRIBUTION, HEARD_OPTIONS, type Attribution } from "@/lib/attrib
 import type { FutprepAvailability, TrialSession } from "@/db/registrations";
 import { formatDateRange, offerHeadline } from "@/lib/futprepTerms";
 import { ageInMonths, ageRangeMonths } from "@/lib/futprepClasses";
-import { FormEvent, useMemo, useRef, useState } from "react";
+import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { FUTPREP_PORTPASS_PAGE, FUTPREP_PORTPASS_URL } from "@/lib/futprepOffSite";
+import type { QuickHowToPay } from "@/lib/quickRegistration";
+import { showProgramInAddress } from "@/lib/registerProgramUrl";
 import {
-  FUTPREP_BANK_DETAILS,
   normalizeProgramSlug,
   programTimeRange,
 } from "../config";
@@ -91,10 +93,27 @@ function longDate(iso: string): string {
 //
 // `offers` come from the page (every public open program-in-a-term, plus
 // the one a direct link names); `initialOfferKey` is that link's choice.
+// The bank transfer details from Futprep's payment settings, or a line to
+// ask for them when none are set. Never typed into the code.
+function BankLines({ howToPay }: { howToPay: QuickHowToPay | null }) {
+  if (!howToPay || !howToPay.bankName.trim()) return <span>Bank details come with your confirmation; message Futprep on WhatsApp if you need them sooner.</span>;
+  return (
+    <>
+      <span>{howToPay.bankName}</span>
+      {howToPay.accountName.trim() && <span>{howToPay.accountName}</span>}
+      {howToPay.accountNumberLast4 && <span>Account ending {howToPay.accountNumberLast4}</span>}
+      {howToPay.transferInstructions.trim() && <span style={{ whiteSpace: "pre-line" }}>{howToPay.transferInstructions}</span>}
+    </>
+  );
+}
+
 export function RegistrationForm({
   attribution = EMPTY_ATTRIBUTION, offers, initialOfferKey = null,
-  mode = "standard", prefill = null, returnToken = null, trialSessions = {}, joinQuote = null, intro = null, trialHref = null, trialLabel = null, closedNotice = null,
+  mode = "standard", prefill = null, returnToken = null, trialSessions = {}, joinQuote = null, intro = null, trialHref = null, trialLabel = null, closedNotice = null, howToPay = null,
 }: {
+  // Futprep's bank details, from its payment settings (db/futprepHowToPay.ts):
+  // the same lines as the quick form and the "registration received" email.
+  howToPay?: QuickHowToPay | null;
   attribution?: Attribution; offers: Offer[]; initialOfferKey?: string | null;
   mode?: "standard" | "trial"; prefill?: FormPrefill | null; returnToken?: string | null;
   trialSessions?: Record<string, TrialSession[]>; joinQuote?: JoinQuote | null; intro?: RegistrationIntro | null;
@@ -140,6 +159,11 @@ export function RegistrationForm({
     () => availability.find((offer) => offerKey(offer) === form.offerKey),
     [availability, form.offerKey],
   );
+  // On /futprep/register the address and the tab title follow the class
+  // picked (no reload). The taster form keeps its own page's address.
+  useEffect(() => {
+    if (!isTrial && selectedProgram) showProgramInAddress(selectedProgram);
+  }, [isTrial, selectedProgram]);
   const isCamp = selectedProgram?.programType === "camp";
   // A full class takes waitlist entries instead (Part C); nothing to pay.
   const isWaitlist = !isTrial && selectedProgram !== undefined && selectedProgram.spotsRemaining === 0;
@@ -283,7 +307,7 @@ export function RegistrationForm({
           <div><dt>Location</dt><dd>{result.term.location}</dd></div>
           <div><dt>Status</dt><dd><span className="status status-submitted">{trial ? "Free taster" : "Waitlist"}</span></dd></div>
         </dl>
-        <a className="secondary-button" href={selectedProgram ? `/sports-fitness/futprep-athletics/${selectedProgram.slug}` : "/sports-fitness/futprep-athletics"}>Back to program details</a>
+        <a className="secondary-button" href={FUTPREP_PORTPASS_PAGE}>Back to program details</a>
         <InstallPrompt heading="Keep PortPass on your phone" lead="Add it to your home screen to come back to this in one tap. Nothing to download from a store." />
       </section>
     );
@@ -305,7 +329,7 @@ export function RegistrationForm({
           <div><dt>Amount</dt><dd>{formatPriceCents(result.amountDueCents)}{result.paymentFrequency === "weekly" && result.program.programType !== "camp" ? " per class" : ""}</dd></div>
           <div><dt>Status</dt><dd><span className="status status-submitted">Payment pending</span></dd></div>
         </dl>
-        <p className="confirmation-share"><ShareOnWhatsApp url="https://portpassbahamas.com/sports-fitness/futprep-athletics" text={`${form.childName} is registered with Futprep Athletics on PortPass:`} /></p>
+        <p className="confirmation-share"><ShareOnWhatsApp url={FUTPREP_PORTPASS_URL} text={`${form.childName} is registered with Futprep Athletics on PortPass:`} /></p>
         <div className="payment-instruction">
           <strong>{form.paymentMethod === "cash" ? "Cash payment" : paymentMethodLabel(form.paymentMethod)}</strong>
           {form.paymentMethod === "cash" ? (
@@ -316,16 +340,13 @@ export function RegistrationForm({
                 ? "Send this from your own bank's online or mobile banking app."
                 : "Visit your bank and transfer to the account below."} Use your registration code as the transfer reference — <strong>{result.referenceCode}</strong> — so Futprep can match the payment automatically.</p>
               <div className="bank-details compact">
-                <span>{FUTPREP_BANK_DETAILS.bankName}</span>
-                <span>{FUTPREP_BANK_DETAILS.accountName}</span>
-                <span>{FUTPREP_BANK_DETAILS.accountNumber}</span>
-                <span>SWIFT {FUTPREP_BANK_DETAILS.swiftCode}</span>
+                <BankLines howToPay={howToPay} />
               </div>
             </>
           )}
         </div>
         <a className="primary-button" href={`/futprep/my/${result.referenceCode}`}>Check registration status →</a>
-        <a className="secondary-button" href={isCamp ? "/futprep/camps" : selectedProgram ? `/sports-fitness/futprep-athletics/${selectedProgram.slug}` : "/sports-fitness/futprep-athletics"}>{isCamp ? "Back to camps" : "Back to program details"}</a>
+        <a className="secondary-button" href={isCamp ? "/futprep/camps" : FUTPREP_PORTPASS_PAGE}>{isCamp ? "Back to camps" : "Back to program details"}</a>
         {/* Guest first, account after (speed & sign-in brief, 29 Sept, 2.1):
             one tap, email and name already filled in; the registration is
             attached to the account when the code is verified. */}
@@ -509,10 +530,16 @@ export function RegistrationForm({
                     : "Visit your bank and transfer to the account below."} You'll get a registration code after you submit — use it as the transfer reference so Futprep can match your payment.</p>
                 </div>
                 <dl className="bank-details">
-                  <div><dt>Bank</dt><dd>{FUTPREP_BANK_DETAILS.bankName}</dd></div>
-                  <div><dt>Account name</dt><dd>{FUTPREP_BANK_DETAILS.accountName}</dd></div>
-                  <div><dt>Account number</dt><dd>{FUTPREP_BANK_DETAILS.accountNumber}</dd></div>
-                  <div><dt>SWIFT code</dt><dd>{FUTPREP_BANK_DETAILS.swiftCode}</dd></div>
+                  {howToPay && howToPay.bankName.trim() ? (
+                    <>
+                      <div><dt>Bank</dt><dd>{howToPay.bankName}</dd></div>
+                      {howToPay.accountName.trim() && <div><dt>Account name</dt><dd>{howToPay.accountName}</dd></div>}
+                      {howToPay.accountNumberLast4 && <div><dt>Account</dt><dd>ending {howToPay.accountNumberLast4}</dd></div>}
+                      {howToPay.transferInstructions.trim() && <div><dt>How</dt><dd style={{ whiteSpace: "pre-line" }}>{howToPay.transferInstructions}</dd></div>}
+                    </>
+                  ) : (
+                    <div><dt>Bank details</dt><dd>They come with your confirmation; message Futprep on WhatsApp if you need them sooner.</dd></div>
+                  )}
                 </dl>
               </div>
             )}
@@ -564,7 +591,7 @@ export function RegistrationForm({
         {error && <p className="form-error registration-error" role="alert">{error}</p>}
 
         <div className="registration-actions">
-          {step > 0 ? <button className="secondary-button" type="button" onClick={()=>setStep((s)=>s-1)} disabled={busy}>← Back</button> : <a className="secondary-button" href={isCamp ? "/futprep/camps" : selectedProgram ? `/sports-fitness/futprep-athletics/${selectedProgram.slug}` : "/sports-fitness/futprep-athletics"}>{isCamp ? "← Camp details" : "← Program details"}</a>}
+          {step > 0 ? <button className="secondary-button" type="button" onClick={()=>setStep((s)=>s-1)} disabled={busy}>← Back</button> : <a className="secondary-button" href={isCamp ? "/futprep/camps" : FUTPREP_PORTPASS_PAGE}>{isCamp ? "← Camp details" : "← Program details"}</a>}
           {step < steps.length - 1
             ? <button className="primary-button" type="button" onClick={next}>Continue →</button>
             : <button className="primary-button" type="submit" disabled={busy}>{busy ? "Submitting…" : isTrial ? "Book the free Saturday →" : isWaitlist ? "Join the waitlist →" : "Submit registration →"}</button>}

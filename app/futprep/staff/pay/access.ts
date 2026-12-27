@@ -33,7 +33,7 @@ export async function resolvePayAccess(): Promise<PayAccess | null> {
   ]);
   if (session?.platformRole === "platform_owner") {
     const step = await adminStepUp();
-    if (step.aal2 && step.windowOpen) return { kind: "all", actor: session.email ?? "platform owner" };
+    if (step.aal2 && step.windowOpen) return { kind: "all", actor: `PortPass owner (${session.profile?.fullName?.trim() || session.email || "no name"})` };
   }
   if (!role || !staffId) return null;
   if (role === "ceo") return { kind: "all", actor: name ?? "ceo" };

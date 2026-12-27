@@ -8,6 +8,7 @@ import {
   listFutprepWorkLogs,
 } from "@/db/staff";
 import { StaffLogoutButton } from "../StaffLogoutButton";
+import { FUTPREP_PORTPASS_PAGE } from "@/lib/futprepOffSite";
 
 export const dynamic = "force-dynamic";
 
@@ -51,6 +52,7 @@ export default async function FutprepCeoPage() {
           <span className="staff-workspace-label">Futprep · CEO overview</span>
         </div>
         <nav>
+          <Link href="/futprep/staff/owners">Owners</Link>
           <Link href="/futprep/staff/growth">Growth report</Link>
           <Link href="/futprep/staff/team">Team</Link>
           <Link href="/futprep/staff/accounts">Staff accounts</Link>
@@ -65,7 +67,7 @@ export default async function FutprepCeoPage() {
           {/* Brief 27 (B): money and attendance live on the owner's
               dashboard, behind the PortPass account sign-in. */}
           <Link href="/business/futprep">Money &amp; attendance ↗</Link>
-          <Link href="/sports-fitness/futprep-athletics/lil-kickers">Parent view ↗</Link>
+          <a href={FUTPREP_PORTPASS_PAGE}>Parent view ↗</a>
           <StaffLogoutButton />
         </nav>
       </header>

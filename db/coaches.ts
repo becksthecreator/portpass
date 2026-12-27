@@ -1,4 +1,3 @@
-import { FUTPREP_BANK_DETAILS } from "@/app/futprep/config";
 import { sendPrivateSessionAcceptedEmail } from "@/lib/email";
 import { afterResponse } from "@/lib/afterResponse";
 import { defaultPrefix } from "@/lib/paymentRequests/rules";
@@ -627,12 +626,11 @@ export async function actOnPrivateSessionRequest(input:{
       ]);
       const services=existing.service_slug ? await listFutprepPrivateServices() : [];
       const service=services.find((s)=>s.slug===existing.service_slug);
-      // The settings row carries the payer line the business wrote; the
-      // fallback gives the bank, the account name and the last four only,
-      // never the full number.
+      // The settings row carries the payer line the business wrote. With no
+      // settings the email says to ask: bank details aren't kept in the code.
       const bank=settings && settings.bankName
         ? {bankName:settings.bankName,accountName:settings.accountName,last4:settings.accountNumberLast4,instructions:settings.transferInstructions}
-        : {bankName:FUTPREP_BANK_DETAILS.bankName,accountName:FUTPREP_BANK_DETAILS.accountName,last4:FUTPREP_BANK_DETAILS.accountNumber.slice(-4),instructions:null};
+        : null;
       await sendPrivateSessionAcceptedEmail({
         organizationId:existing.organization_id===null||existing.organization_id===undefined ? null : Number(existing.organization_id),
         parentEmail:existing.parent_email,

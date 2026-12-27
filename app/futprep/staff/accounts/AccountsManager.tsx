@@ -31,7 +31,8 @@ const OWNER_FLAG: Record<string, string> = {
 // canManageCeo: only the CEO login may create a CEO login or switch one
 // off or on (the server enforces it; this just hides what would be refused).
 // canSetMedical: only the CEO switches an admin login's medical view.
-export function AccountsManager({ initialAccounts, initialWithoutLogin, currentAccountKey, canManageCeo, canSetMedical, initialOwnerStates }: { initialAccounts: StaffAccount[]; initialWithoutLogin: WithoutLogin[]; currentAccountKey: string; canManageCeo: boolean; canSetMedical: boolean; initialOwnerStates: Record<number, string> }) {
+// canGiveLogins: false for the PortPass owner, who never gives a login or a PIN.
+export function AccountsManager({ initialAccounts, initialWithoutLogin, currentAccountKey, canManageCeo, canSetMedical, initialOwnerStates, canGiveLogins = true }: { initialAccounts: StaffAccount[]; initialWithoutLogin: WithoutLogin[]; currentAccountKey: string; canManageCeo: boolean; canSetMedical: boolean; initialOwnerStates: Record<number, string>; canGiveLogins?: boolean }) {
   const [accounts, setAccounts] = useState(initialAccounts);
   const [withoutLogin, setWithoutLogin] = useState(initialWithoutLogin);
   const [error, setError] = useState("");
@@ -137,10 +138,15 @@ export function AccountsManager({ initialAccounts, initialWithoutLogin, currentA
                 {(account.role === "admin" || account.role === "coach") && <span className={account.canViewMedical ? "flag-on" : "flag-off"}>{account.canViewMedical ? "Sees medical" : "No medical view"}</span>}
                 {account.isOwner && <span className={ownerStates[account.id] === "granted" ? "flag-on" : "flag-off"}>{OWNER_FLAG[ownerStates[account.id] ?? ""] ?? "Marked as the owner"}</span>}
               </div>
-              <form className="team-manager-email" onSubmit={(event) => saveEmail(event, account)}>
-                <label><span>Email</span><input name="email" type="email" inputMode="email" autoCapitalize="none" maxLength={254} defaultValue={account.email ?? ""} placeholder="for reminders and requests" disabled={ceoLocked} /></label>
-                <button type="submit" disabled={ceoLocked}>Save</button>
-              </form>
+              {/* The PortPass owner can't change a login's email: it decides who owns Futprep on PortPass. */}
+              {canGiveLogins ? (
+                <form className="team-manager-email" onSubmit={(event) => saveEmail(event, account)}>
+                  <label><span>Email</span><input name="email" type="email" inputMode="email" autoCapitalize="none" maxLength={254} defaultValue={account.email ?? ""} placeholder="for reminders and requests" disabled={ceoLocked} /></label>
+                  <button type="submit" disabled={ceoLocked}>Save</button>
+                </form>
+              ) : (
+                <p className="team-manager-hint">Email: {account.email ?? "none yet"}</p>
+              )}
               {(account.role === "admin" || account.role === "coach") && canSetMedical && (
                 <label className="team-manager-switch">
                   <input type="checkbox" checked={account.canViewMedical} onChange={(event) => setMedical(account, event.target.checked)} />
@@ -168,7 +174,7 @@ export function AccountsManager({ initialAccounts, initialWithoutLogin, currentA
         })}
       </div>
 
-      {withoutLogin.length > 0 && (
+      {canGiveLogins && withoutLogin.length > 0 && (
         <section className="team-without-login" aria-labelledby="without-login-title">
           <span className="section-kicker">On the team, no login yet</span>
           <h2 id="without-login-title">Give a login.</h2>
@@ -200,7 +206,8 @@ export function AccountsManager({ initialAccounts, initialWithoutLogin, currentA
         </section>
       )}
 
-      <div className="team-admin-panels">
+      {!canGiveLogins && <p className="team-manager-hint">Signed in as the PortPass owner: logins, PINs and the medical view are given by Futprep&rsquo;s CEO login.</p>}
+      {canGiveLogins && <div className="team-admin-panels">
         <form className="team-admin-form" onSubmit={create}>
           <span className="section-kicker">New account</span>
           <h2>Add a staff account.</h2>
@@ -222,7 +229,7 @@ export function AccountsManager({ initialAccounts, initialWithoutLogin, currentA
           </div>
           <button className="primary-button" disabled={busy}>{busy ? "Creating…" : "Create account →"}</button>
         </form>
-      </div>
+      </div>}
     </div>
   );
 }

@@ -4,7 +4,7 @@ import { PageTransition } from "@/app/_components/motion/PageTransition";
 import { PORTPASS_PHONE_DISPLAY, PORTPASS_PHONE_E164, PORTPASS_SUPPORT_EMAIL } from "@/lib/contact";
 
 const TITLE = "About | PortPass Bahamas";
-const DESCRIPTION = "PortPass gives independent Bahamian businesses a booking page and a record of every payment.";
+const DESCRIPTION = "PortPass Bahamas Technologies is a Bahamian tech company. Our first product gives a business a booking page and a record of every payment.";
 
 // ISR: the header now shows live counts from the database, so a static page
 // regenerates every five minutes rather than only at deploy time.
@@ -25,15 +25,16 @@ export default function AboutPage() {
       <SiteHeader breadcrumb={[{ label: "About", href: "/about" }]} tide />
       <section className="form-intro">
         <div className="eyebrow"><span className="eyebrow-dot" />About</div>
-        <h1>Built in Nassau, for Bahamian businesses.</h1>
-        <p>PortPass gives independent Bahamian businesses a real booking page and a record of every payment, instead of a phone number and a notebook.</p>
+        <h1>A new set of eyes for Bahamian businesses.</h1>
+        <p>PortPass Bahamas Technologies is a tech company in Nassau. We build software for businesses of every kind, and we look at how each one runs before we build anything for it.</p>
       </section>
       <article className="legal-body">
-        <h2>What we do</h2>
-        <p>PortPass is where a sports club, coach or gym lists what it offers &mdash; a term, a class, a session or a membership &mdash; with real prices, and customers book online and pay the business directly, by cash or bank transfer, and the business records every payment, instead of going back and forth over WhatsApp or a phone call. Card payments are not available yet.</p>
+        <h2>What we make</h2>
+        <p>Our first product is the booking page you see on this site. A business lists what it offers, with real prices. Customers book online and pay the business directly, by cash or bank transfer. The business marks each payment, so its records stay straight. Card payments are not available yet.</p>
+        <p>Before we set anything up, we do a free First Look: about 30 minutes at your business or on a call, to see where time, money and customers slip away. Then we fix what we can and keep an eye on it with you.</p>
 
         <h2>Who&rsquo;s live today</h2>
-        <p>Futprep Athletics runs its football programs through PortPass. We&rsquo;re early &mdash; real clubs, not a long list padded out for show.</p>
+        <p>We&rsquo;re early. Two businesses run on PortPass today: Futprep Athletics, a kids&rsquo; football academy in Lyford Cay, and Bahamas Weddings by the Sea in Nassau.</p>
 
         <h2>Where we&rsquo;re based</h2>
         <p>PortPass Bahamas Technologies is based in Nassau, The Bahamas.</p>

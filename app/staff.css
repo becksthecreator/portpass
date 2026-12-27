@@ -12,11 +12,16 @@
 .staff-login-form label span{font-size:.72rem;font-weight:800}
 
 .staff-workspace{background:var(--deck);min-height:100vh}
-.staff-workspace-header{align-items:center;background:var(--ink);color:white;display:flex;justify-content:space-between;padding:18px 4vw;position:sticky;top:0;z-index:10}
-.staff-workspace-header>div{align-items:center;display:flex;gap:24px}
+.staff-workspace-header{align-items:center;background:var(--ink);color:white;display:flex;flex-wrap:wrap;gap:12px 32px;justify-content:space-between;padding:18px 4vw;position:sticky;top:0;z-index:10}
+.staff-workspace-header>div{align-items:center;display:flex;flex:0 0 auto;gap:24px}
 .staff-workspace-header .brand-mark{background:var(--sky);color:var(--bg)}
 .staff-workspace-label{border-left:1px solid rgba(255,255,255,.2);color:rgba(255,255,255,.7);font-size:.7rem;padding-left:24px}
-.staff-workspace-header nav{display:flex;gap:22px}
+/* A short menu sits beside the brand on the right. A long one (the CEO's
+   has 14 links) is too wide for that, so it drops to a full-width row of its
+   own under the brand and wraps neatly there, instead of squeezing into
+   three ragged lines beside it. */
+.staff-workspace-header nav{display:flex;flex:1 1 720px;flex-wrap:wrap;gap:10px 20px;justify-content:flex-end;min-width:0}
+.staff-workspace-header nav a{white-space:nowrap}
 .staff-workspace-header nav a{color:rgba(255,255,255,.85);font-size:.72rem;font-weight:800}
 .staff-workspace-content{margin:0 auto;max-width:1220px;padding:54px 24px 90px}
 .staff-page-intro{align-items:end;display:grid;gap:50px;grid-template-columns:1.3fr .7fr;margin-bottom:38px}
@@ -116,8 +121,14 @@
   .coach-roster>article{align-items:flex-start;grid-template-columns:1fr}
 }
 @media(max-width:560px){
-  .staff-workspace-header{align-items:flex-start;flex-direction:column;gap:12px}
-  .staff-workspace-header nav{gap:14px}
+  /* Not sticky on a phone: a wrapped menu would otherwise cover a third
+     of the screen while the coach scrolls the roster. */
+  .staff-workspace-header{align-items:flex-start;flex-direction:column;gap:12px;position:static}
+  /* On a phone the menu wraps onto as many lines as it needs, inside the
+     bar: nothing runs off the screen (no sideways scroll), and each link
+     stays whole and big enough to tap. */
+  .staff-workspace-header nav{align-content:flex-start;align-items:center;flex:0 0 auto;flex-wrap:wrap;gap:4px 16px;justify-content:flex-start;max-width:100%;width:100%}
+  .staff-workspace-header nav a,.staff-workspace-header nav button{align-items:center;display:inline-flex;min-height:40px;white-space:nowrap}
   .staff-role-choice,.staff-summary,.medical-details dl{grid-template-columns:1fr}
   .staff-info-grid{grid-template-columns:1fr}
   .staff-info-grid>div{border-left:0;border-top:1px solid var(--line);padding:12px 0}
@@ -462,3 +473,23 @@
 .staff-prompt strong{font-size:.95rem}
 .staff-prompt span{font-size:.8rem;color:var(--muted)}
 .staff-prompt .prompt-arrow{font-weight:800;color:var(--sky);white-space:nowrap}
+
+/* "Message parent" (texting parents, phase 1): opens the staff member's own
+   WhatsApp or Messages with a ready-made message. */
+.parent-contact{margin:8px 0 0}
+.parent-contact summary{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;font-weight:700;cursor:pointer;list-style:none}
+.parent-contact summary::-webkit-details-marker{display:none}
+.parent-contact label{display:grid;gap:4px;margin:10px 0 0}
+.parent-contact label span{font-size:.8rem;opacity:.8}
+.parent-contact select,.parent-contact textarea{width:100%;max-width:100%;box-sizing:border-box;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:transparent;color:inherit}
+.parent-contact select option{color:#0D1B3D}
+.parent-contact-actions{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0}
+.parent-contact-actions a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:120px;padding:0 16px;border-radius:10px;font-weight:700;text-decoration:none}
+.parent-contact-wa{background:#1F7A4D;color:#fff}
+.parent-contact-sms{border:1px solid var(--line);color:inherit}
+.parent-contact-note{margin:8px 0 0;font-size:.8rem;opacity:.8}
+
+/* The waitlist for programmes not open yet (Programs screen): the table scrolls inside its box, never the page. */
+.programme-waitlist-table{overflow-x:auto;max-width:100%}
+.programme-waitlist-table table{border-collapse:collapse;width:100%;min-width:560px;font-size:14px}
+.programme-waitlist-table th,.programme-waitlist-table td{text-align:left;padding:8px 10px;border-bottom:1px solid rgba(127,127,127,.3);vertical-align:top}

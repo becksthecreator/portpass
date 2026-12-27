@@ -89,6 +89,10 @@ describe("structured data", () => {
     expect(businessType("venues", null)).toEqual(["LocalBusiness", "EventVenue"]);
     expect(businessType("tours", "boats")).toEqual(["LocalBusiness", "TouristAttraction"]);
     expect(businessType("services", "phone-tech-repair")).toBe("ElectronicsStore");
+    expect(businessType("education", "tutoring")).toEqual(["LocalBusiness", "EducationalOrganization"]);
+    expect(businessType("services", "cleaning-pressure-washing")).toBe("HomeAndConstructionBusiness");
+    expect(businessType("education", "performing-arts")).toEqual(["LocalBusiness", "EducationalOrganization"]);
+    expect(businessType("education", null)).toEqual(["LocalBusiness", "EducationalOrganization"]);
     expect(businessType("something-new", null)).toBe("LocalBusiness");
     expect(businessType(null, null)).toBe("LocalBusiness");
   });

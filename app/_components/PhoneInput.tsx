@@ -11,7 +11,7 @@ import { useEffect, useState } from "react";
 type Country = { code: string; name: string; dial: string; national: number | null; placeholder?: string };
 
 export const PHONE_COUNTRIES: Country[] = [
-  { code: "BS", name: "Bahamas", dial: "1242", national: 7, placeholder: "423-8161" },
+  { code: "BS", name: "Bahamas", dial: "1242", national: 7, placeholder: "555-0123" },
   { code: "US", name: "United States / Canada", dial: "1", national: 10, placeholder: "212 555 0100" },
   { code: "AG", name: "Antigua & Barbuda", dial: "1268", national: 7 },
   { code: "BB", name: "Barbados", dial: "1246", national: 7 },

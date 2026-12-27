@@ -47,9 +47,12 @@ export function roleCan(role: FutprepRole | null | undefined, capability: Futpre
 // login (on the roster) only when its can_view_medical switch is on, which
 // only the CEO can turn on; a helper never. Off by default, so a login an
 // admin makes can't be used to get round the switch.
+// The role alone never grants it: for "ceo" the caller passes what
+// currentFutprepStaffCanViewMedical() said (true for Futprep's own CEO
+// login, false for the PortPass owner acting as CEO, who sees health
+// details only through the logged reveal in /admin).
 export function canSeeMedical(role: FutprepRole | null | undefined, canViewMedicalSwitch: boolean): boolean {
-  if (role === "ceo") return true;
-  if (role === "admin" || role === "coach") return canViewMedicalSwitch;
+  if (role === "ceo" || role === "admin" || role === "coach") return canViewMedicalSwitch;
   return false;
 }
 

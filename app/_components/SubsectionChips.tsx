@@ -12,9 +12,6 @@ export async function SubsectionChips({ section, sectionSlug, current, counts }:
   let resolved: Section | null = section ?? null;
   if (!resolved && sectionSlug) resolved = await getSectionWithSubcategories(sectionSlug).catch(() => null);
   if (!resolved) return null;
-  const visible = resolved.subcategories.filter((c) => c.isVisible);
-  if (!visible.length) return null;
-
   let live = counts;
   if (!live) {
     try {
@@ -23,6 +20,10 @@ export async function SubsectionChips({ section, sectionSlug, current, counts }:
       live = new Map();
     }
   }
+  // Only subsections with a live business get a chip (Dec 2026), plus the
+  // one being viewed: an empty one is not linked from anywhere.
+  const visible = resolved.subcategories.filter((c) => c.isVisible && ((live.get(c.slug) ?? 0) > 0 || c.slug === current));
+  if (!visible.length) return null;
   const items: SubsectionChip[] = [
     { slug: null, name: "All", href: `/${resolved.slug}`, live: live.get(resolved.slug) ?? 0 },
     ...visible.map((c) => ({ slug: c.slug, name: c.name, href: `/${resolved.slug}/${c.slug}`, live: live.get(c.slug) ?? 0 })),

@@ -8,7 +8,7 @@ import { SiteFooter } from "@/app/_components/SiteFooter";
 import { SiteHeader } from "@/app/_components/SiteHeader";
 import { ppDisplay, ppSans } from "@/app/fonts";
 import { listSections } from "@/db/categories";
-import { getOrderOptions } from "@/db/marketOrders";
+import { hiddenRobots, SHOP_PUBLIC } from "@/lib/hiddenFeatures";
 import { getPublicShop, type Drop, type PublicShop } from "@/db/shop";
 import { dropPhase, formatNassau, licenceLabel, money, paymentMethodLabel, publicOpensAt, SHOP_PAYMENT_METHODS, whatsappHref } from "@/lib/shop/rules";
 import { MadeBadge } from "@/app/_components/market/MadeBadge";
@@ -21,9 +21,8 @@ import "../shop.css";
 // business's shop page (brief 15, §2). Dynamic: whether "Reserve" shows
 // depends on the clock and on drops opening. Since brief 25 the storefront
 // is always on for a verified seller ("Made in The Bahamas"): every
-// product shows, with its badge, and one in stock outside a drop can be
-// ordered on its Market page (part C), or asked for on WhatsApp where the
-// seller can't take an order there yet.
+// product shows, with its badge, and one in stock outside a drop is asked
+// for on WhatsApp. Hidden while SHOP_PUBLIC is off (lib/hiddenFeatures.ts).
 export const dynamic = "force-dynamic";
 
 type Params = Promise<{ org: string }>;
@@ -45,6 +44,7 @@ async function loadShop(slug: string): Promise<PublicShop | null> {
 }
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
+  if (!SHOP_PUBLIC) return { robots: hiddenRobots(SHOP_PUBLIC) };
   const { org } = await params;
   const section = await shopSection();
   const subsection = section?.subcategories.find((c) => c.slug === org);
@@ -71,6 +71,7 @@ function dropStatusLine(drop: Drop, now: Date): string {
 }
 
 export default async function ShopPage({ params }: { params: Params }) {
+  if (!SHOP_PUBLIC) notFound();
   const { org: slug } = await params;
   const section = await shopSection();
   const subsection = section?.subcategories.find((c) => c.slug === slug);
@@ -91,11 +92,8 @@ export default async function ShopPage({ params }: { params: Params }) {
   const seller = shop.shop;
   const inStock = (productId: number) => products.find((p) => p.id === productId)?.variants.some((v) => v.stock === null || v.stock > 0) ?? false;
   const askHref = (title: string) => (org.whatsappE164 ? whatsappHref(org.whatsappE164, `Hi ${org.name}, I'd like to order ${title} from your PortPass shop.`) : null);
-  // Ordering (brief 25, part C) happens on the product's Market page, where
-  // the order form is; only once the business is live there, and the seller
-  // can take an order (a way to get it and a way to pay them).
-  const options = org.isPublished ? await getOrderOptions(org.id, seller).catch(() => null) : null;
-  const orderHref = (productSlug: string) => (options?.canOrder ? `/market/p/${slug}/${productSlug}#order` : null);
+  // The Market's product pages, where the order form was, are gone (Dec
+  // 2026): a product in stock outside a drop is asked for on WhatsApp.
 
   return (
     <main className={`tpl-page shop-page ${ppDisplay.variable} ${ppSans.variable}`} style={{ "--brand": brand, "--brand-text": brandText } as React.CSSProperties}>
@@ -146,8 +144,7 @@ export default async function ShopPage({ params }: { params: Params }) {
               const open = openDropFor(product.id);
               const next = open ? null : nextDropFor(product.id);
               const edition = product.usesMarks ? licenceLabel(product.licenceKind) : null;
-              const order = !open && !next && inStock(product.id) ? orderHref(product.slug) : null;
-              const ask = !open && !order && inStock(product.id) ? askHref(product.title) : null;
+              const ask = !open && inStock(product.id) ? askHref(product.title) : null;
               return (
                 <article key={product.id} className="shop-card">
                   <div className="shop-card-photo">
@@ -162,8 +159,6 @@ export default async function ShopPage({ params }: { params: Params }) {
                     <p className="shop-sizes">{product.variants.map((v) => v.label).join(" · ")}</p>
                     {open ? (
                       <Link className="primary-button shop-card-action" href={`/shop/${slug}/drop/${open.slug}#product-${product.id}`}>Reserve</Link>
-                    ) : order ? (
-                      <Link className="primary-button shop-card-action" href={order}>Order</Link>
                     ) : ask ? (
                       <a className="primary-button shop-card-action" href={ask} target="_blank" rel="noopener noreferrer">Order on WhatsApp</a>
                     ) : (

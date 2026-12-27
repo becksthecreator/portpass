@@ -53,7 +53,7 @@
    container the way `overflow-x:hidden` would -- hidden breaks
    `position:sticky` (the mobile action bar depends on it), clip doesn't. */
 html{scroll-behavior:smooth;overflow-x:clip}
-body{margin:0;background:var(--paper);color:var(--ink);font-family:Arial,Helvetica,sans-serif}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--font-pp-sans),Arial,Helvetica,sans-serif}
 /* A single oversized third-party embed is the usual other cause of
    horizontal overflow -- there are three WeddingWire scripts injecting
    content into this page now. */
@@ -4422,7 +4422,7 @@ footer p,footer>a:last-child,.footer-partner{color:var(--muted);font-size:.74rem
 .pp-hero-frame-on{opacity:1}
 .pp-hero-frame[data-frame-world="futprep"]{background:radial-gradient(120% 90% at 22% 18%,#1d5f74 0%,transparent 55%),linear-gradient(160deg,#124055 0%,#0e2334 60%,#091a27 100%)}
 .pp-hero-frame[data-frame-world="portpass"]{background:#DCE6F3}
-/* The photo is an <img> (see HomeHero.tsx); the same soft-light gradient
+/* The photo is an <img>; the same soft-light gradient
    sits over it as a pseudo-element, so the look is unchanged. */
 .pp-hero-frame img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center}
 .pp-hero-frame[data-frame-world="portpass"]::after{content:"";position:absolute;inset:0;background:linear-gradient(200deg,#DCE6F3 0%,#F5F6F8 52%,#FFFFFF 100%);mix-blend-mode:soft-light}
@@ -4468,6 +4468,7 @@ footer p,footer>a:last-child,.footer-partner{color:var(--muted);font-size:.74rem
 .home-chooser{padding:70px 5vw}
 /* "Where do you want to go?": compact section tiles (round 4, item 5). */
 .home-sections-grid{display:grid;gap:12px;grid-template-columns:repeat(5,1fr);margin:0 auto;max-width:1100px}
+.home-industries-grid{grid-template-columns:repeat(4,1fr)}
 .home-section-card{background:var(--card);border:1px solid var(--line);border-radius:16px;color:var(--ink);display:flex;flex-direction:column;gap:6px;min-height:150px;padding:16px 14px}
 .home-section-card:hover{border-color:var(--ink)}
 .home-section-card svg{color:var(--harbour);margin-bottom:2px}
@@ -4476,13 +4477,26 @@ footer p,footer>a:last-child,.footer-partner{color:var(--muted);font-size:.74rem
 .home-section-card b{font-size:.74rem;font-weight:700;margin-top:auto;padding-top:6px}
 .home-section-chip{background:var(--tint);border:1px solid var(--tint);border-radius:999px;color:var(--ink);display:inline-block;font-size:.6rem;font-weight:800;letter-spacing:.06em;padding:3px 8px;text-transform:uppercase;width:fit-content}
 .home-section-chip.is-live{background:var(--ink);color:#fff}
+/* First move (11 Dec 2026): an industry with no live business yet is muted,
+   with a "Coming soon" tag; its card still opens its own page. */
+.home-section-card.is-soon{background:var(--deck);border-style:dashed}
+.home-section-card.is-soon h3,.home-section-card.is-soon b{color:var(--muted)}
+.home-section-card.is-soon svg{color:var(--muted)}
+.home-section-card.is-soon:hover{border-color:var(--ink);border-style:solid}
+.home-section-card.is-soon:hover h3,.home-section-card.is-soon:hover b{color:var(--ink)}
+.home-section-chip.is-soon{background:transparent;border-color:var(--line);color:var(--muted)}
 
 .home-business{align-items:center;background:var(--ink);color:#fff;display:flex;flex-wrap:wrap;gap:20px;justify-content:space-between;padding:5vw}
 /* /business (PortPass for business) -- built on the home-theme tokens. */
 .biz-hero{padding:72px 5vw 40px;max-width:1000px;margin:0 auto;text-align:center}
 .biz-hero h1{font-family:var(--hp-font-display);font-size:clamp(2.1rem,5vw,3.6rem);font-weight:700;letter-spacing:-.02em;line-height:1.05;margin:0 0 18px}
-.biz-hero>p{color:var(--muted);font-size:1.1rem;line-height:1.6;max-width:640px;margin:0 auto 28px}
+.biz-hero>p,.biz-hero-words>p{color:var(--muted);font-size:1.1rem;line-height:1.6;max-width:640px;margin:0 auto 28px}
 .biz-actions{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+.biz-hero-ticket{max-width:1200px;display:grid;grid-template-columns:minmax(0,1fr);gap:32px;align-items:center;padding-left:16px;padding-right:16px}
+.biz-hero-ticket h1 span{color:var(--signal)}
+.biz-hero-stack{display:flex;flex-direction:column;gap:16px;width:min(520px,100%);justify-self:center;text-align:left}
+.biz-hero-shot{width:min(320px,100%);align-self:center}
+@media(min-width:980px){.biz-hero-ticket{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:48px;text-align:left;padding:64px 5vw 48px}.biz-hero-ticket>.biz-hero-words>p{margin-left:0}.biz-hero-ticket .biz-actions{justify-content:flex-start}}
 .biz-sections{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));max-width:1100px;margin:0 auto;padding:10px 5vw 70px}
 .biz-section{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
 .biz-section h2{font-family:var(--hp-font-display);font-size:1.2rem;font-weight:700;margin:0 0 8px}
@@ -4750,6 +4764,10 @@ footer p,footer>a:last-child,.footer-partner{color:var(--muted);font-size:.74rem
 .tpl-badge-closed{background:var(--muted)}
 .tpl-identity h1{font-family:var(--font-pp-display),Georgia,serif;font-size:clamp(2.2rem,5vw,3.4rem);font-weight:500;margin:0 0 10px;letter-spacing:-.01em}
 .tpl-identity-meta{font-size:1rem;opacity:.85;margin:0}
+.tpl-identity-tagline{font-size:clamp(1.05rem,2.2vw,1.25rem);line-height:1.4;max-width:34em;margin:0 0 12px}
+.tpl-about{max-width:760px;margin:0 auto;padding:64px 5vw}
+.tpl-about h2{font-family:var(--font-pp-display),Georgia,serif;font-size:clamp(1.5rem,3vw,2rem);font-weight:500;margin:0 0 16px}
+.tpl-about p{font-size:1.05rem;line-height:1.65;margin:0 0 14px;overflow-wrap:anywhere}
 
 .tpl-proof{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:0;padding:44px 5vw;background:var(--ink);color:#fff;text-align:center}
 .tpl-proof>div,.tpl-proof>a{padding:6px 15px;border-left:1px solid rgba(255,255,255,.18)}
@@ -5005,6 +5023,13 @@ footer p,footer>a:last-child,.footer-partner{color:var(--muted);font-size:.74rem
 .nav-panel::before{content:"";position:absolute;left:0;right:0;top:-10px;height:10px}
 .nav-panel-all{display:flex;justify-content:space-between;align-items:center;gap:12px;border-radius:8px;color:var(--ink);font-weight:800;font-size:.9rem;padding:10px 12px;text-decoration:none}
 .nav-panel-all:hover,.nav-panel-all:focus-visible{background:var(--deck)}
+.nav-panel-all small{margin-left:auto;color:var(--muted);font-size:.75rem;font-weight:600}
+.nav-panel-soon,.sheet-soon{display:grid;gap:6px;border-top:1px solid var(--line);margin-top:6px;padding:12px 12px 6px;font-size:.85rem;color:var(--muted);max-width:320px}
+.nav-panel-soon p,.sheet-soon p{margin:0;line-height:1.45}
+.nav-panel-soon strong,.sheet-soon strong{display:block;color:var(--ink);font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;margin-bottom:2px}
+.nav-panel-soon a,.sheet-soon a{color:var(--harbour);font-weight:700;text-decoration:underline;text-underline-offset:3px;display:inline-flex;align-items:center;min-height:44px}
+.nav-panel-soon a.nav-first-look,.sheet-soon a.nav-first-look{color:var(--signal)}
+.sheet-soon{max-width:none;margin:0 18px;padding:12px 4px 14px;flex:0 0 auto}
 .nav-panel-list{list-style:none;margin:6px 0 0;padding:6px 0 0;border-top:1px solid var(--line);display:grid}
 .nav-panel-list a{display:flex;justify-content:space-between;align-items:center;gap:16px;border-radius:8px;color:var(--ink);font-size:.9rem;font-weight:600;padding:9px 12px;text-decoration:none}
 .nav-panel-list a:hover,.nav-panel-list a:focus-visible{background:var(--deck)}
@@ -5039,8 +5064,14 @@ footer p,footer>a:last-child,.footer-partner{color:var(--muted);font-size:.74rem
 .site-shell-footer-name{font-size:.85rem;font-weight:700;color:#fff;margin:0 0 6px}
 .site-shell-footer-contact{font-size:.8rem;color:rgba(255,255,255,.74);margin:0}
 .site-shell-footer-contact a{color:var(--sky);text-decoration:underline;text-underline-offset:3px}
-.site-shell-footer-categories{display:flex;flex-wrap:wrap;gap:16px;font-size:.8rem;font-weight:600}
+.site-shell-footer-categories{display:grid;gap:10px;font-size:.8rem;font-weight:600}
+.site-shell-footer-heading{margin:0;color:#fff;font-family:var(--font-pp-display),Archivo,sans-serif;font-stretch:112%;font-weight:800;font-size:1rem;letter-spacing:.02em}
+.site-shell-footer-industries{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 20px;list-style:none;margin:0;padding:0}
+.site-shell-footer-industries a{display:inline-flex;align-items:center;min-height:36px;line-height:1.3}
+@media (max-width:600px){.site-shell-footer-categories{font-size:1rem}.site-shell-footer-industries a{min-height:44px}}
 .site-shell-footer-categories a{color:#fff}
+.site-shell-footer-soon{flex-basis:100%;margin:0;font-weight:500;color:rgba(255,255,255,.78)}
+.site-shell-footer-soon a{text-decoration:underline;text-underline-offset:3px}
 .site-shell-footer-prices{color:rgba(255,255,255,.74);font-size:.78rem;margin:0 0 16px}
 .site-shell-footer-legal{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;padding-top:18px;border-top:1px solid rgba(255,255,255,.16);font-size:.75rem;color:rgba(255,255,255,.66)}
 .site-shell-footer-legal nav{display:flex;flex-wrap:wrap;gap:16px}
@@ -5393,6 +5424,13 @@ a.admin-tile:hover{border-color:var(--sky)}
 .pricing-toggle a[aria-current]{background:var(--ink);color:#fff}
 .pricing-toggle-note{display:block;margin-top:10px;font-size:.84rem;color:var(--harbour);font-weight:700}
 .pricing-cards{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));max-width:1160px;margin:0 auto;padding:28px 5vw 30px}
+.pricing-tickets{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:22px;max-width:1260px;padding-left:max(16px,3vw);padding-right:max(16px,3vw)}
+.pricing-tickets .tk{--stub:90px}
+.pricing-tickets .tk-main{min-height:190px}
+.pricing-ticket-cta{align-self:flex-start;margin-top:8px;padding:12px 20px}
+.pricing-step{display:flex;flex-direction:column;align-items:flex-start}
+.pricing-step h2{font-family:var(--hp-font-display);font-size:1.15rem;font-weight:700;margin:0 0 8px}
+.pricing-step-status{margin-top:12px;font-weight:800;color:var(--ink)}
 .pricing-card{position:relative;background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:26px 22px;display:flex;flex-direction:column;gap:10px}
 .pricing-card-featured{border-color:var(--ink);box-shadow:0 12px 30px rgba(11,42,60,.08)}
 .pricing-badge{position:absolute;top:-12px;left:22px;background:var(--ink);color:#fff;font-size:.68rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:4px 10px;border-radius:999px}
@@ -5485,7 +5523,8 @@ a.admin-tile:hover{border-color:var(--sky)}
    PortPass's chrome (header, footer), never a business's page. BWS sets
    its own tokens on .bws-listing-theme already; this covers the shared
    template that Futprep, Carv and every future business render through. */
-.tpl-page:not(.bws-listing-theme){--ink:#0B2A3C;--muted:#5B6B75;--line:#E3DDD0;--deck:#F5F1E8;--harbour:#00737A}
+/* An industry page keeps PortPass's own tokens (Adon's fix 2: Harbour links, navy, line, muted). */
+.tpl-page:not(.bws-listing-theme):not(.industry-page){--ink:#0B2A3C;--muted:#5B6B75;--line:#E3DDD0;--deck:#F5F1E8;--harbour:#00737A}
 /* Focus ring: harbour on light (set globally above), sky on navy. */
 .theme-night :focus-visible,.site-shell-footer :focus-visible,.home-business :focus-visible,.pricing-cta :focus-visible,.category-hero :focus-visible,.staff-workspace-header :focus-visible,.management-callout :focus-visible{outline-color:var(--sky)}
 /* Archivo headings: 112% wide at 800; the hero line 125% at 900. Only
@@ -5519,6 +5558,15 @@ a.admin-tile:hover{border-color:var(--sky)}
 .auth-divider{display:flex;align-items:center;gap:12px;margin:18px 0 6px;color:var(--muted);font-size:.78rem;text-transform:uppercase;letter-spacing:.08em}
 .auth-divider::before,.auth-divider::after{content:"";flex:1;height:1px;background:var(--line)}
 .auth-business-link{margin:14px 0 0;font-size:.82rem}
+/* Password sign-in (normal sign-in brief): the label row with "Forgot password?", and Show/Hide inside the field */
+.auth-field{display:flex;flex-direction:column;gap:9px;min-width:0}
+.auth-label-row{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.auth-label-row label{font-size:.74rem;font-weight:800}
+.auth-small{font-size:.8rem}
+.auth-password{position:relative}
+.auth-password input{padding-right:64px}
+.auth-show{position:absolute;right:0;top:50%;transform:translateY(-50%);min-height:44px;min-width:56px;padding:0 4px;background:none;border:0;color:var(--harbour);font-size:.82rem;font-weight:800;cursor:pointer}
+a.auth-door{text-decoration:none}
 .auth-business-link a{color:var(--muted);text-decoration:underline;text-underline-offset:3px}
 /* Guest first: the confirmation screens' "Save this to a free account" card. */
 .confirmation-save{margin:26px auto 0;max-width:520px;padding:16px 18px;border:1px solid var(--line);border-radius:14px;background:var(--paper);text-align:left;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between}
@@ -5885,3 +5933,18 @@ a.admin-tile:hover{border-color:var(--sky)}
    links and eyebrow read in base and mint there (brief 27, D follow-up). */
 .futprep-theme.theme-night .header-link{color:var(--fp-base)}
 .futprep-theme.theme-night .eyebrow{color:var(--fp-mint)}
+
+/* Browse by industry (8 Dec 2026): a heading over the panel, the industries
+   with nothing live yet in two columns, and the same rows in the sheet. */
+.nav-panel-heading{margin:4px 12px 6px;color:var(--muted);font-size:.72rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
+.nav-panel-industries{grid-template-columns:repeat(2,minmax(0,1fr));min-width:440px}
+.nav-panel-industries a{font-size:.86rem;padding:8px 12px}
+.nav-panel-industries small{margin-left:auto;color:var(--muted);font-size:.75rem;font-weight:600;white-space:nowrap;flex-shrink:0}
+.nav-panel-subs{list-style:none;margin:0 0 4px;padding:0 0 0 12px}
+.nav-panel-subs a{font-size:.8rem;padding:6px 12px;color:var(--muted)}
+.sheet-list>li>.sheet-industry{display:flex;align-items:center;gap:12px;padding:16px 8px;color:var(--ink);text-decoration:none;min-height:44px}
+.sheet-list>li>.sheet-industry:focus-visible{outline:2px solid var(--harbour);outline-offset:2px}
+
+/* Adon's fix 2 (8 Dec 2026): the First Look link under the "Be the first" form. */
+.industry-first-look{max-width:720px;margin:18px auto 0;padding:0 20px;font-size:1rem;font-weight:700}
+.industry-first-look a{color:var(--harbour);text-decoration:underline;text-underline-offset:3px;display:inline-flex;align-items:center;min-height:44px}

@@ -48,14 +48,13 @@ describe("Futprep off PortPass's public pages (19 Nov 2026)", () => {
     }
   });
 
-  it("keeps the four form pages on PortPass while the switch is on, and still sends the info pages away", async () => {
+  it("keeps every Futprep page on PortPass (8 Dec 2026: its PortPass page is back on)", async () => {
     const rules = (await nextConfig.redirects!()) as Array<{ source: string; destination: string }>;
-    for (const path of FUTPREP_FORM_PATHS) {
-      expect(FUTPREP_REDIRECTED_PATHS).not.toContain(path);
-      expect(rules.some((r) => r.source === path && r.destination === FUTPREP_SITE)).toBe(false);
-    }
-    for (const path of ["/sports-fitness/futprep-athletics", "/futprep", "/futprep/coaches"]) {
-      expect(FUTPREP_REDIRECTED_PATHS).toContain(path);
+    expect(FUTPREP_REDIRECTED_PATHS).toEqual([]);
+    for (const path of [...FUTPREP_FORM_PATHS, "/sports-fitness/futprep-athletics", "/futprep", "/futprep/coaches"]) {
+      // Compared by host name, never by a pattern inside the address.
+      const offSite = (destination: string) => ["futprep.com", "www.futprep.com", "register.futprep.com"].includes(new URL(destination, "https://portpassbahamas.com").hostname);
+      expect(rules.some((r) => r.source === path && offSite(r.destination))).toBe(false);
     }
   });
 

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { currentFutprepStaffAccount, currentFutprepStaffRole } from "@/app/futprep/staff-auth";
+import { currentFutprepActorKey, currentFutprepStaffRole } from "@/app/futprep/staff-auth";
 import { canChangePrograms } from "@/lib/futprepRoles";
 import {
   createFutprepProgram,
@@ -10,7 +10,7 @@ import {
 import { nassauLocalToIso } from "@/lib/futprepTerms";
 
 export async function GET() {
-  const [account, role] = await Promise.all([currentFutprepStaffAccount(), currentFutprepStaffRole()]);
+  const [account, role] = await Promise.all([currentFutprepActorKey(), currentFutprepStaffRole()]);
   if (!account || role === "helper") return NextResponse.json({ error: "Sign in again." }, { status: 401 });
 
   try {
@@ -31,7 +31,7 @@ function num(body: Record<string, unknown>, field: string) {
 }
 
 export async function POST(request: Request) {
-  const [account, role] = await Promise.all([currentFutprepStaffAccount(), currentFutprepStaffRole()]);
+  const [account, role] = await Promise.all([currentFutprepActorKey(), currentFutprepStaffRole()]);
   if (!account || role === "helper") return NextResponse.json({ error: "Sign in again." }, { status: 401 });
   if (!canChangePrograms(role)) return NextResponse.json({ error: "Only an admin or the CEO can change programs." }, { status: 403 });
 
@@ -129,7 +129,7 @@ export async function POST(request: Request) {
 }
 
 export async function PATCH(request: Request) {
-  const [account, role] = await Promise.all([currentFutprepStaffAccount(), currentFutprepStaffRole()]);
+  const [account, role] = await Promise.all([currentFutprepActorKey(), currentFutprepStaffRole()]);
   if (!account || role === "helper") return NextResponse.json({ error: "Sign in again." }, { status: 401 });
   if (!canChangePrograms(role)) return NextResponse.json({ error: "Only an admin or the CEO can change programs." }, { status: 403 });
 

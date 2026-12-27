@@ -1,3 +1,4 @@
+import { platformOwnerEmails } from "@/lib/auth/env";
 import { sendEmail } from "@/lib/email";
 import { firstName, newRequestStaffEmail, requestDeclinedEmail, requestReceivedEmail, requestReferredEmail, type RequestFacts } from "@/lib/privateSessionEmails";
 import { SITE_URL } from "@/lib/seo/jsonLd";
@@ -84,6 +85,16 @@ export async function ownerAndAdminEmails(organizationId: number): Promise<strin
   return [...new Set(all)];
 }
 
+const founderEmails = () => [...new Set(platformOwnerEmails().map((email) => email.trim().toLowerCase()).filter((email) => email.includes("@")))];
+
+// Who besides the coach hears about a new request: the business's team, or,
+// while it has no one and no coach was told, PortPass's founders. Nobody
+// twice.
+export function staffRecipients(team: readonly string[], told: ReadonlySet<string>, founders: readonly string[]): string[] {
+  const list = team.length === 0 && told.size === 0 ? founders : team;
+  return [...new Set(list)].filter((email) => !told.has(email));
+}
+
 async function loadFacts(requestId: number): Promise<{ row: RequestRow; facts: RequestFacts } | null> {
   const db = getSupabaseAdmin();
   const { data, error } = await db.from("private_session_requests").select("id,organization_id,reference_code,preferred_coach_id,assigned_coach_id,parent_name,parent_email,parent_phone,child_name,child_age,requested_date,requested_start_time,duration_minutes,price_cents,service_slug,request_type,location_preference,location_id").eq("id", requestId).maybeSingle();
@@ -147,8 +158,13 @@ export async function notifyNewPrivateSessionRequest(requestId: number): Promise
     }
     if (row.preferred_coach_id && contacts.length === 0) await log(orgId, TEMPLATE.staffNew, "(no coach found)", "The chosen coach could not be found.");
 
-    const owners = (await ownerAndAdminEmails(orgId)).filter((email) => !told.has(email));
-    if (owners.length === 0) await log(orgId, TEMPLATE.staffNew, "(no owner on file)", "No owner with a PortPass account, and no admin or CEO login with an email address.");
+    const team = await ownerAndAdminEmails(orgId);
+    // While the business has no owner, admin or CEO with an address and no
+    // coach was told, PortPass's founders get it (Bex, 11 Dec 2026), so a
+    // request is never unseen. They answer it in the staff inbox, where a
+    // signed-in platform owner acts as the CEO.
+    const owners = staffRecipients(team, told, founderEmails());
+    if (owners.length === 0 && told.size === 0) await log(orgId, TEMPLATE.staffNew, "(no owner on file)", "No owner with a PortPass account, no admin or CEO login with an email address, and no PortPass founder address.");
     for (const email of owners) await send(email, TEMPLATE.staffNew, staffEmail);
     return sent;
   } catch (error) {

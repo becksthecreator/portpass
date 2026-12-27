@@ -1,7 +1,7 @@
 import { BrandLogo } from "@/app/_components/BrandLogo";
 import Link from "next/link";
 import { getSiteContent } from "@/db/siteContent";
-import { getNavTree } from "@/lib/navSections";
+import { getIndustryNav } from "@/lib/navSections";
 import { announcementVisible, nassauDay } from "@/lib/siteContent";
 import { HeaderAccount } from "./HeaderAccount";
 import { SiteNav } from "./SiteNav";
@@ -23,8 +23,8 @@ const HEADER_MARK_QUERY = "(max-width: 519px)";
 // The only exception is BWS's planner (app/weddings/bahamas-weddings-by-the-sea/
 // plan), which keeps its own bws-theme chrome rather than this header.
 //
-// Sections come from the categories table (lib/navSections.getNavTree) and
-// render through SiteNav: dropdown panels per section from 1380px up, a
+// The 16 industries (lib/navSections.getIndustryNav, live sections from the
+// categories table) render through SiteNav: dropdown panels per section from 1380px up, a
 // "Browse" bottom sheet below that (round 5, §2-3). On a phone the header
 // stays one row -- mark, Browse, account, Pricing, For business, with
 // Pricing left to the Browse sheet and footer under 375px -- and the
@@ -40,7 +40,9 @@ export async function SiteHeader({ breadcrumb, tide = false }: { breadcrumb?: Cr
   // every PortPass page, until its last day or until it is switched off.
   // Its link is never prefetched: it is on every page, and a prefetch of a
   // business's page must not count as a visit that came from PortPass.
-  const [sections, { announcement }] = await Promise.all([getNavTree(), getSiteContent()]);
+  // Browse by industry (8 Dec 2026): all 16 industries, live or not
+  // (lib/navSections.ts industryTree).
+  const [sections, { announcement }] = await Promise.all([getIndustryNav(), getSiteContent()]);
   const announce = announcementVisible(announcement, nassauDay()) ? announcement : null;
   // The full trail ("PortPass / Weddings / Bahamas Weddings By The Sea")
   // reads like a file path, so only a single link back to the immediate
@@ -76,7 +78,8 @@ export async function SiteHeader({ breadcrumb, tide = false }: { breadcrumb?: Cr
         <div className="site-shell-header-actions">
           <HeaderAccount />
           <Link className="site-shell-for-business site-shell-pricing" href="/pricing" transitionTypes={tideTypes}>Pricing</Link>
-          <Link className="site-shell-for-business" href="/apply">For business</Link>
+          {/* One door for businesses everywhere (website check, 3 Dec): /business, which ends with "Book a free First Look". */}
+          <Link className="site-shell-for-business" href="/business">For business</Link>
         </div>
       </div>
       {back && (
