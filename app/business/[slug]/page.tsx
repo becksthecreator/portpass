@@ -8,6 +8,7 @@ import { getBusinessBySlug, listBusinessOfferings } from "@/db/business";
 import { getBusinessChecklist } from "@/db/pageChecklist";
 import { MissingFromPage } from "@/app/_components/checklist/PageChecklist";
 import { requireOrgRole } from "@/lib/auth/guards";
+import { PERKS, SHOP_PUBLIC } from "@/lib/hiddenFeatures";
 import { handlesPayments } from "@/lib/paymentRequests/access";
 import { workspaceLinks } from "@/lib/orgWorkspaces";
 import { OwnerDashboard } from "@/app/_components/dashboard/OwnerDashboard";
@@ -26,7 +27,7 @@ export async function generateMetadata({ params }: { params: Params }) {
 const STATUS_COPY: Record<string, { label: string; detail: string }> = {
   draft: { label: "Draft", detail: "Not submitted yet. Finish the setup and send it for review." },
   submitted: { label: "Under review", detail: "We're reviewing it. Expect a reply within 2 business days." },
-  approved: { label: "Approved", detail: "Approved. It goes live the moment an offering has a price." },
+  approved: { label: "Approved", detail: "Approved. It goes live the moment something you sell has a price." },
   live: { label: "Live", detail: "Your page is public and taking bookings." },
   suspended: { label: "Suspended", detail: "Your page is hidden. Contact PortPass." },
 };
@@ -79,20 +80,22 @@ export default async function BusinessHomePage({ params, searchParams }: { param
           {canEdit && <Link className="chooser-card" href={`/business/${slug}/settings?step=6`}><strong>Team</strong><span>Invite staff, set who sees what</span><b>Open →</b></Link>}
           {canEdit && <Link className="chooser-card" href={`/business/${slug}/billing`}><strong>Your plan</strong><span>What you pay PortPass, and your invoices</span><b>Open →</b></Link>}
           {canEdit && <Link className="chooser-card" href={`/business/${slug}/growth`}><strong>Growth report</strong><span>Found you, asked, booked, paid, showed up</span><b>Open →</b></Link>}
-          {(canEdit || access.membership?.role === "org_staff") && (
+          {/* Shop and Member perks are switched off (lib/hiddenFeatures.ts). */}
+          {SHOP_PUBLIC && (canEdit || access.membership?.role === "org_staff") && (
             <Link className="chooser-card" href={`/business/${slug}/shop`}><strong>Shop</strong><span>Products, drops and reservations</span><b>Open →</b></Link>
           )}
-          {(canEdit || access.membership?.role === "org_staff") && (
+          {PERKS && (canEdit || access.membership?.role === "org_staff") && (
             <Link className="chooser-card" href={`/business/${slug}/perks`}><strong>Member perks</strong><span>Offer a perk, check a Member Pass</span><b>Open →</b></Link>
           )}
           {isTeam && (
             <Link className="chooser-card" href={`/business/${slug}/bookings`}>
               <strong>Bookings{newBookings > 0 && <span className="bkg-home-count">{newBookings} new</span>}</strong>
-              <span>{newBookings > 0 ? (newBookings === 1 ? "1 request is waiting for your answer" : `${newBookings} requests are waiting for your answer`) : "Requests to book your offerings"}</span>
+              <span>{newBookings > 0 ? (newBookings === 1 ? "1 request is waiting for your answer" : `${newBookings} requests are waiting for your answer`) : "Requests to book your services and classes"}</span>
               <b>Open →</b>
             </Link>
           )}
           {(canEdit || access.membership?.role === "org_staff") && <Link className="chooser-card" href={`/business/${slug}/registrations`}><strong>Registrations</strong><span>Classes and camps, who has registered</span><b>Open →</b></Link>}
+          {(canEdit || access.membership?.role === "org_staff") && <Link className="chooser-card" href={`/business/${slug}/updates`}><strong>Class updates</strong><span>Write to everyone in a class, by email</span><b>Open →</b></Link>}
           {(canEdit || access.membership?.role === "org_staff") && <Link className="chooser-card" href={`/business/${slug}/attendance`}><strong>Attendance</strong><span>Mark who came to each session</span><b>Open →</b></Link>}
           {payments && <Link className="chooser-card" href={`/business/${slug}/payments`}><strong>Payments</strong><span>Request payment, mark paid, chase</span><b>Open →</b></Link>}
           <Link className="chooser-card" href={`/business/${slug}/preview`}><strong>Preview page</strong><span>Exactly what customers will see</span><b>Open →</b></Link>
@@ -109,7 +112,7 @@ export default async function BusinessHomePage({ params, searchParams }: { param
         {checklist && <MissingFromPage items={checklist.items} canFix={canEdit} />}
 
         <section className="account-section">
-          <h2>Offerings</h2>
+          <h2>What you sell</h2>
           {offerings.length === 0 ? (
             <p className="auth-lead">Nothing listed yet.</p>
           ) : (
@@ -117,7 +120,7 @@ export default async function BusinessHomePage({ params, searchParams }: { param
               {offerings.map((o) => (
                 <li key={o.id}>
                   <strong>{o.name}</strong>
-                  <span>{o.priceCents === null ? "Draft — no price yet" : `$${(o.priceCents / 100).toFixed(0)}${o.priceUnit ? ` · ${o.priceUnit.replace("_", " ")}` : ""}${o.isPublished ? "" : " · not published"}`}</span>
+                  <span>{o.priceCents === null ? "Draft: no price yet" : `$${(o.priceCents / 100).toFixed(0)}${o.priceUnit ? ` · ${o.priceUnit.replace("_", " ")}` : ""}${o.isPublished ? "" : " · not published"}`}</span>
                 </li>
               ))}
             </ul>

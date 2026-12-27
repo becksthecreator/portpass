@@ -2,15 +2,19 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type TouchEvent as ReactTouchEvent } from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type TouchEvent as ReactTouchEvent } from "react";
 
 export type NavSubsection = { slug: string; name: string; href: string; live: number | null };
 export type NavSection = { slug: string; name: string; href: string; live: number | null; subsections: NavSubsection[] };
 
 // The header's section navigation (round 5, §2 and §3). Both halves read
 // the same tree the server built from the categories table:
-//  - ≥1024px: one trigger per section; hover or click opens a dropdown of
-//    its subsections (live count or "Soon") plus "All <section> →". Enter
+//  - ≥1024px: one "Browse" trigger (pre-ads audit, 24 Nov: it read
+//    "Sports & Fitness" while that was the only live section); hover or
+//    click opens a dropdown of every live section, each with "All
+//    <section> →" and its subsections (live count or "Soon"), then the
+//    other industries, "Your industry isn't listed?" and "Book a free
+//    First Look" (Adon's fix 2, 8 Dec 2026). Enter
 //    opens, Esc closes, Tab cycles inside the open panel, aria-expanded
 //    tracks it. The panels are in the DOM (hidden) so crawlers still see
 //    every section and subsection link in the header.
@@ -30,6 +34,24 @@ export function SiteNav({ sections, tide = false }: { sections: NavSection[]; ti
       <BrowseSheet sections={sections} types={types} />
     </>
   );
+}
+
+// The last row of Browse by industry (8 Dec 2026): an industry that isn't
+// one of the 16, in a few words, on /industries.
+// Then the one main action, "Book a free First Look" (Adon's fix 2).
+function NotListed({ className, tabIndex }: { className: string; tabIndex?: number }) {
+  return (
+    <div className={className}>
+      <p><strong>Your industry isn&rsquo;t listed?</strong></p>
+      <Link href="/industries#not-listed" tabIndex={tabIndex}>Tell us <span aria-hidden="true">→</span></Link>
+      <Link className="nav-first-look" href="/apply" tabIndex={tabIndex}>Book a free First Look <span aria-hidden="true">→</span></Link>
+    </div>
+  );
+}
+
+// "N open" only where an industry has businesses; nothing otherwise.
+function openTag(live: number | null): string | null {
+  return live !== null && live > 0 ? `${live} open` : null;
 }
 
 function liveTag(live: number | null): string | null {
@@ -88,37 +110,64 @@ function DesktopNav({ sections, types }: { sections: NavSection[]; types?: strin
     closeTimer.current = window.setTimeout(() => setOpen((current) => (current?.by === "hover" ? null : current)), 160);
   };
 
+  const isOpen = open !== null;
   return (
     <nav className="site-shell-nav" aria-label="Categories" ref={rootRef}>
-      {sections.map((section) => (
-        <NavItem
-          key={section.slug}
-          section={section}
-          types={types}
-          isOpen={open?.slug === section.slug}
-          onHoverOpen={() => {
-            cancelClose();
-            setOpen((current) => (current?.slug === section.slug ? current : { slug: section.slug, by: "hover" }));
-          }}
-          onHoverLeave={scheduleClose}
-          onToggle={() => {
-            cancelClose();
-            setOpen((current) => {
-              if (current?.slug !== section.slug) return { slug: section.slug, by: "click" };
-              if (current.by === "hover") return { slug: section.slug, by: "click" };
-              return null;
-            });
-          }}
-        />
-      ))}
+      <NavItem
+        isOpen={isOpen}
+        onHoverOpen={() => {
+          cancelClose();
+          setOpen((current) => current ?? { slug: "browse", by: "hover" });
+        }}
+        onHoverLeave={scheduleClose}
+        onToggle={() => {
+          cancelClose();
+          setOpen((current) => {
+            if (!current) return { slug: "browse", by: "click" };
+            if (current.by === "hover") return { slug: "browse", by: "click" };
+            return null;
+          });
+        }}
+      >
+        <p className="nav-panel-heading">Browse by industry</p>
+        {/* All 16 in list order (Adon's spec); one with businesses shows
+            "N open" and its live subsections (Sports & fitness: Football /
+            Soccer). */}
+        <ul className="nav-panel-list nav-panel-industries">
+          {sections.map((section) => (
+            <li key={section.slug} className={section.subsections.length > 0 ? "nav-panel-industry-live" : undefined}>
+              {/* An open industry's link goes to its section page, as the
+                  old "All <section>" row did (scripts/motion/check.mjs
+                  clicks it for the Tide Wipe). */}
+              <Link className={section.live !== 0 ? "nav-panel-all" : undefined} href={section.href} tabIndex={isOpen ? 0 : -1} transitionTypes={types}>
+                {section.name}
+                {openTag(section.live) && <small>{openTag(section.live)}</small>}
+              </Link>
+              {section.subsections.length > 0 && (
+                <ul className="nav-panel-subs">
+                  {section.subsections.map((sub) => (
+                    <li key={sub.slug}>
+                      <Link href={sub.href} tabIndex={isOpen ? 0 : -1} transitionTypes={types}>
+                        {sub.name}
+                        {liveTag(sub.live) && <small>{liveTag(sub.live)}</small>}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </li>
+          ))}
+        </ul>
+        <NotListed className="nav-panel-soon" tabIndex={isOpen ? 0 : -1} />
+      </NavItem>
     </nav>
   );
 }
 
-function NavItem({ section, isOpen, onHoverOpen, onHoverLeave, onToggle, types }: { section: NavSection; isOpen: boolean; onHoverOpen: () => void; onHoverLeave: () => void; onToggle: () => void; types?: string[] }) {
+function NavItem({ isOpen, onHoverOpen, onHoverLeave, onToggle, children }: { isOpen: boolean; onHoverOpen: () => void; onHoverLeave: () => void; onToggle: () => void; children: ReactNode }) {
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
-  const panelId = `nav-panel-${section.slug}`;
+  const panelId = "nav-panel-browse";
 
   // Tab and the arrows stay inside the open panel; Esc is handled once,
   // at document level, by DesktopNav.
@@ -155,24 +204,10 @@ function NavItem({ section, isOpen, onHoverOpen, onHoverLeave, onToggle, types }
   return (
     <div className={`nav-item${isOpen ? " is-open" : ""}`} onMouseEnter={onHoverOpen} onMouseLeave={onHoverLeave} onKeyDown={onKeyDown}>
       <button ref={triggerRef} type="button" className="nav-trigger" aria-expanded={isOpen} aria-controls={panelId} aria-haspopup="true" onClick={onToggle}>
-        {section.name} <span className="nav-caret" aria-hidden="true">▾</span>
+        Browse <span className="nav-caret" aria-hidden="true">▾</span>
       </button>
       <div className="nav-panel" id={panelId} ref={panelRef} hidden={!isOpen}>
-        <Link className="nav-panel-all" href={section.href} tabIndex={isOpen ? 0 : -1} transitionTypes={types}>
-          All {section.name} <span aria-hidden="true">→</span>
-        </Link>
-        {section.subsections.length > 0 && (
-          <ul className="nav-panel-list">
-            {section.subsections.map((sub) => (
-              <li key={sub.slug}>
-                <Link href={sub.href} tabIndex={isOpen ? 0 : -1} transitionTypes={types}>
-                  {sub.name}
-                  {liveTag(sub.live) && <small>{liveTag(sub.live)}</small>}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
+        {children}
       </div>
     </div>
   );
@@ -285,18 +320,27 @@ function BrowseSheet({ sections, types }: { sections: NavSection[]; types?: stri
       {open && (
         <div className="sheet-root">
           <div className="sheet-backdrop" onClick={closeSheet} />
-          <div className="sheet" role="dialog" aria-modal="true" aria-label="Browse PortPass" ref={sheetRef} style={dragY ? { transform: `translateY(${dragY}px)`, transition: "none" } : undefined}>
+          <div className="sheet" role="dialog" aria-modal="true" aria-label="Browse by industry" ref={sheetRef} style={dragY ? { transform: `translateY(${dragY}px)`, transition: "none" } : undefined}>
             <div className="sheet-head" onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd}>
               <span className="sheet-handle" aria-hidden="true" />
               <div className="sheet-title-row">
-                <strong>Browse</strong>
+                <strong>Browse by industry</strong>
                 <button ref={closeRef} type="button" className="sheet-close" aria-label="Close" onClick={closeSheet}>×</button>
               </div>
             </div>
             <ul className="sheet-list">
               {sections.map((section) => {
+                if (section.live === 0) {
+                  return (
+                    <li key={section.slug}>
+                      <Link className="sheet-industry" href={section.href} transitionTypes={types}>
+                        <span className="sheet-section-name">{section.name}</span>
+                      </Link>
+                    </li>
+                  );
+                }
                 const isExpanded = expanded === section.slug;
-                const tag = section.live === null ? null : section.live > 0 ? `${section.live} open` : "Coming soon";
+                const tag = openTag(section.live);
                 return (
                   <li key={section.slug} className={isExpanded ? "is-open" : undefined}>
                     <button type="button" aria-expanded={isExpanded} aria-controls={`sheet-${section.slug}`} onClick={() => setExpanded(isExpanded ? null : section.slug)}>
@@ -319,6 +363,7 @@ function BrowseSheet({ sections, types }: { sections: NavSection[]; types?: stri
                 );
               })}
             </ul>
+            <NotListed className="sheet-soon" />
             <div className="sheet-foot">
               <Link href="/login">Sign in</Link>
               <Link href="/signup">Sign up</Link>

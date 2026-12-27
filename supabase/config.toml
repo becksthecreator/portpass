@@ -20,9 +20,31 @@ enabled = false
 [auth]
 enabled = true
 site_url = "http://127.0.0.1:3000"
+# The same password rules as production (normal sign-in, #311).
+minimum_password_length = 10
+password_requirements = ""
 
 [auth.email]
 enable_signup = false
+secure_password_change = true
+
+# The same emails as production (#311's dashboard steps): the links go to
+# /confirm?token_hash=..., built from site_url. "Confirm email" stays off
+# here; the password sign-in job turns it on for its own run.
+[auth.email.template.confirmation]
+subject = "Confirm your PortPass account"
+content_path = "./supabase/templates/confirmation.html"
+
+[auth.email.template.recovery]
+subject = "Reset your PortPass password"
+content_path = "./supabase/templates/recovery.html"
+
+# Production uses Supabase's own wording for this one; the local stack
+# needs a file, so this is a short PortPass version.
+[auth.email.notification.password_changed]
+enabled = true
+subject = "Your PortPass password was changed"
+content_path = "./supabase/templates/password_changed_notification.html"
 
 # Two-step login for /admin (authenticator app codes), so the local stack
 # behaves like the real project.

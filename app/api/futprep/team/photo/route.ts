@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
-import { canManageFutprepTeam, currentFutprepStaffAccount, currentFutprepStaffRole } from "@/app/futprep/staff-auth";
+import { canManageFutprepTeam, currentFutprepActorKey, currentFutprepStaffRole } from "@/app/futprep/staff-auth";
 import { listAllCoachProfiles, setCoachPhoto } from "@/db/coaches";
 import { getSupabaseAdmin } from "@/db/supabase";
 import { MAX_IMAGE_UPLOAD_BYTES, ORG_ASSETS_BUCKET, sniffImage, storagePathFromPublicUrl } from "@/lib/imageUpload";
@@ -14,7 +14,7 @@ import { bumpListings } from "@/lib/revalidate";
 // The response that refuses the request, or null when an admin or CEO is
 // signed in.
 async function refused(): Promise<NextResponse | null> {
-  const account = await currentFutprepStaffAccount();
+  const account = await currentFutprepActorKey();
   const role = await currentFutprepStaffRole();
   if (!account || !role) return NextResponse.json({ error: "Sign in again." }, { status: 401 });
   if (!canManageFutprepTeam(role)) return NextResponse.json({ error: "Only an admin or CEO can manage the team." }, { status: 403 });

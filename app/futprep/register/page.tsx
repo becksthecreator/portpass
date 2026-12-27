@@ -4,20 +4,21 @@ import { cookies, headers } from "next/headers";
 import { Suspense } from "react";
 import { RegistrationForm, type JoinQuote } from "./RegistrationForm";
 import { QuickRegistration, type QuickPaymentMethod } from "./QuickRegistration";
+import { ProgramBrandName } from "./ProgramBrandName";
 import "./contrast.css";
 import "../tap-steps.css";
 import { futprepOrganization } from "@/db/growth";
 import { memberEarlyAccess } from "@/db/memberPerks";
-import { getPaymentSettings } from "@/db/paymentRequests";
+import { loadFutprepHowToPay } from "@/db/futprepHowToPay";
 import type { QuickHowToPay } from "@/lib/quickRegistration";
-import { futprepTokenStyle } from "@/db/futprepTheme";
-import type { CSSProperties } from "react";
+import { MATCHDAY_ID, matchdayStyle } from "@/app/futprep/matchdayLook";
 import { getFutprepOffer, listFutprepOffers, nextFutprepRegistrationOpening, trialJoinQuote, type FutprepAvailability } from "@/db/registrations";
 import { getSession } from "@/lib/auth/session";
 import { ATTRIBUTION_COOKIE, attributionFromRequest, EMPTY_ATTRIBUTION, mergeAttribution, parseAttributionCookie, type Attribution } from "@/lib/attribution";
 import { shortDate, upcomingTaster } from "@/lib/futprepClasses";
 import { nassauToday, offerHeadline } from "@/lib/futprepTerms";
 import { normalizeProgramSlug } from "../config";
+import { FUTPREP_PORTPASS_PAGE } from "@/lib/futprepOffSite";
 
 // force-dynamic: spots left, the open terms and the attribution cookie are
 // all per-request.
@@ -25,23 +26,10 @@ export const dynamic = "force-dynamic";
 
 type SearchParams = Promise<{ program?: string; term?: string; join?: string; flow?: string } & Record<string, string | string[] | undefined>>;
 
-// How parents pay Futprep (brief 17 settings): bank details show the last
-// four digits only; cash is paid at the field. No settings yet means the
-// Done screen says to ask for the details.
+// How parents pay Futprep: shared with the "registration received" email
+// (db/futprepHowToPay.ts), so the screen and the email say the same thing.
 async function loadHowToPay(): Promise<{ howToPay: QuickHowToPay | null; methods: QuickPaymentMethod[] }> {
-  const fallback: QuickPaymentMethod[] = ["bank_transfer", "cash"];
-  try {
-    const organization = await futprepOrganization();
-    const settings = organization ? await getPaymentSettings(organization.id) : null;
-    if (!settings) return { howToPay: null, methods: fallback };
-    const methods = (settings.acceptedMethods ?? []).filter((m): m is QuickPaymentMethod => m === "bank_transfer" || m === "cash");
-    return {
-      howToPay: { bankName: settings.bankName, accountName: settings.accountName, accountNumberLast4: settings.accountNumberLast4, transferInstructions: settings.transferInstructions, cashNote: settings.cashNote },
-      methods: methods.length > 0 ? methods : fallback,
-    };
-  } catch {
-    return { howToPay: null, methods: fallback };
-  }
+  return loadFutprepHowToPay();
 }
 
 // "Join the rest of the term" after a free trial (brief 06 v2, Part C):
@@ -136,20 +124,24 @@ export default async function FutprepRegisterPage({ searchParams }: { searchPara
   // a taster, for anyone who asks for it (?flow=classic), and for the
   // waitlist when a class is full.
   const classic = params.flow === "classic" || Boolean(joinQuote);
-  const pay = classic ? null : await loadHowToPay();
+  const pay = await loadHowToPay();
   // Brief 12: the free taster Saturday, when one is coming up.
   const taster = upcomingTaster(offers, nassauToday());
-  const programDetailsHref = requested?.programType === "camp" ? "/futprep/camps" : requested ? `/sports-fitness/futprep-athletics/${requested.slug}` : "/sports-fitness/futprep-athletics";
+  const programDetailsHref = requested?.programType === "camp" ? "/futprep/camps" : FUTPREP_PORTPASS_PAGE;
+  // "Holiday camps" only while a camp is open (Bex, 12 Dec: no Christmas camp).
+  const campOpen = offers.some((offer) => offer.programType === "camp");
+  // The header's class name follows the class picked (11 Dec 2026).
+  const programNames = Object.fromEntries(offers.map((offer) => [offer.slug, offer.name]));
 
   return (
-    <main className="registration-page futprep-theme" style={(await futprepTokenStyle()) as CSSProperties}>
+    <main id={MATCHDAY_ID} className="registration-page futprep-theme" style={matchdayStyle}>
       <header className="site-header form-header registration-header">
         <Link className="brand" href="/"><BrandLogo /></Link>
         <div className="registration-header-right">
-          <div className="futprep-program-brand compact"><img src="/futprep-logo.png" alt="Futprep Athletics" /><span><b>{requested ? requested.name.toUpperCase() : "FUTPREP ATHLETICS"}</b><small>by Futprep Athletics</small></span></div>
-          <Link className="header-link" href="/sports-fitness/futprep-athletics">Futprep home</Link>
-          <Link className="header-link" href="/futprep/camps">Holiday camps</Link>
-          <Link className="header-link" href={programDetailsHref}>{requested?.programType === "camp" ? "Camp details" : "Program details"}</Link>
+          <div className="futprep-program-brand compact"><img src="/futprep-logo.png" alt="Futprep Athletics" /><span><Suspense fallback={<b>{requested ? requested.name.toUpperCase() : "FUTPREP ATHLETICS"}</b>}><ProgramBrandName names={programNames} fallback={requested ? requested.name : "Futprep Athletics"} /></Suspense><small>by Futprep Athletics</small></span></div>
+          <a className="header-link" href={FUTPREP_PORTPASS_PAGE}>Futprep home</a>
+          {campOpen && <Link className="header-link" href="/futprep/camps">Holiday camps</Link>}
+          <a className="header-link" href={programDetailsHref}>{requested?.programType === "camp" ? "Camp details" : "Program details"}</a>
         </div>
       </header>
       {!classic && pay && (
@@ -166,6 +158,7 @@ export default async function FutprepRegisterPage({ searchParams }: { searchPara
           trialHref={taster && !joinQuote ? "/futprep/trial" : null}
           trialLabel={taster ? `Free taster Saturday, ${shortDate(taster.date)}` : null}
           closedNotice={closed}
+          howToPay={pay.howToPay}
           intro={!joinQuote && offers.some((offer) => offer.earlyAccessOnly) ? { eyebrow: "Futprep · PortPass member early access", title: "You're in early.", lead: "As a PortPass member you can register before it opens to everyone." } : joinQuote ? { eyebrow: "Futprep · after the free taster", title: `Join the rest of the term.`, lead: `Keep ${joinQuote.childName.split(" ")[0]} playing for the ${joinQuote.remainingSessions} Saturdays left in the term. You pay only for those.` } : null}
         />
       </Suspense>}

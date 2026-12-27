@@ -40,33 +40,24 @@ export function nextSessionDate(offer: Pick<QuickOffer, "day" | "programType" | 
   return null;
 }
 
-// Whether the Who screen asks for months as well as years: the youngest
-// group (Lil Kickers, from 18 months) needs them; a class for 3 to 6 does not.
-export function asksMonths(offer: AgeRule): boolean {
-  return ageRangeMonths(offer).min % 12 !== 0 || ageRangeMonths(offer).max < 48;
-}
-
-// The date of birth we store for an age given in months: the first of the
-// month that many months ago, so "2 years 6 months" reads as exactly that
-// on any day of this month ("turned it this month"). It is approximate;
-// the registration says so in its notes.
+// The date of birth stored when an older, cached page sends an age in
+// months: the first of the month that many months ago ("turned it this
+// month"). It is approximate, and the registration notes say so. The Who
+// screen asks for the birthday itself, so the parent's status lookup
+// (code + date of birth) finds the registration.
 export function dobFromAgeMonths(ageMonths: number, today: string): string {
   const date = new Date(`${today.slice(0, 7)}-01T12:00:00Z`);
   date.setUTCMonth(date.getUTCMonth() - ageMonths);
   return date.toISOString().slice(0, 10);
 }
 
-// An age given today, as months on the day the term starts: the day the
-// rule is checked (brief 12), whether that day is ahead or behind. Worked
-// out from the very date of birth the server will store, so the screen and
-// the server never disagree.
-export function ageMonthsAtTermStart(ageMonthsToday: number, today: string, termStartDate: string): number {
-  return ageInMonths(dobFromAgeMonths(ageMonthsToday, today), termStartDate);
-}
-
-export function ageProblem(offer: QuickOffer, ageMonthsToday: number, today: string): string | null {
-  if (!Number.isInteger(ageMonthsToday) || ageMonthsToday < 0) return "Enter the child's age.";
-  const months = ageMonthsAtTermStart(ageMonthsToday, today, offer.termStartDate);
+// The birthday, checked against the class's ages on the day the term
+// starts (brief 12), whether that day is ahead or behind: the same date
+// and rule the server checks, so the screen and the server never disagree.
+export function birthdayProblem(offer: QuickOffer, childDob: string, today: string): string | null {
+  const dob = quickChildDob(childDob, today);
+  if (!dob) return "Enter your child's birthday.";
+  const months = ageInMonths(dob, offer.termStartDate);
   const { min, max } = ageRangeMonths(offer);
   const when = offer.termStartDate > today ? ", counted on the day the term starts" : offer.termStartDate < today ? ", counted on the day the term started" : "";
   if (months < min || months > max) return `${offer.name} is for ages ${offer.ageLabel}${when}.`;
@@ -100,7 +91,7 @@ export function howToPayLines(method: "bank_transfer" | "cash", howToPay: QuickH
   return lines;
 }
 
-// The exact birthday the new register (V4) sends: a real calendar day, not
+// The exact birthday the Who screen sends: a real calendar day, not
 // in the future and no more than 18 years ago. Anything else is null, and
 // the route falls back to the age in months (or asks again).
 export function quickChildDob(value: string, today: string): string | null {

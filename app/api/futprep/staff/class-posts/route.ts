@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { currentFutprepStaffAccount, currentFutprepStaffName, currentFutprepStaffRole } from "@/app/futprep/staff-auth";
+import { currentFutprepActor, currentFutprepStaffRole } from "@/app/futprep/staff-auth";
 import { classRecipients, createClassPost, emailedPostsLastHour, findFeedClass, listClassPosts, recordEmailed, removeClassPost } from "@/db/classFeed";
 import { afterResponse } from "@/lib/afterResponse";
 import { bodyOf, readJson } from "@/lib/api/body";
@@ -13,9 +13,9 @@ import { absoluteUrl } from "@/lib/seo/jsonLd";
 async function poster() {
   const role = await currentFutprepStaffRole();
   if (!role || role === "helper") return null;
-  const account = await currentFutprepStaffAccount();
-  if (!account) return null;
-  return { account, role, name: (await currentFutprepStaffName()) ?? "" };
+  const actor = await currentFutprepActor();
+  if (!actor) return null;
+  return { account: actor.key, role, name: actor.name };
 }
 
 const denied = () => NextResponse.json({ error: "Staff access required." }, { status: 403 });

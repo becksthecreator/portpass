@@ -1,7 +1,7 @@
 // @public-route: the sign-up form for an event or a shop visit.
 import { notFound } from "next/navigation";
 import { EventSignupPage } from "@/app/_components/event/EventSignupPage";
-import { cleanEventCode, eventName } from "@/lib/eventSignup";
+import { cleanEventCode } from "@/lib/eventSignup";
 
 export const revalidate = 300;
 export const dynamicParams = true;
@@ -11,14 +11,12 @@ export function generateStaticParams() {
 
 type Params = Promise<{ event: string }>;
 
-export async function generateMetadata({ params }: { params: Params }) {
-  const code = cleanEventCode((await params).event);
-  return {
-    title: code ? `Sign up at ${eventName(code)} | PortPass Bahamas` : "Sign up | PortPass Bahamas",
-    description: "Get your business on PortPass in 30 seconds: your prices, photos and a booking button in one link.",
-    robots: { index: false, follow: true },
-  };
-}
+// The page names no event (website check, 3 Dec), and neither does its title.
+export const metadata = {
+  title: "Sign up | PortPass Bahamas",
+  description: "Get your business on PortPass in 30 seconds: your prices, photos and a booking button in one link.",
+  robots: { index: false, follow: true },
+};
 
 // /join/<event>: the same 30-second form as /own, for the next event, a
 // school fair or a shop visit (brief 18, C1). The event is whatever the

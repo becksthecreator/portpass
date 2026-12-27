@@ -8,6 +8,7 @@ import { listFutprepOffers } from "@/db/registrations";
 import { offerHeadline } from "@/lib/futprepTerms";
 import { MoneySummary } from "./MoneySummary";
 import { StaffLogoutButton } from "../StaffLogoutButton";
+import { FUTPREP_PORTPASS_PAGE } from "@/lib/futprepOffSite";
 
 export const dynamic = "force-dynamic";
 
@@ -31,6 +32,7 @@ export default async function FutprepStaffAdminPage() {
         </div>
         <nav>
           {role==="ceo" && <Link href="/futprep/staff/ceo">CEO overview</Link>}
+          <Link href="/futprep/staff/owners">Owners</Link>
           <Link href="/futprep/staff/payments">Payments</Link>
           <Link href="/futprep/staff/private-sessions">Private sessions</Link>
           <Link href="/futprep/staff/programs">Programs</Link>
@@ -39,7 +41,7 @@ export default async function FutprepStaffAdminPage() {
           <Link href="/futprep/staff/contracts">Contracts</Link>
           <Link href="/futprep/staff/pay">Coach pay</Link>
           <Link href="/futprep/staff/accounts">Staff accounts</Link>
-          <Link href="/sports-fitness/futprep-athletics/lil-kickers">Parent view ↗</Link>
+          <a href={FUTPREP_PORTPASS_PAGE}>Parent view ↗</a>
           <StaffLogoutButton />
         </nav>
       </header>

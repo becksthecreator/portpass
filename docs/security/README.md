@@ -41,7 +41,8 @@ These are dashboard settings, not code. Antonio makes each change and ticks it h
 
 | Setting | Where | Value | Why | Done |
 |---|---|---|---|---|
-| Leaked-password protection | Authentication → Sign In / Providers → Email → "Prevent use of leaked passwords" | On | PortPass has no password sign-in, so this guards a door that is shut; the advisor flags it off, and a licence auditor will read the advisor. | ☐ |
+| **Confirm email** | Authentication → Sign In / Providers → Email → "Confirm email" | **On, always** | **Never turn it off while password sign-in is live (#311).** Supabase sign-up stays open to the publishable key, and password sign-up relies on the inbox being proven before an account can be used. The password routes switch themselves off (503) if it is ever found off (`lib/auth/settings.ts`), but code sign-in and Google keep working, so turning it off is not a safe way to "pause" passwords: switch the password routes off in code instead. | ☑ (on in production, checked 29 Nov 2026) |
+| Leaked-password protection | Authentication → Sign In / Providers → Email → "Prevent use of leaked passwords" | On | Passwords can be chosen by their owner after the inbox is proven (#311); a password from a known leak is refused. The advisor flags it off, and a licence auditor will read the advisor. | ☐ |
 | Email OTP expiry | Authentication → Sign In / Providers → Email → "Email OTP Expiration" | 600 seconds (10 minutes) | A code that lives an hour is guessed at for an hour. | ☐ |
 | Time-box user sessions | Authentication → Sessions → "Time-box user sessions" | 30 days | The absolute limit behind the 30-day cookie: a session ends 30 days after sign-in however often it is used. | ☐ |
 | Inactivity timeout | Authentication → Sessions → "Inactivity timeout" | 30 days | Matches the cookie. | ☐ |

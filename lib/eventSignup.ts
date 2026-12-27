@@ -54,7 +54,7 @@ export function parseEventSignup(body: Record<string, unknown>, isSection: (slug
   const businessName = text(body.businessName, 150);
   if (businessName.length < 2) return fail("Tell us your business name.");
   const whatsappE164 = normalizePhoneE164(text(body.whatsapp, 40));
-  if (!whatsappE164) return fail("Enter a WhatsApp number we can reach, like 423-8161 or +1 242 423 8161.");
+  if (!whatsappE164) return fail("Enter a WhatsApp number we can reach, like 555-0123 or +1 242 555 0123.");
   const section = text(body.section, 40);
   if (!section || !isSection(section)) return fail("Choose what you do.");
   return { ok: true, value: { event, name, businessName, whatsappE164, section, instagramHandle: cleanInstagram(body.instagram), whatsappConsent: body.whatsappConsent === true } };

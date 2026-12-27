@@ -1,7 +1,11 @@
-// Futprep off PortPass's public pages (19 Nov 2026, Antonio): its card
-// stays in Sports & Fitness, and every public Futprep page sends families
-// to Futprep's own site. next.config.ts redirects these paths (on
-// portpassbahamas.com only); app/sitemap.ts leaves them out.
+// Futprep's PortPass page is back on (8 Dec 2026, Bex: "every business on
+// PortPass has its own PortPass page; its own website is separate"). This
+// reverses the 19 Nov call that sent every public Futprep page to
+// futprep.com: FUTPREP_PAGES_ON_PORTPASS is true, so nothing below is
+// redirected, families sign up and register on
+// portpassbahamas.com/sports-fitness/futprep-athletics and /futprep/register,
+// and futprep.com is Futprep's own site. The switch stays so the old
+// behaviour could come back by setting it to false.
 //
 // Not here, so they keep working: /futprep/staff (PIN logins, rule 9),
 // /futprep/my (families' status lookup), /futprep/register/return/<token>
@@ -10,6 +14,13 @@
 // publicFutprepWriteAllowed() says.
 
 export const FUTPREP_SITE = "https://www.futprep.com/";
+
+export const FUTPREP_PAGES_ON_PORTPASS = true;
+
+// Futprep's PortPass page: "Futprep home", "Program details" and the
+// directory card link here.
+export const FUTPREP_PORTPASS_PAGE = "/sports-fitness/futprep-athletics";
+export const FUTPREP_PORTPASS_URL = `https://portpassbahamas.com${FUTPREP_PORTPASS_PAGE}`;
 
 // Futprep's own registration address (#262 serves it). It has no DNS
 // record yet (23 Nov), so no request carries it.
@@ -53,7 +64,7 @@ export const FUTPREP_PUBLIC_PATHS = [
 // on register.futprep.com, so a link to portpassbahamas.com/futprep/register
 // (futprep.com's Register button) keeps working after the switch.
 const isFormPath = (path: string) => (FUTPREP_FORM_PATHS as readonly string[]).includes(path);
-export const FUTPREP_REDIRECTS: ReadonlyArray<{ source: string; destination: string }> = FUTPREP_PUBLIC_PATHS.filter(
+export const FUTPREP_REDIRECTS: ReadonlyArray<{ source: string; destination: string }> = FUTPREP_PAGES_ON_PORTPASS ? [] : FUTPREP_PUBLIC_PATHS.filter(
   (path) => !(FUTPREP_FORMS_ON_PORTPASS && isFormPath(path)),
 ).map((source) => ({ source, destination: isFormPath(source) ? `https://${FUTPREP_REGISTRATION_HOST}${source}` : FUTPREP_SITE }));
 export const FUTPREP_REDIRECTED_PATHS: readonly string[] = FUTPREP_REDIRECTS.map((r) => r.source);
@@ -74,4 +85,4 @@ export function publicFutprepWriteAllowed(host: string | null | undefined, optio
   return typeof options.returnToken === "string" && options.returnToken.trim().length > 0;
 }
 
-export const FUTPREP_CLOSED_MESSAGE = "Futprep registration and bookings are on futprep.com for now.";
+export const FUTPREP_CLOSED_MESSAGE = "Register with Futprep on portpassbahamas.com.";

@@ -22,9 +22,15 @@ describe("categories seed", () => {
   it("has the seven sections (Shop Bahamian since brief 15) with Events under Entertainment, not top-level", async () => {
     invalidateCategoryCache();
     const sections = await listSections({ includeHidden: true });
-    expect(sections.map((s) => s.slug)).toEqual(["sports-fitness", "weddings", "venues", "tours", "entertainment", "services", "shop"]);
+    expect(sections.map((s) => s.slug)).toEqual(["sports-fitness", "weddings", "venues", "tours", "entertainment", "services", "shop", "education"]);
     const entertainment = sections.find((s) => s.slug === "entertainment")!;
     expect(entertainment.subcategories.map((c) => c.slug)).toEqual(["events", "djs", "sound-equipment", "party-rentals", "photo-booths"]);
+    // Education & Tutoring (202610280023) is added hidden, with Tutoring and
+    // Performing Arts under it; a founder shows it in Admin -> Sections.
+    const education = sections.find((s) => s.slug === "education")!;
+    expect(education.isVisible).toBe(false);
+    expect(education.subcategories.map((c) => c.slug)).toEqual(["tutoring", "performing-arts"]);
+    expect(sections.find((s) => s.slug === "services")!.subcategories.map((c) => c.slug)).toEqual(["photography", "phone-tech-repair", "cleaning-pressure-washing"]);
     // Nine visible plus the three hidden in round 5 (Equestrian, Padel,
     // Volleyball) -- hidden rows are kept, not deleted.
     expect(sections.find((s) => s.slug === "sports-fitness")!.subcategories.length).toBe(12);

@@ -10,7 +10,7 @@
 // form that app/futprep/staff-auth.ts does for a real account (Brief 24 D).
 //
 // Writes the ids the capture script needs to $SCREENSHOT_FIXTURE (JSON).
-import { createHash } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { writeFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
 import { assertLocalSupabase } from "../../lib/localStackOnly.mjs";
@@ -178,6 +178,37 @@ async function main() {
   const awayDay = iso(weekAhead);
   const { error: awayError } = await db.from("coach_availability").insert({ coach_id: bex, availability_date: awayDay, start_time: "00:00", end_time: "23:59", status: "blocked", location: "", note: "", created_by: MARK });
   if (awayError) throw new Error(`Could not seed Bex's day away: ${awayError.message}`);
+
+  // The easy booking form (11 Dec 2026): the two private sessions that are
+  // published on production (30 and 60 minutes), so the form shows its
+  // segmented length buttons.
+  const { data: haveServices } = await db.from("offerings").select("slug").eq("organization_id", org.id).in("slug", ["private-1on1", "private-60"]);
+  const missing = [
+    { slug: "private-1on1", name: "Private session · 30 min", price_cents: 3500, duration_minutes: 30 },
+    { slug: "private-60", name: "Private session · 60 min", price_cents: 7000, duration_minutes: 60 },
+  ].filter((row) => !(haveServices ?? []).some((have) => have.slug === row.slug));
+  if (missing.length) {
+    const { error: serviceError } = await db.from("offerings").insert(missing.map((row) => ({ ...row, summary: "TEST — delete.", organization_id: org.id, type: "service", price_unit: "per_session", min_children: 1, max_children: 1, is_published: true })));
+    if (serviceError) throw new Error(`Could not seed the TEST private sessions: ${serviceError.message}`);
+  }
+  const { error: publishError } = await db.from("offerings").update({ is_published: true }).eq("organization_id", org.id).in("slug", ["private-1on1", "private-60"]);
+  if (publishError) throw new Error(`Could not publish the TEST private sessions: ${publishError.message}`);
+  // The prices live since 16 Dec 2026 (migration 202610280028): $40 for 30
+  // minutes and $80 for 60, so the shots match what parents see.
+  for (const [slug, cents] of [["private-1on1", 4000], ["private-60", 8000]] as const) {
+    const { error: priceError } = await db.from("offerings").update({ price_cents: cents }).eq("organization_id", org.id).eq("slug", slug);
+    if (priceError) throw new Error(`Could not set the TEST private session price: ${priceError.message}`);
+  }
+  // A second public, bookable TEST
+  // coach with open times, like Coach Bex's on production (Mon, Wed and Fri
+  // at 10, 11 and 12), and one in a later month for the calendar's arrows.
+  const { data: kai, error: kaiError } = await db.from("coach_profiles").insert({ organization_id: org.id, slug: "test-delete-coach-kai", display_name: `${MARK} Coach Kai`, nickname: "Coach Kai", member_type: "coach", active: true, public_visible: true, bookable: true, working_days: [1, 3, 5] }).select("id").single();
+  if (kaiError || !kai) throw new Error(`Could not seed the TEST coach with open times: ${kaiError?.message}`);
+  const openDay = (offset: number) => { const day = new Date(weekAhead); day.setUTCDate(day.getUTCDate() + offset); return iso(day); };
+  const openTimes = [0, 2, 4].flatMap((offset) => [["10:00 AM", "11:00 AM"], ["11:00 AM", "12:00 PM"], ["12:00 PM", "1:00 PM"]].map(([start, end]) => ({ coach_id: kai.id, availability_date: openDay(offset), start_time: start, end_time: end, status: "available", location: "Location to be agreed", note: "", created_by: MARK })));
+  openTimes.push({ coach_id: kai.id, availability_date: openDay(35), start_time: "10:00 AM", end_time: "11:00 AM", status: "available", location: "Location to be agreed", note: "", created_by: MARK });
+  const { error: openError } = await db.from("coach_availability").insert(openTimes);
+  if (openError) throw new Error(`Could not seed the TEST open times: ${openError.message}`);
   const requestDay = new Date(weekAhead);
   requestDay.setUTCDate(requestDay.getUTCDate() + 2);
   const request = (n: number, coach: number | null, status: string, minutes: number) => ({
@@ -269,6 +300,56 @@ async function main() {
   if (boothOfferingError) throw new Error(`Could not seed the TEST perk offering: ${boothOfferingError.message}`);
   const { error: boothLiveError } = await db.from("organizations").update({ is_published: true, is_directory_listed: true, status: "live" }).eq("id", booth.id);
   if (boothLiveError) throw new Error(`Could not publish the TEST perk business: ${boothLiveError.message}`);
+
+  // Futprep's public PortPass page (10 Dec 2026, the futprep-live-* shots).
+  // The seed makes organisation 1 after the migrations that give it its
+  // listing, so on this throwaway database it has none: give it a TEST one,
+  // two class cards with the old per-session prices (the page shows the
+  // open term's instead) and publish it. Throwaway database only.
+  const { data: futprepOfferings } = await db.from("offerings").select("slug").eq("organization_id", org.id);
+  const haveOffering = new Set((futprepOfferings ?? []).map((row) => row.slug));
+  const futprepClasses = [
+    { slug: "lil-kickers", name: "Futprep Lil Kickers", price_cents: 3500, schedule_text: "Saturdays, 9:00-9:30 AM · TEST field", age_label: "1½–3" },
+    { slug: "kickers", name: "Futprep Kickers", price_cents: 4500, schedule_text: "Saturdays, 10:00-10:45 AM · TEST field", age_label: "3–6" },
+  ].filter((row) => !haveOffering.has(row.slug));
+  if (futprepClasses.length) {
+    const { error: futprepOfferingError } = await db.from("offerings").insert(futprepClasses.map((row, index) => ({
+      organization_id: org.id, type: "program", ...row, price_unit: "per_session", summary: "TEST — delete.", term_start: "2026-09-05", term_end: "2026-12-05",
+      action_url: `/futprep/register?program=${row.slug}`, sort_order: index + 1, is_published: true,
+    })));
+    if (futprepOfferingError) throw new Error(`Could not seed Futprep's TEST class cards: ${futprepOfferingError.message}`);
+  }
+  const { error: futprepLiveError } = await db.from("organizations").update({ primary_category: "sports-fitness", one_liner: "TEST — delete. Saturday football, for screenshots only.", whatsapp_e164: "+12425550101", is_published: true, is_directory_listed: true, status: "live" }).eq("id", org.id);
+  if (futprepLiveError) throw new Error(`Could not publish Futprep's TEST listing: ${futprepLiveError.message}`);
+  // Eight consent-confirmed gallery photos with the hero in the middle (HQ,
+  // 12 Dec: the strip's photos hung into the band below, and the hero
+  // repeated). Adult wedding photos from public/, never a child.
+  const { count: futprepImageCount } = await db.from("organization_images").select("id", { count: "exact", head: true }).eq("organization_id", org.id);
+  if (!futprepImageCount) {
+    const gallery = [9, 10, 11, 12, 13, 14, 15, 16].map((n, index) => ({ organization_id: org.id, url: `/weddings/bahamas-by-the-sea/bws-${n}.webp`, alt: `${MARK} photo ${index + 1}`, sort_order: index + 1, consent_confirmed: true }));
+    const { error: galleryError } = await db.from("organization_images").insert(gallery);
+    if (galleryError) throw new Error(`Could not seed Futprep's TEST gallery: ${galleryError.message}`);
+    const { error: heroError } = await db.from("organizations").update({ photo_consent_required: true, hero_image_url: gallery[3].url }).eq("id", org.id);
+    if (heroError) throw new Error(`Could not set Futprep's TEST hero: ${heroError.message}`);
+  }
+  // A programme that isn't open yet (look B, 10 Dec 2026): its waitlist card
+  // on the page, and one TEST parent on the desk's waitlist.
+  const { data: comingProgramme, error: comingError } = await db
+    .from("programs")
+    .insert({ organization_id: org.id, slug: "test-delete-juniors", name: "Futprep TEST Juniors", program_type: "term", audience: "children", is_public: false, coming_soon: true, age_min: 6, age_max: 9, coed: true, location: "TEST field", day_of_week: "Saturday", start_time: "11:00 AM", end_time: "12:00 PM", capacity: 16, active: true })
+    .select("id")
+    .single();
+  if (comingError || !comingProgramme) throw new Error(`Could not seed the TEST coming programme: ${comingError?.message}`);
+  // One whose days and time are confirmed but its ages aren't (0026, as
+  // Meridian Futsal): its card shows the schedule and no ages.
+  const { error: scheduledError } = await db.from("programs").insert({ organization_id: org.id, slug: "test-delete-futsal", name: "TEST Futsal", program_type: "term", audience: "children", is_public: false, coming_soon: true, waitlist_show_ages: false, waitlist_show_schedule: true, waitlist_note: "TEST — Mainly for TEST school students.", age_min: 0, age_max: 18, coed: true, location: "TEST school", day_of_week: "Tuesdays and Thursdays", start_time: "3:45 PM", end_time: "4:30 PM", capacity: 1, active: true });
+  if (scheduledError) throw new Error(`Could not seed the TEST scheduled coming programme: ${scheduledError.message}`);
+  // A name that carries its ages, as Futprep's Fundamentals rows do: the
+  // page shows "TEST Fundamentals" with an "Ages 3–5" tag (polish, 12 Dec).
+  const { error: fundamentalsError } = await db.from("programs").insert({ organization_id: org.id, slug: "test-delete-fundamentals-3-5", name: "FutPrep TEST Fundamentals (ages 3-5)", program_type: "term", audience: "children", is_public: false, coming_soon: true, age_min: 3, age_max: 5, coed: true, location: "TEST field", day_of_week: "Saturday", start_time: "10:00 AM", end_time: "11:00 AM", capacity: 16, active: true });
+  if (fundamentalsError) throw new Error(`Could not seed the TEST Fundamentals programme: ${fundamentalsError.message}`);
+  const { error: interestError } = await db.from("programme_interest").insert({ organization_id: org.id, program_id: comingProgramme.id, parent_name: `${MARK} Parent`, parent_email: "waitlist-parent@example.com", parent_phone: "242-555-0103" });
+  if (interestError) throw new Error(`Could not seed the TEST waitlist entry: ${interestError.message}`);
   const published = (minutesAgo: number) => new Date(Date.now() - minutesAgo * 60_000).toISOString();
   const { error: perkError } = await db.from("member_perks").insert([
     { organization_id: booth.id, title: "TEST 10% off your first booking", kind: "percent_off", percent: 10, first_booking_only: true, ends_on: "2099-12-31", status: "live", published_at: published(1) },
@@ -284,7 +365,7 @@ async function main() {
   // Admin -> Businesses shows its Publish button.
   const { data: lime, error: limeError } = await db
     .from("organizations")
-    .insert({ name: "TEST Lime Gym (delete)", slug: "test-delete-lime-gym", primary_category: "sports-fitness", status: "approved", one_liner: "TEST — delete. A gym with a lime brand colour, for screenshots only.", brand_color: "#E4FB3E", payment_methods: ["cash"], created_by_admin: true, created_at: stamp })
+    .insert({ name: "TEST Lime Gym (delete)", slug: "test-delete-lime-gym", primary_category: "sports-fitness", status: "approved", one_liner: "TEST — delete. A gym with a lime brand colour, for screenshots only.", description: "TEST — delete. The About section, from the business's own description.\n\nA second paragraph, after a blank line, for screenshots only.", brand_color: "#E4FB3E", payment_methods: ["cash"], created_by_admin: true, created_at: stamp })
     .select("id")
     .single();
   if (limeError || !lime) throw new Error(`Could not seed the TEST lime business: ${limeError?.message}`);
@@ -427,7 +508,19 @@ async function main() {
   ]);
   if (postError) throw new Error(`Could not seed the class updates: ${postError.message}`);
 
-  writeFileSync(out, JSON.stringify({ guideId: guide.id, billingOrgId: org.id, billingDraftId: Number(draft.data),  programId: program.id, termId: term.id, sessionId: session.id, sessionDate: session.session_date, adminEmail, leadId, registrationId, businessRegistrationId: businessRegistration.id }, null, 2));
+  // Staff invite links (migration 202610280027): one open invite whose
+  // link the capture opens, and one used and waiting for approval.
+  const inviteToken = () => randomBytes(18).toString("base64url");
+  const joinToken = inviteToken();
+  const pendingToken = inviteToken();
+  for (const [token, inviteName] of [[joinToken, `${MARK} Invited Coach`], [pendingToken, `${MARK} New Coach`]] as const) {
+    const { error: inviteError } = await db.rpc("create_staff_invite", { p_organization_id: 1, p_name: inviteName, p_role: "coach", p_token_hash: createHash("sha256").update(token).digest("hex"), p_created_by_staff_id: null, p_hours: 48 });
+    if (inviteError) throw new Error(`Could not seed a TEST staff invite: ${inviteError.message}`);
+  }
+  const { error: pendingError } = await db.rpc("use_staff_invite", { p_token_hash: createHash("sha256").update(pendingToken).digest("hex"), p_account_key: "test-new-coach", p_pin_hash: pinHash, p_display_name: `${MARK} Coach Sam`, p_position_title: "Coach, Lil Kickers", p_bio: "TEST — delete. Played at school, coaching four years.", p_slug: "test-delete-coach-sam" });
+  if (pendingError) throw new Error(`Could not seed the TEST pending invite: ${pendingError.message}`);
+
+  writeFileSync(out, JSON.stringify({ joinToken, guideId: guide.id, billingOrgId: org.id, billingDraftId: Number(draft.data),  programId: program.id, termId: term.id, sessionId: session.id, sessionDate: session.session_date, adminEmail, leadId, registrationId, businessRegistrationId: businessRegistration.id }, null, 2));
   console.log(`Seeded TEST staff fixture: program ${program.id}, term ${term.id}, session ${session.id} on ${session.session_date}.`);
 }
 

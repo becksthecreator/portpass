@@ -91,6 +91,10 @@ const TYPE_FOR_SECTION: Record<string, string | string[]> = {
   photography: "ProfessionalService",
   "photo-video": "ProfessionalService",
   "phone-tech-repair": "ElectronicsStore",
+  education: ["LocalBusiness", "EducationalOrganization"],
+  tutoring: ["LocalBusiness", "EducationalOrganization"],
+  "cleaning-pressure-washing": "HomeAndConstructionBusiness",
+  "performing-arts": ["LocalBusiness", "EducationalOrganization"],
 };
 
 export function businessType(section: string | null, subcategory: string | null): string | string[] {

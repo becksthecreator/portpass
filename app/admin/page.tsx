@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PERKS } from "@/lib/hiddenFeatures";
 import { getAdminOverview } from "@/db/adminStats";
 import { eventSignupCounts, type EventSignupCount } from "@/db/leads";
 import { getPerkStats, type PerkStats } from "@/db/memberPerks";
@@ -83,7 +84,7 @@ export default async function AdminOverviewPage() {
         <h2 id="week">This week</h2>
         <div className="admin-tiles">
           <Link className="admin-tile" href="/admin/perks"><strong>{show(o.thisWeek.signUps)}</strong><span>New sign-ups</span><small>{perks === null ? "Sources could not be read" : perks.bySource.length === 0 ? "None this week" : perks.bySource.map((entry) => `${signupSourceLabel(entry.source)}: ${entry.count}`).join(" · ")}</small></Link>
-          <Link className="admin-tile" href="/admin/perks"><strong>{perks === null ? "—" : String(perks.redemptions)}</strong><span>Member perks used</span><small>{perks === null ? "—" : `${perks.livePerks} perk${perks.livePerks === 1 ? "" : "s"} live`}</small></Link>
+          {PERKS && <Link className="admin-tile" href="/admin/perks"><strong>{perks === null ? "—" : String(perks.redemptions)}</strong><span>Member perks used</span><small>{perks === null ? "—" : `${perks.livePerks} perk${perks.livePerks === 1 ? "" : "s"} live`}</small></Link>}
           <Link className="admin-tile" href="/admin/businesses"><strong>{show(o.thisWeek.businesses)}</strong><span>New businesses</span></Link>
           <Link className="admin-tile" href="/futprep/staff/admin"><strong>{show(o.thisWeek.registrations)}</strong><span>Registrations</span></Link>
           <Link className="admin-tile" href="/futprep/staff/admin"><strong>{show(o.thisWeek.paymentsCount)}</strong><span>Payments recorded</span><small>{o.thisWeek.paymentsCents === null ? "—" : `${formatPriceCents(o.thisWeek.paymentsCents, { currency: false })} received`}</small></Link>

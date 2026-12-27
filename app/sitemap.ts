@@ -5,6 +5,7 @@ import { listSectionBusinesses, liveCountsByCategory } from "@/db/organizations"
 import { directoryHref } from "@/app/_components/blocks/directoryHref";
 import { PRIVACY_POLICY, TERMS_OF_SERVICE } from "@/lib/legal";
 import { listPublishedGuides } from "@/db/guides";
+import { PERKS } from "@/lib/hiddenFeatures";
 
 const PLATFORM_HOST = "portpassbahamas.com";
 
@@ -36,7 +37,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `https://${PLATFORM_HOST}/about` },
     { url: `https://${PLATFORM_HOST}/contact` },
     { url: `https://${PLATFORM_HOST}/app` },
-    { url: `https://${PLATFORM_HOST}/perks` },
+    // Member perks only while switched on (lib/hiddenFeatures.ts).
+    ...(PERKS ? [{ url: `https://${PLATFORM_HOST}/perks` }] : []),
     { url: `https://${PLATFORM_HOST}/privacy`, lastModified: new Date(`${PRIVACY_POLICY.updated}T12:00:00Z`) },
     { url: `https://${PLATFORM_HOST}/terms`, lastModified: new Date(`${TERMS_OF_SERVICE.updated}T12:00:00Z`) },
   ];
@@ -52,11 +54,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     for (const guide of guides) entries.push({ url: `https://${PLATFORM_HOST}/guides/${guide.slug}`, lastModified: new Date(guide.updatedAt) });
   }
 
-  // PortPass Market's pages are off the site since 19 Oct 2026 (sports,
-  // fitness and gyms only; /market redirects home), so none is listed.
+  // PortPass Market was removed (Dec 2026; /market redirects home), and
+  // the Shop, Member Pass and Perks are switched off, so none is listed.
 
   try {
-    const [sections, live] = await Promise.all([listSections(), liveCountsByCategory()]);
+    // Hidden sections too: their pages stay out, their live businesses' own
+    // pages are listed (app/[category]/[slug]).
+    const [sections, live] = await Promise.all([listSections({ includeHidden: true }), liveCountsByCategory()]);
     // Indexable means "has something to book": a section or subcategory
     // with no live business is a coming-soon page (noindex, see
     // app/[category]) and stays out of the sitemap. The coming-soon
@@ -66,23 +70,20 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       // A business listed under two sections has one page (its primary
       // section's), so it is listed once.
       const businesses = (await listSectionBusinesses(section.slug).catch(() => [])).filter((business) => business.isPublished);
-      if ((live.get(section.slug) ?? 0) > 0) entries.push({ url: `https://${PLATFORM_HOST}/${section.slug}`, lastModified: newest(businesses.map((b) => b.updatedAt)) });
+      if (section.isVisible && (live.get(section.slug) ?? 0) > 0) entries.push({ url: `https://${PLATFORM_HOST}/${section.slug}`, lastModified: newest(businesses.map((b) => b.updatedAt)) });
       for (const sub of section.subcategories) {
-        if ((live.get(sub.slug) ?? 0) === 0) continue;
+        if (!section.isVisible || !sub.isVisible || (live.get(sub.slug) ?? 0) === 0) continue;
         // The same list the subsection's page shows (organization_categories
         // as well as a business's own subsection).
         const inSub = (await listSectionBusinesses(section.slug, sub.slug).catch(() => [])).filter((b) => b.isPublished);
         entries.push({ url: `https://${PLATFORM_HOST}/${section.slug}/${sub.slug}`, lastModified: newest(inSub.map((b) => b.updatedAt)) });
       }
       for (const business of businesses) {
-        // Futprep's page sends families to its own site (lib/futprepOffSite.ts).
-        if (seen.has(business.slug) || business.slug === "futprep") continue;
+        if (seen.has(business.slug)) continue;
         seen.add(business.slug);
         entries.push({ url: `https://${PLATFORM_HOST}${directoryHref(business.slug, business.primaryCategory)}`, lastModified: newest([business.updatedAt]) });
       }
     }
-    // Futprep's programme pages are off PortPass for now (they redirect to
-    // Futprep's own site, lib/futprepOffSite.ts), so none is listed.
   } catch {
     // No database (or a hiccup): the fixed pages are still better than an
     // empty sitemap.

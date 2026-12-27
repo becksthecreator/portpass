@@ -1,6 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { getProfile, listMemberships, type Membership, type PlatformRole, type Profile } from "@/db/accounts";
+import { isVerifiedUser } from "./password";
 import { createAuthClient } from "./server";
 
 export type Session = {
@@ -25,7 +26,10 @@ export const getSession = cache(async (): Promise<Session | null> => {
   const {
     data: { user },
   } = await client.auth.getUser();
-  if (!user) return null;
+  // An account whose email was never confirmed is nobody's yet: it is not
+  // signed in to anything (normal sign-in brief). With "Confirm email" on,
+  // Supabase never issues such a session; this holds even if it did.
+  if (!user || !isVerifiedUser(user)) return null;
   return sessionForUser({ id: user.id, email: user.email ?? null, phone: user.phone ?? null });
 });
 

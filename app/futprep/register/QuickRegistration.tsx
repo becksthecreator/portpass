@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useRef, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import { formatPriceCents } from "@/app/_components/blocks/format";
 import { recordGrowthEvent } from "@/app/_components/GrowthBeacon";
 import { PhoneInput } from "@/app/_components/PhoneInput";
@@ -10,9 +10,11 @@ import { track } from "@/lib/analytics";
 import { EMPTY_ATTRIBUTION, type Attribution } from "@/lib/attribution";
 import { classDaysLine } from "@/lib/classDays";
 import { formatDateRange } from "@/lib/futprepTerms";
-import { ageProblem, asksMonths, howToPayLines, mapsUrl, nextSessionDate, type QuickHowToPay } from "@/lib/quickRegistration";
+import { birthdayProblem, howToPayLines, mapsUrl, nextSessionDate, type QuickHowToPay } from "@/lib/quickRegistration";
 import { programTimeRange } from "../config";
 import { TapProgress } from "../TapProgress";
+import { FUTPREP_PORTPASS_PAGE } from "@/lib/futprepOffSite";
+import { showProgramInAddress } from "@/lib/registerProgramUrl";
 
 // Booking in three taps (brief 27, C). Pick: one card per open class. Who:
 // the parent, the child, one health-notes box, how they will pay, one
@@ -29,8 +31,6 @@ export type QuickPaymentMethod = "bank_transfer" | "cash";
 const offerKey = (o: Pick<Offer, "programId" | "termId">) => `${o.programId}:${o.termId}`;
 const LONG = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
 const longDate = (iso: string) => LONG.format(new Date(`${iso}T12:00:00Z`));
-const YEARS = Array.from({ length: 13 }, (_, i) => i);
-const MONTHS = Array.from({ length: 12 }, (_, i) => i);
 
 type Result = {
   referenceCode: string;
@@ -43,12 +43,12 @@ type Result = {
 
 type Form = {
   parentName: string; parentPhone: string; parentEmail: string;
-  childName: string; ageYears: string; ageMonths: string; healthNotes: string;
+  childName: string; childDob: string; healthNotes: string;
   paymentFrequency: "weekly" | "term"; paymentMethod: QuickPaymentMethod | "";
   photoConsent: "yes" | "no" | ""; consent: boolean;
 };
 
-const EMPTY: Form = { parentName: "", parentPhone: "", parentEmail: "", childName: "", ageYears: "", ageMonths: "0", healthNotes: "", paymentFrequency: "weekly", paymentMethod: "", photoConsent: "", consent: false };
+const EMPTY: Form = { parentName: "", parentPhone: "", parentEmail: "", childName: "", childDob: "", healthNotes: "", paymentFrequency: "weekly", paymentMethod: "", photoConsent: "", consent: false };
 const METHOD_LABEL: Record<QuickPaymentMethod, string> = { bank_transfer: "Bank transfer", cash: "Cash at the field" };
 
 function schedule(o: Offer): string {
@@ -76,9 +76,11 @@ export function QuickRegistration({ offers, attribution = EMPTY_ATTRIBUTION, ini
   const [result, setResult] = useState<Result | null>(null);
   const started = useRef(false);
   const offer = offers.find((o) => offerKey(o) === chosen) ?? null;
+  // The address and the tab title follow the class picked (no reload).
+  useEffect(() => {
+    if (offer) showProgramInAddress(offer);
+  }, [offer]);
   const set = <K extends keyof Form>(field: K, value: Form[K]) => setForm((f) => ({ ...f, [field]: value }));
-  const withMonths = offer ? asksMonths(offer) : false;
-  const ageMonths = form.ageYears === "" ? Number.NaN : Number(form.ageYears) * 12 + (withMonths ? Number(form.ageMonths) : 0);
 
   function pick(o: Offer) {
     setChosen(offerKey(o));
@@ -98,7 +100,7 @@ export function QuickRegistration({ offers, attribution = EMPTY_ATTRIBUTION, ini
     if (!form.parentName.trim() || !form.parentPhone.trim()) return "Add your name and phone number.";
     if (form.parentEmail.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.parentEmail.trim())) return "That email address doesn't look right. Leave it blank if you'd rather not give one.";
     if (!form.childName.trim()) return "Add your child's name.";
-    const age = ageProblem(offer, ageMonths, today);
+    const age = birthdayProblem(offer, form.childDob, today);
     if (age) return age;
     if (!form.paymentMethod) return "Choose how you'll pay.";
     if (!form.photoConsent) return "Choose Yes or No for photos and video.";
@@ -122,7 +124,7 @@ export function QuickRegistration({ offers, attribution = EMPTY_ATTRIBUTION, ini
           parentPhone: form.parentPhone,
           parentEmail: form.parentEmail.trim(),
           childName: form.childName.trim(),
-          childAgeMonths: ageMonths,
+          childDob: form.childDob,
           healthNotes: form.healthNotes.trim(),
           programSlug: offer.slug,
           termId: offer.termId,
@@ -190,7 +192,7 @@ export function QuickRegistration({ offers, attribution = EMPTY_ATTRIBUTION, ini
           <p className="tap-note" role="note"><strong>Want class updates from the coaches?</strong> They go to the email on the registration. Message Futprep on WhatsApp with the reference and your email, then sign in to PortPass with that email.</p>
         )}
         <div className="tap-actions">
-          <a className="tap-button" href="/sports-fitness/futprep-athletics">Back to Futprep</a>
+          <a className="tap-button" href={FUTPREP_PORTPASS_PAGE}>Back to Futprep</a>
           <button type="button" className="tap-back" onClick={() => { setResult(null); setForm({ ...EMPTY, parentName: form.parentName, parentPhone: form.parentPhone, parentEmail: form.parentEmail }); setStep(1); window.scrollTo(0, 0); }}>Register another child</button>
         </div>
       </section>
@@ -218,21 +220,9 @@ export function QuickRegistration({ offers, attribution = EMPTY_ATTRIBUTION, ini
 
           <h2 className="tap-step"><span>Kid</span>Your child</h2>
           <label><span>Child&rsquo;s name *</span><input value={form.childName} onChange={(e) => set("childName", e.target.value)} /></label>
-          <div className="tap-age">
-            <label><span>Age *</span>
-              <select value={form.ageYears} onChange={(e) => set("ageYears", e.target.value)}>
-                <option value="">Years</option>
-                {YEARS.map((y) => <option key={y} value={y}>{y} {y === 1 ? "year" : "years"}</option>)}
-              </select>
-            </label>
-            {withMonths && (
-              <label><span>and months</span>
-                <select value={form.ageMonths} onChange={(e) => set("ageMonths", e.target.value)}>
-                  {MONTHS.map((m) => <option key={m} value={m}>{m} {m === 1 ? "month" : "months"}</option>)}
-                </select>
-              </label>
-            )}
-          </div>
+          {/* The exact birthday, not an age: it is what the parent types to
+              look up this registration later (/futprep/my). */}
+          <label><span>Child&rsquo;s birthday *</span><input type="date" value={form.childDob} max={today} onChange={(e) => set("childDob", e.target.value)} /></label>
           <p className="tap-note">{offer.name} is for ages {offer.ageLabel}{offer.termStartDate !== today ? `, counted on ${longDate(offer.termStartDate)}, the day the term ${offer.termStartDate > today ? "starts" : "started"}` : ""}.</p>
           <label><span>Health notes <small>(allergies, medical conditions, medication, anything the coaches should know; leave blank if none)</small></span><textarea value={form.healthNotes} rows={3} maxLength={1000} onChange={(e) => set("healthNotes", e.target.value)} /></label>
 
@@ -263,9 +253,14 @@ export function QuickRegistration({ offers, attribution = EMPTY_ATTRIBUTION, ini
           </label>
           <PrivacyNote about="registration" childDetails />
           {error && <p className="tap-error" role="alert">{error}</p>}
+          {/* What happens after (HQ for Bex, 11 Dec 2026): only what the
+              system does. The next screen (and the email copy, if an email
+              was given) has the reference and how to pay; nothing is paid
+              until the parent pays Futprep and a coach marks it paid. */}
+          <p className="tap-note tap-after" id="tap-after">After you register, the next screen shows your reference and how to pay Futprep{form.parentEmail.trim() ? ", and a copy comes by email" : ""}. Nothing is paid until you pay Futprep directly; a coach then marks it paid.</p>
           <div className="tap-actions">
             <button type="button" className="tap-back" onClick={() => { setStep(1); setError(""); }}>← Back</button>
-            <button type="submit" className="tap-submit" disabled={busy}>{busy ? "Sending…" : "Register →"}</button>
+            <button type="submit" className="tap-submit" disabled={busy} aria-describedby="tap-after">{busy ? "Sending…" : "Register →"}</button>
           </div>
         </form>
       </section>
@@ -277,7 +272,7 @@ export function QuickRegistration({ offers, attribution = EMPTY_ATTRIBUTION, ini
     <section className="tap-screen">
       <TapProgress step={1} />
       <h1>Pick a class.</h1>
-      <p>{classDaysLine(offers) && `${classDaysLine(offers)} `}Three taps and your child is registered; you pay Futprep directly, by bank transfer or cash at the field.</p>
+      <p>{classDaysLine(offers) && `${classDaysLine(offers)} `}Pick a class, fill in one form, then pay Futprep directly, by bank transfer or cash at the field.</p>
       {offers.length === 0 ? (
         <p className="tap-closed">{closedNotice ?? "Nothing is open for registration right now."} Private sessions run all year: <a href="/futprep/book">book one with a coach</a>.</p>
       ) : (

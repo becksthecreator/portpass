@@ -21,9 +21,28 @@ export type LegalDocument = {
 };
 
 export const PRIVACY_POLICY: LegalDocument = {
-  version: 2,
-  updated: "2026-10-01",
+  version: 5,
+  updated: "2026-12-03",
   changelog: [
+    {
+      version: 5,
+      date: "2026-12-03",
+      changes: ["You now sign in with your email and a password. Our sign-in provider keeps the password only as a hash; we never see or store it."],
+    },
+    {
+      version: 4,
+      date: "2026-12-03",
+      changes: [
+        "Says how we find businesses to invite: a founder looks each one up by hand, and we never use a program to copy a directory or a website.",
+      ],
+    },
+    {
+      version: 3,
+      date: "2026-11-27",
+      changes: [
+        "To invite businesses, we also take the contact details a business publishes for itself from the BahamasLocal directory (bahamaslocal.com), as well as from Google's business listings and the business's own Instagram page.",
+      ],
+    },
     {
       version: 2,
       date: "2026-10-01",
@@ -48,9 +67,14 @@ export const PRIVACY_POLICY: LegalDocument = {
 };
 
 export const TERMS_OF_SERVICE: LegalDocument = {
-  version: 3,
-  updated: "2026-11-19",
+  version: 4,
+  updated: "2026-12-03",
   changelog: [
+    {
+      version: 4,
+      date: "2026-12-03",
+      changes: ["You now sign in with your email and a password (at least 10 characters) instead of a code sent to your email."],
+    },
     {
       version: 3,
       date: "2026-11-19",

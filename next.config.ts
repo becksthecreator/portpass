@@ -137,22 +137,14 @@ const nextConfig: NextConfig = {
         destination: "https://bahamasweddingsbythesea.com/",
         statusCode: 301,
       },
-      // Sports, fitness and gyms only (19 Oct 2026). On portpassbahamas.com
-      // the wedding pages move to Bahamas Weddings By The Sea's own domain,
-      // and PortPass Market, Drops and orders go back to the homepage. The
-      // code stays: the wedding routes still serve that domain (middleware
-      // lets /weddings through there), and none of the Market lines is
+      // PortPass Market, Drops and orders go back to the homepage on
+      // portpassbahamas.com. The code stays, and none of these lines is
       // permanent, so a section can come back by deleting its lines here.
-      // The wedding lines ARE permanent (301, 23 Nov): the pages belong to
-      // Bahamas Weddings By The Sea's own domain for good, and a temporary
-      // redirect kept Bing and Google listing the portpassbahamas.com copy
-      // next to the client's domain. Browsers cache a 301, so undoing one
-      // later takes a redirect back, not just deleting the line.
-      ...[
-        { source: "/weddings", destination: "https://bahamasweddingsbythesea.com/" },
-        { source: "/weddings/bahamas-weddings-by-the-sea", destination: "https://bahamasweddingsbythesea.com/" },
-        { source: "/weddings/:path*", destination: "https://bahamasweddingsbythesea.com/weddings/:path*" },
-      ].map((rule) => ({ ...rule, has: [{ type: "host" as const, value: "^(www\\.)?portpassbahamas\\.com$" }], statusCode: 301 as const })),
+      // The /weddings 301s to bahamasweddingsbythesea.com are gone (8 Dec
+      // 2026, Bex: every business has its own PortPass page; its own site is
+      // separate), so /weddings/bahamas-weddings-by-the-sea is Bahamas
+      // Weddings By The Sea's PortPass page again. A browser that cached the
+      // old 301 still lands on their domain until its cache clears.
       ...[
         { source: "/market", destination: "/" },
         { source: "/market/:path*", destination: "/" },

@@ -18,6 +18,8 @@ import { CoachRoster } from "./CoachRoster";
 import { CoachSessionTools } from "./CoachSessionTools";
 import { StaffLogoutButton } from "../StaffLogoutButton";
 import "../coaches.css";
+import { FUTPREP_PORTPASS_PAGE } from "@/lib/futprepOffSite";
+import { InstallPrompt } from "@/app/_components/InstallPrompt";
 
 export const dynamic = "force-dynamic";
 
@@ -102,15 +104,18 @@ export default async function FutprepCoachPage({
           {role==="ceo" && <Link href="/futprep/staff/ceo">CEO overview</Link>}
           {!readOnly && <Link href="/futprep/staff/feed">Class updates</Link>}
           {!readOnly && <Link href="/futprep/staff/private-sessions">Private sessions</Link>}
+          {!readOnly && <Link href="/futprep/staff/my-times">My times</Link>}
           {!readOnly && <Link href="/futprep/staff/my-days">My days</Link>}
           {!readOnly && <Link href="/futprep/staff/programs">Programs</Link>}
           {!readOnly && <Link href="/futprep/staff/pay">Coach pay</Link>}
           {role==="ceo" && <Link href="/futprep/staff/contracts">Contracts</Link>}
-          <Link href="/sports-fitness/futprep-athletics/lil-kickers">Parent view ↗</Link>
+          <a href={FUTPREP_PORTPASS_PAGE}>Parent view ↗</a>
           <StaffLogoutButton />
         </nav>
       </header>
       <section className="staff-workspace-content">
+        {/* Coaches add the app at the in-person session (1 Dec). Hidden once installed. */}
+        <InstallPrompt heading="Keep Futprep staff on your phone" lead="Add PortPass to your home screen, then press and hold its icon and choose “Futprep staff” to open your sessions in one tap. Nothing to download from a store." />
         <div className="staff-page-intro">
           <div><span className="section-kicker">{staffName ?? "Coach"} · {readOnly ? "session helper" : "coaching operations"}</span><h1>{selected?.program_type === "camp" ? "Camp days." : selected?.program_type === "contract" ? "School sessions." : "Sessions."}</h1></div>
           <p>{readOnly

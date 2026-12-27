@@ -6,6 +6,7 @@ import { hasPlatformRole } from "@/lib/auth/guards";
 import { hasAnyStaffAccount } from "../../staff-auth";
 import { StaffLoginForm } from "./StaffLoginForm";
 import { BootstrapAdminForm } from "./BootstrapAdminForm";
+import { FUTPREP_PORTPASS_PAGE } from "@/lib/futprepOffSite";
 
 export default async function StaffLoginPage({
   searchParams,
@@ -32,8 +33,8 @@ export default async function StaffLoginPage({
       <header className="site-header form-header registration-header">
         <Link className="brand" href="/"><BrandLogo /></Link>
         <div className="registration-header-right">
-          <Link className="header-link" href="/sports-fitness/futprep-athletics">Futprep home</Link>
-          <Link className="header-link" href="/sports-fitness/futprep-athletics/lil-kickers">Parent view</Link>
+          <a className="header-link" href={FUTPREP_PORTPASS_PAGE}>Futprep home</a>
+          <a className="header-link" href={FUTPREP_PORTPASS_PAGE}>Parent view</a>
         </div>
       </header>
       <section className="staff-login-shell">
@@ -47,8 +48,8 @@ export default async function StaffLoginPage({
         ) : (
           <>
             <div className="eyebrow"><span className="eyebrow-dot" />Futprep staff · first-time setup</div>
-            <h1>Create the admin account.</h1>
-            <p>No staff account exists yet. Set up the first admin account below — once signed in, you can create accounts for coaches and everyone else.</p>
+            <h1>Create the CEO account.</h1>
+            <p>No staff account exists yet. The first account is Futprep&rsquo;s CEO, with every part of the staff area. Once signed in, the CEO creates accounts for admins, coaches and everyone else.</p>
             <BootstrapAdminForm />
           </>
         )}

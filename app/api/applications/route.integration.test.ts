@@ -90,32 +90,32 @@ describe("POST /api/applications", () => {
       const response = await post(basePayload(overrides));
       expect(response.status).toBe(400);
       const body = (await response.json()) as { error?: string };
-      expect(body.error).toMatch(/kind of business/i);
+      expect(body.error).toMatch(/industry/i);
     }
   });
 
-  // Any kind of business can ask for a First Look (23 Nov 2026).
-  it("a salon, with no section of its own, is stored with its kind in words", async () => {
+  // Any business can ask for a First Look (23 Nov 2026), by industry (8 Dec).
+  it("an industry with no section of its own is stored in words, and an old page's kind still works", async () => {
     const payload = basePayload({ section: "", kind: "salon-beauty" });
     expect((await post(payload)).status).toBe(201);
     const db = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!);
     const { data } = await db.from("applications").select("section,activity_type").eq("organization_name", payload.businessName).single();
-    expect(data).toEqual({ section: null, activity_type: "Salon, barber or beauty" });
-    expect(vi.mocked(sendApplicationReceivedEmail).mock.calls.at(-1)?.[0]).toMatchObject({ section: null, activityType: "Salon, barber or beauty" });
+    expect(data).toEqual({ section: null, activity_type: "Beauty & wellness" });
+    expect(vi.mocked(sendApplicationReceivedEmail).mock.calls.at(-1)?.[0]).toMatchObject({ section: null, activityType: "Beauty & wellness" });
   });
 
-  it("a kind that has a section keeps the section", async () => {
+  it("an industry that has a section keeps the section", async () => {
     const payload = basePayload({ section: "", kind: "sports-fitness" });
     expect((await post(payload)).status).toBe(201);
     const db = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!);
     const { data } = await db.from("applications").select("section,activity_type").eq("organization_name", payload.businessName).single();
-    expect(data).toEqual({ section: "sports-fitness", activity_type: "Sports, fitness or a gym" });
+    expect(data).toEqual({ section: "sports-fitness", activity_type: "Sports & fitness" });
   });
 
-  it("'Something else' needs a few words, and keeps them", async () => {
+  it("'My industry isn't listed' needs a few words, and keeps them", async () => {
     const empty = await post(basePayload({ section: "", kind: "other", kindOther: " " }));
     expect(empty.status).toBe(400);
-    expect(((await empty.json()) as { error?: string }).error).toMatch(/kind of business/i);
+    expect(((await empty.json()) as { error?: string }).error).toMatch(/industry/i);
 
     const payload = basePayload({ section: "", kind: "other", kindOther: "  Food   truck " });
     expect((await post(payload)).status).toBe(201);

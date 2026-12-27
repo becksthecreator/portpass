@@ -63,7 +63,7 @@ export default async function BusinessSetupPage() {
       <div className="auth-card auth-card-wide">
         <div className="eyebrow"><span className="eyebrow-dot" />Your business on PortPass</div>
         <h1>Let&rsquo;s set up your page.</h1>
-        <p className="auth-lead">Seven short steps, saved as you go. You can stop and come back any time — nothing is public until we&rsquo;ve reviewed it with you.</p>
+        <p className="auth-lead">Seven short steps, saved as you go. You can stop and come back any time. Nothing is public until we&rsquo;ve reviewed it with you.</p>
         {existing.length > 0 && (
           <p className="auth-hint">
             You&rsquo;re already part of {existing.map((m) => <Link key={m.organizationId} href={`/business/${m.organizationSlug}`}>{m.organizationName}</Link>).reduce<ReactNode[]>((acc, el, i) => (i ? [...acc, ", ", el] : [el]), [])}. Starting another business is fine too.
