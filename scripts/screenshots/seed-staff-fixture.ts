@@ -390,15 +390,16 @@ async function main() {
   // A class paid by the month (10 Dec 2026, Tyra's Tutoring's pattern, the
   // tutor-month-* shots): a TEST tutor under Education & Tutoring (hidden,
   // migration 0023) with one class whose term is $1,600 with no weekly fee
-  // and whose class card is priced $400 per month. Throwaway database only.
+  // and whose class card is priced $400 per month. The card is a "service",
+  // as the Tutoring subsection saves every offering. Throwaway database only.
   const { data: tutor, error: tutorError } = await db
     .from("organizations")
-    .insert({ name: "TEST Tutoring (delete)", slug: "test-delete-tutoring", primary_category: "education", status: "approved", one_liner: "TEST — delete. An exam class, for screenshots only.", whatsapp_e164: "+12425550102", brand_color: "#1F5FA8", payment_methods: ["cash"], created_at: stamp })
+    .insert({ name: "TEST Tutoring (delete)", slug: "test-delete-tutoring", primary_category: "education", subcategory: "tutoring", status: "approved", one_liner: "TEST — delete. An exam class, for screenshots only.", whatsapp_e164: "+12425550102", brand_color: "#1F5FA8", payment_methods: ["cash"], created_at: stamp })
     .select("id")
     .single();
   if (tutorError || !tutor) throw new Error(`Could not seed the TEST tutor: ${tutorError?.message}`);
   const tutorClass = { slug: "test-delete-exam-maths", name: "TEST Exam Maths" };
-  const { error: tutorOfferingError } = await db.from("offerings").insert({ organization_id: tutor.id, type: "program", ...tutorClass, summary: "TEST — delete.", price_cents: 40000, price_unit: "per_month", schedule_text: "Fridays, 4:00-6:00 PM", age_min: 14, age_max: 17, action_url: `/education/test-delete-tutoring/register?program=${tutorClass.slug}`, is_published: true });
+  const { error: tutorOfferingError } = await db.from("offerings").insert({ organization_id: tutor.id, type: "service", ...tutorClass, summary: "TEST — delete.", price_cents: 40000, price_unit: "per_month", schedule_text: "Fridays, 4:00-6:00 PM", age_min: 14, age_max: 17, action_url: `/education/test-delete-tutoring/register?program=${tutorClass.slug}`, is_published: true });
   if (tutorOfferingError) throw new Error(`Could not seed the TEST tutor's class card: ${tutorOfferingError.message}`);
   const { data: tutorProgram, error: tutorProgramError } = await db
     .from("programs")

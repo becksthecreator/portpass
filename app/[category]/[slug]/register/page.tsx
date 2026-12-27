@@ -9,7 +9,7 @@ import "@/app/_components/registration/registration-theme.css";
 import { getRegistrationBusiness } from "@/db/registrationBusiness";
 import { getFutprepOffer, listFutprepOffers, type FutprepAvailability } from "@/db/registrations";
 import { getOrganizationListingBySlug } from "@/db/organizations";
-import { monthlyCentsOf, termPriceLabel } from "@/lib/futprepTermPrices";
+import { mayBeClass, monthlyCentsOf, termPriceLabel } from "@/lib/futprepTermPrices";
 import { attributionFromRequest, EMPTY_ATTRIBUTION, type Attribution } from "@/lib/attribution";
 import { businessTheme, themeVars } from "@/lib/businessTheme";
 import { offerHeadline } from "@/lib/futprepTerms";
@@ -41,7 +41,7 @@ async function load(params: Params, searchParams: SearchParams) {
   // the form says the plan in the page's words.
   const planLabels: Record<string, string> = {};
   for (const offer of all) {
-    const offering = listing?.offerings.find((o) => o.type === "program" && o.slug === offer.slug);
+    const offering = listing?.offerings.find((o) => mayBeClass(o) && o.slug === offer.slug);
     const monthly = offering ? monthlyCentsOf(offering) : null;
     if (monthly === null || offer.programType !== "term" || offer.weeklyFeeCents > 0) continue;
     const label = termPriceLabel(offer, monthly);

@@ -18,7 +18,7 @@
 ## Setting up Tyra's class (no code)
 
 1. My business → Registrations: add the class (a class, weekly for a term), with **Weekly fee blank** and **Term fee 1600**.
-2. Her class offering (What you sell): **price 400, Per month**, with the same name as the class, so the two share a slug. That is how the page matches a class card to its term (Futprep's are `lil-kickers` and `kickers` on both).
+2. Her class offering (What you sell): **price 400, Per month**. The class and the offering must share a slug: that is how the page matches a class card to its term (Futprep's are `lil-kickers` and `kickers` on both). A class takes its slug from its name when it is made. Tyra's offering is *named* "…Program 2027" but its slug is `bgcse-biology-mastery-programme-2027`, so the class must be named **BGCSE Biology Mastery Programme 2027** (with "Programme"). The offering also needs its link set to `/education/tyras-tutoring/register?program=bgcse-biology-mastery-programme-2027`, or its card says "Request to book" beside the Register button.
 3. HQ runs the `registration_opens_at` SQL (14 Dec). Until the term opens, the page shows the offering's own "$400 per month" and "Open now"; it is not published before then anyway.
 
 Location stays "Location to be confirmed". No phone, WhatsApp or success rate is shown or made up.
@@ -44,6 +44,8 @@ Location stays "Location to be confirmed". No phone, WhatsApp or success rate is
 * Merged `main` (as of #369). The page keeps #306's hidden-section lookup, so a business under a section that isn't shown yet still opens.
 * The migration was 0024. It is now `202610280029`, after the highest number on `main`. Still **not applied**.
 * The class must be public with its term open before the page shows the monthly plan, so set up steps 1 to 3 above before Tyra's page goes live.
+
+* **Bug found and fixed**: the monthly plan only showed for an offering of type "program", but the Tutoring subsection saves every offering as "service", so Tyra's page and card would never have shown it. The class is now matched by its slug, whichever of the two types it has, and is shown as a class. The TEST tutor in the screenshots now has the subsection and type a real tutor gets.
 
 ## Env vars
 

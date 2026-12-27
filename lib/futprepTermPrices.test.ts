@@ -64,6 +64,12 @@ describe("a class paid for the term, or by the month", () => {
     expect(withTermPrice(monthly(40000), [tutoring])).toMatchObject({ priceCents: 40000, priceUnit: "per_month", priceLabel: "$400 a month · 4 months ($1,600)", termStart: "2027-01-22", termEnd: "2027-05-14" });
   });
 
+  it("a tutor's class, saved as a service, is priced and shown as a class; an event with the same slug isn't", () => {
+    expect(withTermPrice({ ...monthly(40000), type: "service" }, [tutoring])).toMatchObject({ type: "program", priceUnit: "per_month", priceLabel: "$400 a month · 4 months ($1,600)" });
+    const event: Offering = { ...monthly(40000), type: "event" };
+    expect(withTermPrice(event, [tutoring])).toBe(event);
+  });
+
   it("with no monthly price, or one that doesn't divide the term fee, shows the term fee alone", () => {
     expect(termPriceLabel(tutoring)).toBe("$1,600 a term");
     expect(termPriceLabel(tutoring, 45000)).toBe("$1,600 a term");

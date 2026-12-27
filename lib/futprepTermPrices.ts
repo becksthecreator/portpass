@@ -53,12 +53,21 @@ function termFor(slug: string, terms: FutprepTermPrice[]): FutprepTermPrice | un
   return terms.filter((term) => term.slug === slug).sort((a, b) => a.termStartDate.localeCompare(b.termStartDate))[0];
 }
 
+// Whether an offering can be a class: its type follows its subsection's
+// template, and a tutor's is "service" (offeringTypeFor in the offerings
+// route), so a class is told by sharing a slug with an open term.
+export function mayBeClass(offering: Pick<Offering, "type">): boolean {
+  return offering.type === "program" || offering.type === "service";
+}
+
+// A class with an open term, priced from it and shown as a class
+// ("program") whatever type its subsection gave it.
 export function withTermPrice(offering: Offering, terms: FutprepTermPrice[]): Offering {
-  if (offering.type !== "program") return offering;
+  if (!mayBeClass(offering)) return offering;
   const term = termFor(offering.slug, terms);
   if (!term) return offering;
   const monthly = monthlyCentsOf(offering);
-  const dates = { termStart: term.termStartDate, termEnd: term.termEndDate };
+  const dates = { type: "program" as const, termStart: term.termStartDate, termEnd: term.termEndDate };
   if (term.weeklyFeeCents <= 0 && monthly !== null && monthsOf(term.termFeeCents, monthly) !== null) return { ...offering, ...dates, priceCents: monthly, priceUnit: "per_month", priceLabel: termPriceLabel(term, monthly) };
   if (term.weeklyFeeCents <= 0) return { ...offering, ...dates, priceCents: term.termFeeCents, priceUnit: "per_term", priceLabel: termPriceLabel(term) };
   return { ...offering, ...dates, priceCents: term.weeklyFeeCents, priceUnit: "per_session", priceLabel: termPriceLabel(term) };

@@ -4,7 +4,7 @@ import type { Category, Section } from "@/db/categories";
 import { leadPerk, livePerksBySlug, type PublicPerk } from "@/db/memberPerks";
 import { PERKS } from "@/lib/hiddenFeatures";
 import { futprepTermPrices } from "@/db/futprepTermPrices";
-import { termBadge, withTermPrices } from "@/lib/futprepTermPrices";
+import { mayBeClass, termBadge, withTermPrices } from "@/lib/futprepTermPrices";
 import { getOrganizationListingBySlug, listPublishedOrganizations, listSectionBusinesses, liveCountsByCategory, type OrganizationListing, type SectionBusiness } from "@/db/organizations";
 import { withOneRetry } from "@/db/supabase";
 import { isInterestCategory, type InterestCategory } from "@/lib/interestCategories";
@@ -145,7 +145,7 @@ async function SectionCards({ published, comingSoon }: { published: SectionBusin
   // A business with classes: their prices from the term the registration
   // form charges for, and the term in place of "Open now"
   // (lib/futprepTermPrices.ts).
-  const termsByCard = await Promise.all(loaded.map((listing) => (listing?.offerings.some((offering) => offering.type === "program") ? futprepTermPrices(listing.organization.id) : Promise.resolve([]))));
+  const termsByCard = await Promise.all(loaded.map((listing) => (listing?.offerings.some(mayBeClass) ? futprepTermPrices(listing.organization.id) : Promise.resolve([]))));
   // One card per live business, as the heading counts them: a business
   // whose listing could not be read still gets its card, from the section
   // list's own row (name, photo, logo, its line and its link) and with no

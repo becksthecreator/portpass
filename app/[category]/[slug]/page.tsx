@@ -19,7 +19,7 @@ import { listSections } from "@/db/categories";
 import { getOrganizationListingBySlug } from "@/db/organizations";
 import { listFutprepOffers } from "@/db/registrations";
 import { futprepTermPrices } from "@/db/futprepTermPrices";
-import { termBadge, withTermPrices } from "@/lib/futprepTermPrices";
+import { mayBeClass, termBadge, withTermPrices } from "@/lib/futprepTermPrices";
 import { BOOKING_EXCLUDED_SLUGS } from "@/lib/bookings/rules";
 
 // /{section}/{slug} is a subcategory first, then a live business in that
@@ -52,7 +52,7 @@ async function resolve(category: string, slug: string) {
   if (listing.organization.status !== "live" && listing.organization.status !== "approved") return null;
   // A class's price and dates come from its open term, as the register
   // form charges them (lib/futprepTermPrices.ts), and the term is the page's badge.
-  const terms = listing.offerings.some((offering) => offering.type === "program") ? await futprepTermPrices(listing.organization.id) : [];
+  const terms = listing.offerings.some(mayBeClass) ? await futprepTermPrices(listing.organization.id) : [];
   return { section, subcategory: null, listing: withTermPrices(listing, terms), badge: terms.length ? termBadge(terms) : undefined };
 }
 
