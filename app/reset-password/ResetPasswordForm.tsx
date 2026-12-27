@@ -1,19 +1,22 @@
 "use client";
 
 import { FormEvent, useState } from "react";
-import { PASSWORD_HINT, passwordProblem } from "@/lib/auth/password";
+import { PASSWORD_HINT, passwordProblem, SECOND_STEP_NEEDED, secondStepHref as stepHref } from "@/lib/auth/password";
 
 // "Choose a password for your account" (a new account, just confirmed) or
 // "Choose a new password" (a reset link): one field with Show, the password
 // rules, then on to ?next= or wherever this account normally lands. When
 // the session isn't fresh (no reset link, code or confirmation in the last
-// 15 minutes) the current password is asked for too (needsCurrent).
-export function ResetPasswordForm({ email, choosing = false, next = null, needsCurrent = false }: { email: string; choosing?: boolean; next?: string | null; needsCurrent?: boolean }) {
+// 15 minutes) the current password is asked for too (needsCurrent). An
+// account with two-step login that hasn't entered its code this session is
+// sent to enter it first (secondStepHref), and comes back here.
+export function ResetPasswordForm({ email, choosing = false, next = null, needsCurrent = false, secondStepHref = null }: { email: string; choosing?: boolean; next?: string | null; needsCurrent?: boolean; secondStepHref?: string | null }) {
   const [password, setPassword] = useState("");
   const [current, setCurrent] = useState("");
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [stepLink, setStepLink] = useState<string | null>(secondStepHref);
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
@@ -26,13 +29,31 @@ export function ResetPasswordForm({ email, choosing = false, next = null, needsC
     setError("");
     try {
       const res = await fetch("/api/auth/password/update", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password, currentPassword: needsCurrent ? current : undefined, next: next ?? undefined }) });
-      const data = (await res.json().catch(() => ({}))) as { error?: string; next?: string };
+      const data = (await res.json().catch(() => ({}))) as { error?: string; code?: string; next?: string };
+      if (data.code === "second_step") {
+        setStepLink(stepHref(`${window.location.pathname}${window.location.search}`));
+        setBusy(false);
+        return;
+      }
       if (!res.ok) throw new Error(data.error ?? "We couldn’t save the new password. Please try again.");
       window.location.assign(data.next ?? "/account");
     } catch (e) {
       setError(e instanceof Error ? e.message : "We couldn’t save the new password. Please try again.");
       setBusy(false);
     }
+  }
+
+  if (stepLink) {
+    return (
+      <div className="auth-card">
+        <div className="eyebrow"><span className="eyebrow-dot" />Two-step login</div>
+        <h1>Enter your code first.</h1>
+        <p className="auth-lead">{SECOND_STEP_NEEDED} You&rsquo;ll come straight back here.</p>
+        <div className="auth-actions">
+          <a className="primary-button" href={stepLink}>Enter my code →</a>
+        </div>
+      </div>
+    );
   }
 
   return (

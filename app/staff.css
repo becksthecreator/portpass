@@ -488,3 +488,8 @@
 .parent-contact-wa{background:#1F7A4D;color:#fff}
 .parent-contact-sms{border:1px solid var(--line);color:inherit}
 .parent-contact-note{margin:8px 0 0;font-size:.8rem;opacity:.8}
+
+/* The waitlist for programmes not open yet (Programs screen): the table scrolls inside its box, never the page. */
+.programme-waitlist-table{overflow-x:auto;max-width:100%}
+.programme-waitlist-table table{border-collapse:collapse;width:100%;min-width:560px;font-size:14px}
+.programme-waitlist-table th,.programme-waitlist-table td{text-align:left;padding:8px 10px;border-bottom:1px solid rgba(127,127,127,.3);vertical-align:top}

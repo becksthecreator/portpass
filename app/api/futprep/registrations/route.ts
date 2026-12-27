@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { notifyStaffOfNewRegistration } from "@/db/futprepRegistrationNotices";
 import { bodyOf, readJson } from "@/lib/api/body";
 import { FUTPREP_CLOSED_MESSAGE, FUTPREP_PORTPASS_URL, publicFutprepWriteAllowed } from "@/lib/futprepOffSite";
 import { futprepOrganization } from "@/db/growth";
@@ -253,6 +254,15 @@ export async function POST(request: Request) {
         const { howToPay } = await loadFutprepHowToPay();
         return { title: method === "cash" ? "How to pay: cash" : "How to pay: bank transfer", lines: howToPayLines(method, howToPay, registration.referenceCode) };
       })(),
+    }));
+    // Futprep's desk hears about every new registration, place, waitlist
+    // or taster: first name, programme, term and reference only.
+    afterResponse(() => notifyStaffOfNewRegistration(registration.organizationId, {
+      childName: input.childName,
+      programName: registration.program.name,
+      termName: registration.term.name,
+      referenceCode: registration.referenceCode,
+      registrationStatus: registration.registrationStatus,
     }));
     return NextResponse.json({ registration }, { status: 201 });
   } catch (error) {

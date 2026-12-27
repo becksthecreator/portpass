@@ -2,7 +2,8 @@ import Link from "next/link";
 import { SiteFooter } from "@/app/_components/SiteFooter";
 import { SiteHeader } from "@/app/_components/SiteHeader";
 import { formatPriceCents } from "@/app/_components/blocks/format";
-import { bizDisplay, ppSans } from "@/app/fonts";
+import { ppDisplay, ppSans } from "@/app/fonts";
+import { MATCHDAY_ID, matchdayStyle } from "@/app/futprep/matchdayLook";
 import { listPublicCoachProfiles } from "@/db/coaches";
 import { getOrganizationListingBySlug } from "@/db/organizations";
 import { getFutprepAvailability, type FutprepAvailability } from "@/db/registrations";
@@ -70,9 +71,9 @@ export default async function FutprepCampsPage() {
   const whatsapp = portpassWhatsAppUrl("Hi, I'd like to hear about the next Futprep holiday camp");
 
   return (
-    <div className={`${bizDisplay.variable} ${ppSans.variable}`} style={tokens as CSSProperties}>
+    <div className={`${ppDisplay.variable} ${ppSans.variable}`} style={tokens as CSSProperties}>
       <SiteHeader breadcrumb={[{ label: "Sports & Fitness", href: "/sports-fitness" }, { label: "Futprep Athletics", href: FUTPREP_PORTPASS_PAGE }, { label: "Holiday camps", href: "/futprep/camps" }]} />
-      <main className="tpl-page camps-page">
+      <main id={MATCHDAY_ID} className="tpl-page camps-page" style={matchdayStyle}>
         <section className="camps-hero">
           <span className="camps-eyebrow">Futprep Athletics · Holiday camps</span>
           <h1>Football camps for the school holidays.</h1>
@@ -145,7 +146,7 @@ export default async function FutprepCampsPage() {
           </section>
         )}
       </main>
-      <SiteFooter orgLine="Futprep Athletics · Booking and payments powered by PortPass" />
+      <SiteFooter orgLine="Futprep Athletics · Bookings by PortPass" />
     </div>
   );
 }

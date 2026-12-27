@@ -4,7 +4,7 @@
 
 ## What changed
 
-* Migration `supabase/migrations/202610280024_offerings_price_per_month.sql`: `offerings.price_unit` may be `per_month`. It widens the check only, and every existing value stays valid. **Not applied**: HQ applies it live on Bex's OK, before this merges.
+* Migration `supabase/migrations/202610280029_offerings_price_per_month.sql`: `offerings.price_unit` may be `per_month`. It widens the check only, and every existing value stays valid. **Not applied**: HQ applies it live on Bex's OK, before this merges.
 * `lib/futprepTermPrices.ts`: the price a class shows comes from its open term, for any business:
   * a term with a weekly fee: "$340 a term or $34 a session" (Futprep, unchanged);
   * a term with no weekly fee: "$1,600 a term";
@@ -38,6 +38,12 @@ Location stays "Location to be confirmed". No phone, WhatsApp or success rate is
 * `lib/futprepTermPrices.test.ts`: the monthly label and price, the term-only label, a monthly price that doesn't divide the term fee, and a term with a weekly fee keeping both prices.
 * `lib/futprepTerms.test.ts`: `paymentPlanFor`.
 * `npx tsc --noEmit` clean.
+
+## Brought up to date, 27 Dec 2026
+
+* Merged `main` (as of #369). The page keeps #306's hidden-section lookup, so a business under a section that isn't shown yet still opens.
+* The migration was 0024. It is now `202610280029`, after the highest number on `main`. Still **not applied**.
+* The class must be public with its term open before the page shows the monthly plan, so set up steps 1 to 3 above before Tyra's page goes live.
 
 ## Env vars
 

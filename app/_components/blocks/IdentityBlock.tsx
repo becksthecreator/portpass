@@ -26,7 +26,7 @@ export function IdentityBlock({
   name,
   category,
   location,
-  isOpen,
+  tagline = null,
   heroImageUrl,
   layout = "overlay",
   logoUrl = null,
@@ -36,7 +36,8 @@ export function IdentityBlock({
   name: string;
   category: string | null;
   location: string | null;
-  isOpen?: boolean;
+  // The business's one line (organizations.one_liner), under the name.
+  tagline?: string | null;
   heroImageUrl?: string | null;
   layout?: "overlay" | "split";
   logoUrl?: string | null;
@@ -44,14 +45,15 @@ export function IdentityBlock({
   // (brief 18, G2), instead of a plain card. The colours come from the
   // page's theme variables, which keep the text readable.
   brandHeader?: boolean;
-  // In place of "Open now" (Futprep: "Term 2 · registration open · starts
-  // Sat 9 Jan"); null shows no badge. Left out, isOpen decides.
+  // A line above the name (Futprep: "Term 2 · registration open · starts
+  // Sat 9 Jan"). Left out or null, no badge. There is no "Open now":
+  // PortPass keeps no opening hours, so it could only ever guess (Bex via
+  // HQ, 11 Dec 2026: Tyra's page said "Open now" with no hours set).
   badge?: string | null;
 }) {
   const meta = [category, location].filter(Boolean).join(" · ");
-  const badge = badgeText !== undefined ? badgeText !== null && <span className="tpl-badge">{badgeText}</span> : isOpen !== undefined && (
-    <span className={`tpl-badge${isOpen ? "" : " tpl-badge-closed"}`}>{isOpen ? "Open now" : "Currently closed"}</span>
-  );
+  const badge = badgeText ? <span className="tpl-badge">{badgeText}</span> : null;
+  const line = tagline?.trim() ? <p className="tpl-identity-tagline">{tagline.trim()}</p> : null;
 
   if (layout === "split" && heroImageUrl) {
     return (
@@ -60,6 +62,7 @@ export function IdentityBlock({
         <div className="tpl-identity-split-text">
           {badge}
           <h1>{name}</h1>
+          {line}
           {meta && <p className="tpl-identity-meta">{meta}</p>}
         </div>
       </section>
@@ -74,6 +77,7 @@ export function IdentityBlock({
           {logoUrl && <img className="tpl-identity-logo" src={logoUrl} alt={`${name} logo`} width={96} height={96} decoding="async" />}
           {badge}
           <h1>{name}</h1>
+          {line}
           {meta && <p className="tpl-identity-meta">{meta}</p>}
         </div>
       </section>
@@ -86,6 +90,7 @@ export function IdentityBlock({
       <div className="tpl-identity-inner">
         {badge}
         <h1>{name}</h1>
+        {line}
         {meta && <p className="tpl-identity-meta">{meta}</p>}
       </div>
     </section>

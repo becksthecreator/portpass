@@ -1,6 +1,7 @@
 import type { OrganizationListing } from "@/db/organizations";
 import { IdentityBlock } from "./IdentityBlock";
 import { ProofBlock } from "./ProofBlock";
+import { AboutBlock } from "./AboutBlock";
 import { GalleryBlock } from "./GalleryBlock";
 import { OfferingsBlock } from "./OfferingsBlock";
 import { PracticalBlock } from "./PracticalBlock";
@@ -38,7 +39,7 @@ import "./brand-theme.css";
 // priced offering with no link of its own gets "Request to book", which
 // goes to `${bookBase}/book?offering=<slug>`. Only the public page of a
 // live business passes it; a preview or the demo doesn't.
-// `badge`: in place of "Open now" (IdentityBlock).
+// `badge`: a line above the name (IdentityBlock); none when left out.
 export function OrganizationTemplate({ listing, enquiryForm = true, registerHref = null, share = true, bookBase = null, badge }: { listing: OrganizationListing; enquiryForm?: boolean; registerHref?: string | null; share?: boolean; bookBase?: string | null; badge?: string | null }) {
   const { organization: org, offerings, images, faqs } = listing;
 
@@ -59,7 +60,7 @@ export function OrganizationTemplate({ listing, enquiryForm = true, registerHref
         name={org.name}
         category={categoryLabel(org.primaryCategory)}
         location={[org.area, org.island].filter(Boolean).join(", ") || null}
-        isOpen
+        tagline={org.oneLiner}
         badge={badge}
         heroImageUrl={org.heroImageUrl}
         layout={org.identityLayout ?? "overlay"}
@@ -74,6 +75,7 @@ export function OrganizationTemplate({ listing, enquiryForm = true, registerHref
         reviewsUrl={org.reviewsUrl}
         reviewsPlatform={org.reviewsPlatform}
       />
+      <AboutBlock name={org.name} description={org.description} />
       <GalleryBlock images={images} />
       {/* Member perks (brief 10): renders nothing unless the business has one live. */}
       <MemberPerkStrip slug={org.slug} path={directoryHref(org.slug, org.primaryCategory)} offerings={offerings} />

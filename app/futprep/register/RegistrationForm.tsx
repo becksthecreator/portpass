@@ -11,10 +11,11 @@ import { EMPTY_ATTRIBUTION, HEARD_OPTIONS, type Attribution } from "@/lib/attrib
 import type { FutprepAvailability, TrialSession } from "@/db/registrations";
 import { formatDateRange, offerHeadline } from "@/lib/futprepTerms";
 import { ageInMonths, ageRangeMonths } from "@/lib/futprepClasses";
-import { FormEvent, useMemo, useRef, useState } from "react";
+import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { FUTPREP_PORTPASS_PAGE, FUTPREP_PORTPASS_URL } from "@/lib/futprepOffSite";
 import type { QuickHowToPay } from "@/lib/quickRegistration";
+import { showProgramInAddress } from "@/lib/registerProgramUrl";
 import {
   normalizeProgramSlug,
   programTimeRange,
@@ -158,6 +159,11 @@ export function RegistrationForm({
     () => availability.find((offer) => offerKey(offer) === form.offerKey),
     [availability, form.offerKey],
   );
+  // On /futprep/register the address and the tab title follow the class
+  // picked (no reload). The taster form keeps its own page's address.
+  useEffect(() => {
+    if (!isTrial && selectedProgram) showProgramInAddress(selectedProgram);
+  }, [isTrial, selectedProgram]);
   const isCamp = selectedProgram?.programType === "camp";
   // A full class takes waitlist entries instead (Part C); nothing to pay.
   const isWaitlist = !isTrial && selectedProgram !== undefined && selectedProgram.spotsRemaining === 0;

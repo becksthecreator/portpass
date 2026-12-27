@@ -587,15 +587,19 @@ function toListingImage(row: Record<string, unknown>): OrganizationImage {
 // template, category cards, OG images, the owner's preview -- gets it for
 // free. Where an organization's photos may include children, only images
 // with confirmed consent survive, and the hero must be one of them or it
-// goes; the template then falls back to the logo tile.
+// goes; the template then falls back to the logo tile. A class card's photo
+// (offerings.image_url) must be one of them too, or the card has none
+// (10 Dec 2026, Futprep's look B puts a photo on each class card).
 export function withPhotoConsent(listing: OrganizationListing): OrganizationListing {
   if (!listing.organization.photoConsentRequired) return listing;
   const images = listing.images.filter((image) => image.consentConfirmed);
+  const allowed = new Set(images.map((image) => image.url));
   const hero = listing.organization.heroImageUrl;
-  const heroAllowed = hero !== null && images.some((image) => image.url === hero);
+  const heroAllowed = hero !== null && allowed.has(hero);
   return {
     ...listing,
     organization: { ...listing.organization, heroImageUrl: heroAllowed ? hero : (images[0]?.url ?? null) },
+    offerings: listing.offerings.map((offering) => (offering.imageUrl && !allowed.has(offering.imageUrl) ? { ...offering, imageUrl: null } : offering)),
     images,
   };
 }

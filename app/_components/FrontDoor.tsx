@@ -1,5 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
+import type { ReactNode } from "react";
+import { exploreListingsHref } from "@/lib/liveNow";
 import "./front-door.css";
 
 // Home page Section 1, "The front door" (Site Design, 23 Nov 2026: "The
@@ -15,8 +17,12 @@ import "./front-door.css";
 // no store app.
 // The screen is the demo business's payment request page, which carries its
 // own "Demo business: example data" banner.
+// First move (Bex, 11 Dec 2026): the red button is "Explore live listings"
+// and jumps to the live businesses, which sit right under the search (on a
+// phone under the words, on a desktop across the foot of the hero). Adding
+// PortPass to a phone has its own block further down the page.
 
-function Words() {
+function Words({ liveCount }: { liveCount: number }) {
   return (
     <div className="fd-words">
       <p className="fd-kicker">PortPass Bahamas</p>
@@ -33,7 +39,7 @@ function Words() {
         </div>
       </form>
       <div className="fd-actions">
-        <Link className="home-button" href="/app">Add PortPass to your phone</Link>
+        <a className="home-button" href={exploreListingsHref(liveCount)}>Explore live listings</a>
         <Link className="fd-owner" href="/business">Run a business? See what PortPass does for it →</Link>
       </div>
     </div>
@@ -60,11 +66,12 @@ function RealPictures() {
   );
 }
 
-export function FrontDoor() {
+export function FrontDoor({ listings, liveCount = 0 }: { listings?: ReactNode; liveCount?: number }) {
   return (
     <section className="fd" aria-labelledby="fd-title">
       <div className="fd-inner">
-        <Words />
+        <Words liveCount={liveCount} />
+        {liveCount > 0 && <div className="fd-listings" id="live-listings">{listings}</div>}
         <RealPictures />
       </div>
     </section>

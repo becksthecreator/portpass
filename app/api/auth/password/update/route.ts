@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { bodyOf, readJson } from "@/lib/api/body";
 import { requireSignedInApi } from "@/lib/auth/guards";
 import { safeNext } from "@/lib/auth/next";
-import { authErrorFor, FRESH_PROOF_NEEDED, hasFreshInboxProof, passwordProblem } from "@/lib/auth/password";
+import { authErrorFor, FRESH_PROOF_NEEDED, hasFreshInboxProof, passwordProblem, SECOND_STEP_NEEDED, secondStepPending } from "@/lib/auth/password";
 import { failed, limited, NOT_CONFIGURED, rawPassword, str } from "@/lib/auth/passwordRoute";
 import { createRateLimiterWithRetry } from "@/lib/auth/rateLimit";
 import { LAST_CHOICE_COOKIE, resolveDestination } from "@/lib/auth/routing";
@@ -45,6 +45,15 @@ export async function POST(request: Request) {
   } catch (error) {
     console.error("auth/password/update: not configured", error);
     return NOT_CONFIGURED();
+  }
+
+  // Two-step login first: an account with an authenticator changes its
+  // password only from a session that has entered a code (Supabase refuses
+  // otherwise). Said plainly, with nothing changed.
+  const { data: aal } = await client.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (secondStepPending(aal)) {
+    console.warn("auth_password_failed", { step: "update", code: "second_step" });
+    return NextResponse.json({ error: SECOND_STEP_NEEDED, code: "second_step" }, { status: 403 });
   }
 
   const { data: claimsData } = await client.auth.getClaims();

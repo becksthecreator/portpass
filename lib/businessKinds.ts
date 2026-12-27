@@ -13,7 +13,9 @@ export const OTHER_KIND = "other";
 export const OTHER_MAX = 60;
 
 export const BUSINESS_KINDS: readonly BusinessKind[] = [
-  ...INDUSTRIES.map((industry) => ({ value: industry.slug, label: industry.name, section: industry.section })),
+  // A hidden section (Education & Tutoring) is not a section an applicant is
+  // filed under: that stays a founder's choice when the listing is made.
+  ...INDUSTRIES.map((industry) => ({ value: industry.slug, label: industry.name, section: industry.section && isSectionSlug(industry.section) ? industry.section : null })),
   { value: OTHER_KIND, label: "My industry isn't listed", section: null },
 ];
 

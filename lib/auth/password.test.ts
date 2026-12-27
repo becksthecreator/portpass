@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { answersAsSent, AUTH_NOTICES, authErrorFor, authNotice, hasFreshInboxProof, isVerifiedUser, maskEmail, PASSWORD_HINT, passwordProblem } from "./password";
+import { answersAsSent, AUTH_NOTICES, authErrorFor, authNotice, hasFreshInboxProof, isVerifiedUser, maskEmail, PASSWORD_HINT, passwordProblem, SECOND_STEP_NEEDED, secondStepHref, secondStepPending } from "./password";
 
 // A password change needs fresh proof of the inbox (security review of #311).
 describe("hasFreshInboxProof", () => {
@@ -100,6 +100,10 @@ describe("authErrorFor", () => {
     expect(authErrorFor({ code: "signup_disabled" }, "signup").code).toBe("not_available");
   });
 
+  it("reads insufficient_aal as the second step still to do", () => {
+    expect(authErrorFor({ code: "insufficient_aal", status: 401 }, "update")).toEqual({ error: SECOND_STEP_NEEDED, code: "second_step", status: 403 });
+  });
+
   it("never passes the provider's own message through", () => {
     const f = authErrorFor({ code: "unexpected_failure", message: "user someone@example.com broke" }, "signup");
     expect(f).toEqual({ error: "We couldn’t create the account. Please try again.", code: "failed", status: 400 });
@@ -157,5 +161,18 @@ describe("passwordSignUpReady", () => {
     expect(await passwordSignUpReady(answering({ mailer_autoconfirm: false, disable_signup: true }))).toBe(false);
     expect(await passwordSignUpReady(answering({}, 500))).toBe(false);
     expect(await passwordSignUpReady(vi.fn(async () => { throw new Error("offline"); }) as unknown as typeof fetch)).toBe(false);
+  });
+});
+
+describe("secondStepPending", () => {
+  it("is pending only for an account with an authenticator whose session hasn't entered a code", () => {
+    expect(secondStepPending({ currentLevel: "aal1", nextLevel: "aal2" })).toBe(true);
+    expect(secondStepPending({ currentLevel: "aal2", nextLevel: "aal2" })).toBe(false);
+    expect(secondStepPending({ currentLevel: "aal1", nextLevel: "aal1" })).toBe(false);
+    expect(secondStepPending(null)).toBe(false);
+  });
+
+  it("sends them to enter the code and back to the same screen", () => {
+    expect(secondStepHref("/reset-password?new=1&next=%2Faccount")).toBe("/admin/verify?next=%2Freset-password%3Fnew%3D1%26next%3D%252Faccount");
   });
 });

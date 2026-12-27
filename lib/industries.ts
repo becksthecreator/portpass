@@ -9,7 +9,9 @@ import type { SectionSlug } from "@/lib/sections";
 // `words` are what people type in search (lib/industries.ts is searched by
 // name and by these), all lower-case.
 // `helper` is the short line under the name on cards and pages.
-export type Industry = { slug: string; name: string; helper: string; section: SectionSlug | null; words: readonly string[] };
+// "education" is a hidden section (migration 202610280023): its businesses
+// are listed on the industry's own page until a founder shows the section.
+export type Industry = { slug: string; name: string; helper: string; section: SectionSlug | "education" | null; words: readonly string[] };
 
 export const INDUSTRIES: readonly Industry[] = [
   { slug: "tourism-hospitality", name: "Tourism & hospitality", helper: "Hotels, guest houses, villas and venues.", section: "venues", words: ["hotel", "resort", "guest house", "airbnb", "villa", "tourism", "hospitality", "venue"] },
@@ -20,7 +22,7 @@ export const INDUSTRIES: readonly Industry[] = [
   { slug: "health-medical", name: "Health & medical", helper: "Clinics, dentists, physio and pharmacies.", section: null, words: ["doctor", "clinic", "dentist", "medical", "health", "physio", "physiotherapy", "pharmacy", "therapy"] },
   { slug: "beauty-wellness", name: "Beauty & wellness", helper: "Salons, barbers, spas, nails and massage.", section: null, words: ["salon", "barber", "hair", "nails", "spa", "massage", "makeup", "beauty", "wellness", "yoga"] },
   { slug: "sports-fitness", name: "Sports & fitness", helper: "Football, gyms, coaching and classes.", section: "sports-fitness", words: ["sport", "sports", "fitness", "gym", "football", "soccer", "swim", "swimming", "tennis", "basketball", "trainer", "coach"] },
-  { slug: "education-tutoring", name: "Education & tutoring", helper: "Tutors, lessons, camps and schools.", section: null, words: ["school", "tutor", "tutoring", "lessons", "class", "camp", "education", "music lessons"] },
+  { slug: "education-tutoring", name: "Education & tutoring", helper: "Tutors, lessons, camps and schools.", section: "education", words: ["school", "tutor", "tutoring", "lessons", "class", "camp", "education", "music lessons"] },
   { slug: "events-weddings", name: "Events & weddings", helper: "Weddings, parties, planners and DJs.", section: "weddings", words: ["wedding", "weddings", "bride", "elopement", "vow renewal", "event", "events", "party", "planner", "dj", "photographer"] },
   { slug: "tours-boats-water-sports", name: "Tours, boats & water sports", helper: "Boat trips, snorkelling, diving and charters.", section: "tours", words: ["tour", "tours", "boat", "charter", "snorkel", "snorkeling", "diving", "fishing trip", "jet ski", "kayak", "water sports", "excursion"] },
   { slug: "marine-fishing-agriculture", name: "Marine, fishing & agriculture", helper: "Marinas, fishing, boat repair and farms.", section: null, words: ["marine", "fishing", "fisherman", "farm", "farming", "agriculture", "boat repair", "marina"] },
