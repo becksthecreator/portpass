@@ -64,11 +64,7 @@ jobs:
           sed -n '/^\[storage\]/,/^\[/p' supabase/config.toml
       - name: Start local Supabase
         run: |
-          supabase start || {
-            echo "The default image registry refused the pull; trying ghcr.io."
-            supabase stop --no-backup || true
-            SUPABASE_INTERNAL_IMAGE_REGISTRY=ghcr.io supabase start
-          }
+          bash scripts/ci/supabase-start.sh
       - name: Export local Supabase credentials
         run: |
           supabase status -o env > supabase-status.env
