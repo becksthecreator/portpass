@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { listAdminLinks } from "@/db/adminLinks";
 import { requireAdmin } from "@/lib/auth/admin";
@@ -21,6 +22,7 @@ export default async function AdminToolsPage() {
   const links = await listAdminLinks();
   return (
     <AdminShell session={session} current="/admin/tools" title="Our tools" lede="The documents and boards the two of you work from. Owners only; every change is logged.">
+      <Link href="/admin/futprep-operations">Futprep operations and Monday review</Link>
       <ToolsManager links={links} />
     </AdminShell>
   );
