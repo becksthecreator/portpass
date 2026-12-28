@@ -49,7 +49,7 @@ where o.slug = 'tyras-tutoring' and p.slug = 'bgcse-biology-mastery-programme-20
 
 ## Step 3: the term (fee $1,600, no weekly fee, dates, registration window)
 
-Term fee 1600 (160000 cents), weekly fee blank (0, so the form offers no weekly plan), 22 January to 30 April 2027. Registration opens and closes as her page says: 14 December 2026 to 18 January 2027, Nassau time. The open date has already passed, so **registration is open as soon as Bex publishes**. To open it later, change `registration_opens_at` here.
+Term fee 1600 (160000 cents), weekly fee blank (0, so the form offers no weekly plan), 22 January to 30 April 2027. Registration opens and closes as her page says: 14 December 2026 to 18 January 2027, Nassau time. The open date has already passed, so **registration is open as soon as Bex publishes**. To open it later, change `registration_opens_at` here (see "Publishing with sign-up closed until the ages arrive").
 
 Good Friday is 26 March 2027, one of the 15 class Fridays. If Tyra won't teach that day, add `break_dates = array['2027-03-26']::date[]` once she says so. It is not set here.
 
@@ -166,6 +166,80 @@ The 80% claim is not on the page. No success rate, phone number or WhatsApp numb
 
 Yes. It's up to date with main 6477746, its checks passed on ca676d7, and its migration is the widen-only 0029, which matches the live check exactly plus `per_month`. Security should know that 0029 must be applied on live before #344 merges, because the setup wizard and offerings API will offer "Per month". The dry run on this branch is extra evidence that the page and form show the plan correctly.
 
+## Tyra's owner login (read from code, 28 Dec; nothing made)
+
+**How it works.** Bex makes a claim link in Admin → Businesses → Tyra's Tutoring ("Send claim link", `app/api/admin/businesses/[id]/claim-link`). Making the link sends nothing. Bex copies it and sends it to Tyra by WhatsApp herself. Tyra opens it and either types her email and gets a sign-in code, or presses "I already have a PortPass account" and signs in at /login, which offers an email code or Google. She then presses the claim button once more, and it becomes her business.
+
+**Can org 13 be claimed as it is?** Yes. A business is NOT_CLAIMABLE only when PortPass didn't build it (`created_by_admin` false) or when it is suspended (`db/adminBusinessActions.ts`). Being a draft doesn't block a claim. It is ALREADY_CLAIMED once `claimed_at` is set or it has an owner. Live on 28 Dec, org 13 was built by PortPass, in draft, not claimed, with 0 owners, 0 members and 0 claim links. Nothing needs changing first.
+
+**How long the link lasts.** 30 days (`CLAIM_LINK_DAYS`). It works once. A new link cancels any earlier unused one, so if she loses it, Bex just makes another.
+
+**What claiming gives her.** She becomes the business's owner (`org_owner`), and the medical permission comes with that role. That means she can see health details for her own students only, behind the team permission (rule 3).
+
+**What she sees at /business/tyras-tutoring right after claiming.** The claim takes her straight there.
+- At the top: "Draft" and "Not submitted yet. Finish the setup and send it for review."
+- The owner's dashboard of money and attendance, empty for now.
+- Cards: Finish setup, Settings, Team, Your plan, Growth report, Bookings, Registrations, Class updates, Attendance, Payments and Preview page.
+- No "Public page" card until her page is published.
+- Under the cards, the list of what her page is still missing.
+
+If Bex has already published (step 8 below), the top reads "Live: Your page is public and taking bookings." and the Public page card appears.
+
+**Order matters.** Her login can come before or after publishing. Claiming doesn't publish anything, and publishing doesn't need an owner.
+
+## Publishing with sign-up closed until the ages arrive
+
+**The field:** `program_terms.registration_opens_at` on her term. If it is in the future, the term is not open (`isTermOpen`, `lib/futprepTerms.ts`).
+
+Step 3 as written sets it to 14 December 2026, which has already passed, so sign-up would open the moment she's published. To publish with sign-up closed, step 3 should use a far date instead, such as `'2027-12-31 00:00-05'`. When the ages arrive, run step 3b (below).
+
+**What the page does while it's closed.** Read from code; the dry run ran with sign-up open.
+- **Class shown:** yes. The class card shows her own price ("$400 a month" from step 4), her text and her list. The term dates don't appear, because the card takes those only from an open term.
+- **No badge:** there's no "January to April 2027 · registration open" line.
+- **No floating button:** there's no "Register for a class or camp" bar. The bottom button reads "See prices & get started" and goes to her prices.
+- **The class card's own Register button stays,** because the offering has an `action_url`. It leads to the form, which says: "Nothing is open for registration right now. Message Tyra's Tutoring and Success Center and they'll tell you when the next one opens."
+- **No date shown:** nothing on her page shows the opening date today. Futprep has that line on its own register page only.
+
+**Hiding the button instead.** Clearing the offering's `action_url` doesn't hide it. A priced class with no link of its own gets "Request to book", which takes booking requests: a different flow, with no child or health questions.
+
+**The cleanest options:**
+- (a) **No code.** Publish with the far date and the Register button as it is. A parent who presses it is told nothing is open yet and is pointed to message Tyra.
+- (b) **A small PR (my recommendation if Bex wants a date shown).** When a class's only term opens in the future, the card shows "Registration opens [date]" in place of the Register button, and the register page says the same. That needs a real opening date; a placeholder far date would show a wrong one.
+
+```sql
+-- step 3b: change (only when the ages arrive; not part of the dry run)
+-- update public.programs set age_min = <min>, age_max = <max> where slug = 'bgcse-biology-mastery-programme-2027';
+-- update public.program_terms set registration_opens_at = now()
+--  where program_id = (select id from public.programs where slug = 'bgcse-biology-mastery-programme-2027') and name = 'January to April 2027';
+```
+
+## Live steps, in order, for Bex's yes on each
+
+Nothing below has been done. Each step is a separate yes.
+
+| # | Step | Who does it | What it changes on live | Who can see it |
+|---|---|---|---|---|
+| 1 | Apply migration 0029 | Bex / Antonio, Supabase | Lets an offering's price unit be "per month". Widens one check; no data changes | Nobody |
+| 2 | Merge #344 (after Security's CLEAR) | HQ with Bex's yes | Code that shows "$400 a month · 4 months" and takes the price from the term | Every page with classes; Futprep unchanged (its checks ran) |
+| 3 | Insert the class (step 2 SQL) | Bex | One new row in `programs` for org 13 | Nobody while org 13 is a draft |
+| 4 | Insert the term (step 3 SQL; opening date per the section above) | Bex | One new row in `program_terms`: dates, $1,600 term fee, registration window | Nobody while it's a draft |
+| 5 | Update her class card (step 4 SQL) | Bex | Offering 123 goes from $1,600 per term to $400 per month, with the register link | Nobody while it's a draft |
+| 6 | Brand colour #62078A (step 5a SQL) | Bex | `organizations.brand_color` | Nobody while it's a draft |
+| 7 | Logo (step 5b, in the app) | Bex or Tyra | `organizations.logo_url`, plus one file in storage | Nobody while it's a draft |
+| 8 | Payment methods: bank transfer (issue 4) | Tyra in Settings, or Bex | `organizations.payment_methods` | Nobody while it's a draft |
+| 9 | Make Tyra's claim link | Bex, Admin → Businesses | One `claim_links` row, valid 30 days. Sends nothing | Only whoever has the link |
+| 10 | Send the link to Tyra by WhatsApp | Bex, by hand | Nothing in PortPass | Tyra |
+| 11 | Tyra claims | Tyra | `claimed_at` set; she becomes `org_owner` | Tyra sees her dashboard |
+| 12 | Publish | Bex, Admin | `status` live, `is_published` and `is_directory_listed` true | Everyone: her page, Education & Tutoring, search, sitemap |
+| 13 | Open sign-up (step 3b) when the ages arrive | Bex | Ages on the class; `registration_opens_at` set to now | Parents can register |
+
+Steps 3 to 8 can go in any order after step 1, but step 5 needs step 1 first. Steps 9 to 11 can come before or after step 12. Alex's CEO login has nothing to do with these steps and is not created here.
+
 ## Dry run record
 
-(Filled in from the workflow run: run id, head, and the screenshots saved in Tandem\evidence\tyra-go-live.)
+- **Run:** GitHub workflow "Tyra go-live dry run (TEST data)", run 52330588253, head 5e33283, **passed**. It ran on a throwaway local Supabase, never the live one.
+- **What it ran:** it seeded a copy of her draft, ran every SQL block in this runbook in order (each check passed), built the site and registered one TEST student (`@test.portpass.local`, 242-555-0140) through to Done.
+- **The earlier run:** run 52329493758 failed at the health step. That was a real form bug: React reused the Continue button as Submit. It is fixed on this branch with `key`s on the two buttons, with a test.
+- **The screenshots** (artifact `tyra-dry-run`, 375 and 1440): 1-page, 2-form-class, 3-form-you, 4-form-student, 5-form-health, 6-form-consent, 7-done. The Tandem evidence drive (D:) wasn't mounted, so they live in the run's artifact.
+- **What the shots show:** her page in purple, with "January to April 2027 · registration open · starts Fri 22 Jan". The class card reads "$400 a month · 4 months ($1,600)" with its Register button. The form shows the class with "Ages 13–19" and "10 of 10 spots remaining", the plan line and a $1,600 total. Done says "TEST is on the list", with the reference, $1,600 and "Payment pending".
+- **Two new items for "Should fix":** the form's heading says "Register your child." for students aged 13 to 19. And the Done screen says "will tell you how to pay", because no payment methods are set (issue 4).
