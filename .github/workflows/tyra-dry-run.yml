@@ -1,0 +1,87 @@
+name: Tyra go-live dry run (TEST data)
+
+# Tandem job 19 (HQ for Bex, 28 Dec 2026). Starts a throwaway local
+# Supabase stack, copies Tyra's draft as it is on live today
+# (scripts/screenshots/seed-tyra-dry-run.ts), runs the sql blocks of
+# docs/briefs/tyra-go-live-runbook.md in order, then screenshots her page and
+# the register form from start to Done at 375px and 1440px. It never touches
+# the real database. Run by hand only.
+
+on:
+  workflow_dispatch:
+  # A workflow that isn't on main yet can't be started by hand, so a push to
+  # its own branch runs it until then.
+  push:
+    branches: [feat/tyra-go-live]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tyra-dry-run-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  dry-run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+      - name: Install dependencies
+        run: npm ci
+      - uses: supabase/setup-cli@45a513f8c64c0bc8e0e3dfe572b5c95be85f6359 # v1
+        with:
+          version: latest
+      - name: Start local Supabase
+        run: |
+          supabase start || {
+            echo "The default image registry refused the pull; trying ghcr.io."
+            supabase stop --no-backup || true
+            SUPABASE_INTERNAL_IMAGE_REGISTRY=ghcr.io supabase start
+          }
+      - name: Export local Supabase credentials
+        run: |
+          supabase status -o env > supabase-status.env
+          API_URL=$(grep -E '^(API_URL|SUPABASE_URL)=' supabase-status.env | head -1 | cut -d'=' -f2- | tr -d '"')
+          SERVICE_ROLE_KEY=$(grep -E '^(SERVICE_ROLE_KEY|SUPABASE_SERVICE_ROLE_KEY|SECRET_KEY|SUPABASE_SECRET_KEY)=' supabase-status.env | head -1 | cut -d'=' -f2- | tr -d '"')
+          ANON_KEY=$(grep -E '^(ANON_KEY|SUPABASE_ANON_KEY|PUBLISHABLE_KEY|SUPABASE_PUBLISHABLE_KEY)=' supabase-status.env | head -1 | cut -d'=' -f2- | tr -d '"')
+          DB_URL=$(grep -E '^DB_URL=' supabase-status.env | head -1 | cut -d'=' -f2- | tr -d '"')
+          echo "::add-mask::$SERVICE_ROLE_KEY"
+          echo "SUPABASE_URL=$API_URL" >> "$GITHUB_ENV"
+          echo "SUPABASE_SECRET_KEY=$SERVICE_ROLE_KEY" >> "$GITHUB_ENV"
+          echo "SUPABASE_PUBLISHABLE_KEY=$ANON_KEY" >> "$GITHUB_ENV"
+          echo "LOCAL_DB_URL=$DB_URL" >> "$GITHUB_ENV"
+      - name: Seed TEST data and copy the draft
+        run: |
+          npx tsx scripts/seed-test-data.ts
+          npx tsx scripts/screenshots/seed-tyra-dry-run.ts
+      - name: Run the runbook's sql blocks
+        run: node scripts/screenshots/run-runbook-sql.mjs docs/briefs/tyra-go-live-runbook.md
+      - name: Build
+        run: npx next build --webpack || npx next build --webpack
+      - name: Start the app on localhost
+        run: |
+          npx next start -p 3000 > next.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://localhost:3000/education/tyras-tutoring > /dev/null && break; sleep 2; done
+          curl -sf http://localhost:3000/education/tyras-tutoring > /dev/null
+      - name: Install Playwright (Chromium)
+        run: |
+          npm install --no-save playwright@1.49.1
+          npx playwright install --with-deps chromium
+      - name: Capture
+        run: node scripts/screenshots/tyra-dry-run.mjs
+      - name: Server log on failure
+        if: failure()
+        run: tail -n 80 next.log || true
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: always()
+        with:
+          name: tyra-dry-run
+          path: tyra/
+          if-no-files-found: warn
+      - name: Stop local Supabase
+        if: always()
+        run: supabase stop
