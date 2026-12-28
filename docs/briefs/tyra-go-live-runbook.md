@@ -79,13 +79,13 @@ where o.slug = 'tyras-tutoring' and p.slug = 'bgcse-biology-mastery-programme-20
 
 Term fee 1600 (160000 cents), weekly fee blank (0, so the form offers no weekly plan), 22 January to 30 April 2027. Registration opens and closes as her page says: 14 December 2026 to 18 January 2027, Nassau time. The open date has already passed, so **registration is open as soon as Bex publishes**. Bex has asked for that: all ages, open on publish (28 Dec). Leave this date as it is.
 
-Good Friday is 26 March 2027, one of the 15 class Fridays. If Tyra won't teach that day, add `break_dates = array['2027-03-26']::date[]` once she says so. It is not set here.
+Good Friday, 26 March 2027, is a break: 15 Fridays, 14 classes. The live term already has it (HQ, 28 Dec); the insert below carries it so a fresh run matches.
 
 ```sql
 -- step 3: change
-insert into public.program_terms (program_id, name, start_date, end_date, weekly_fee_cents, term_fee_cents, registration_fee_cents, active, registration_opens_at, registration_closes_at)
+insert into public.program_terms (program_id, name, start_date, end_date, weekly_fee_cents, term_fee_cents, registration_fee_cents, active, registration_opens_at, registration_closes_at, break_dates)
 select p.id, 'January to April 2027', date '2027-01-22', date '2027-04-30', 0, 160000, 0, true,
-       timestamptz '2026-12-14 00:00:00-05', timestamptz '2027-01-18 23:59:59-05'
+       timestamptz '2026-12-14 00:00:00-05', timestamptz '2027-01-18 23:59:59-05', array['2027-03-26']::date[]
 from public.programs p join public.organizations o on o.id = p.organization_id
 where o.slug = 'tyras-tutoring' and p.slug = 'bgcse-biology-mastery-programme-2027'
   and not exists (select 1 from public.program_terms t where t.program_id = p.id and t.start_date = date '2027-01-22');

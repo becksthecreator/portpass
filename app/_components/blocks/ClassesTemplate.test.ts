@@ -18,17 +18,45 @@ const listing = (org: Record<string, unknown> = {}, offerings: Offering[] = [off
   faqs: [],
 }) as unknown as OrganizationListing;
 
-const render = (props: Partial<Parameters<typeof ClassesTemplate>[0]> = {}) => renderToStaticMarkup(h(ClassesTemplate, { listing: listing(), facts: { "test-biology": { ages: "All ages", online: true } }, ...props }));
+const FACTS = {
+  ages: "All ages", online: true, day: "Friday", time: "5:00–7:00 PM", startDate: "2027-01-22", endDate: "2027-04-30",
+  schedule: [{ date: "2027-03-19", off: false }, { date: "2027-03-26", off: true }, { date: "2027-04-02", off: false }],
+  classCount: 2, capacity: 10, termFeeCents: 160000, closesAt: "2027-01-19T04:59:00Z",
+};
+
+const render = (props: Partial<Parameters<typeof ClassesTemplate>[0]> = {}) => renderToStaticMarkup(h(ClassesTemplate, { listing: listing(), facts: { "test-biology": FACTS }, ...props }));
 
 describe("the classes layout page", () => {
   it("draws the business's own class: name, ages, online, group size, price and its register link", () => {
     const html = render();
-    expect(html).toContain("<h1 id=\"cl-hero-title\" class=\"cl-rise\">TEST Tutoring</h1>");
+    expect(html).toContain('<h1 id="cl-hero-title" class="cl-poster cl-rise"><span>TEST </span><em>Tutoring</em></h1>');
     expect(html).toContain("TEST one-liner");
     for (const text of ["TEST Biology Programme", "All ages", "Online", "Up to 10", "$400 a month · 4 months ($1,600)", "Small groups", "Monthly mock exams", "First paragraph.", "Second paragraph."]) expect(html).toContain(text);
     expect(html.match(/href="\/education\/test-tutoring\/register\?program=test-biology"/g)?.length).toBeGreaterThanOrEqual(3);
-    expect(html.match(/<li><span class="cl-step-n">/g)).toHaveLength(3);
+    expect(html.match(/<span class="cl-step-n" aria-hidden="true">/g)).toHaveLength(3);
     expect(html).toContain("sends you the link to join the class online");
+  });
+
+  it("lays the facts out as tiles and corner labels, and the included list as numbered folders", () => {
+    const html = render();
+    expect(html).toContain('data-count="6"');
+    for (const big of ["Fri", "22 Jan → 30 Apr", "$400", "a month · 4 months · $1,600 in all"]) expect(html).toContain(big);
+    expect(html).toContain("Online · Fridays 5:00–7:00 PM");
+    expect(html.match(/class="cl-folder is-/g)).toHaveLength(2);
+    expect(html).toContain('<span class="cl-folder-n">01</span>');
+  });
+
+  it("shows the term as a timetable, the break day struck through as No class", () => {
+    const html = render();
+    expect(html).toContain("2 classes");
+    expect(html).toContain('<li class="is-off"><span class="cl-tt-n">—</span><span class="cl-tt-date">Fri 26 Mar</span><span class="cl-tt-off">No class</span></li>');
+    expect(html).toContain('<span class="cl-tt-n">02</span><span class="cl-tt-date">Fri 2 Apr</span>');
+  });
+
+  it("closes on a poster with the seats and the closing day in Nassau", () => {
+    const html = render();
+    expect(html).toContain("Register now.");
+    expect(html).toContain("18 Jan");
   });
 
   it("sets the business's colours on the page, never PortPass's", () => {
@@ -60,6 +88,8 @@ describe("the classes layout page", () => {
   it("falls back to the offering's own ages, and an in-person class gets no Online line or link step", () => {
     const html = render({ facts: {}, listing: listing({}, [offering({ ageMin: 6, ageMax: 12 })]) });
     expect(html).not.toContain("<dt>Where</dt>");
+    expect(html).not.toContain("cl-tiles");
+    expect(html).not.toContain("cl-timetable");
     expect(html).toContain("Come to the first class");
   });
 

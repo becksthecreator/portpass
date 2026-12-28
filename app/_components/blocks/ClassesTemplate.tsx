@@ -1,36 +1,44 @@
 import type { OrganizationListing, Offering } from "@/db/organizations";
-import { classesTheme, classesThemeVars, classSteps, heroTitle, type ClassFacts } from "@/lib/classesLayout";
+import { classesTheme, classesThemeVars, classSteps, closingLine, cornerLabels, factTiles, heroHeadline, shortDate, statementTiles, weekday, type ClassFacts } from "@/lib/classesLayout";
+import { FAQ_MINIMUM } from "@/lib/seo/jsonLd";
 import { MessageOnWhatsApp } from "./WhatsAppActions";
 import { QuestionsBlock } from "./QuestionsBlock";
 import { aboutParagraphs } from "./about";
 import { formatAgeRange, formatPrice } from "./format";
-import { FAQ_MINIMUM } from "@/lib/seo/jsonLd";
 import "./brand-theme.css";
 import "./classes-template.css";
+import { ClassesReveal } from "./ClassesReveal";
 
 // The "classes" layout (identity_layout = 'classes'; Bex via HQ, 28 Dec
-// 2026): laid out like Futprep's page (a dark first screen with the logo
-// and name, class cards, how it works, a closing call to action), in the
-// business's own colours (lib/classesLayout.ts). Everything comes from the
-// business's data, and a part with no data isn't drawn: no empty photo
-// frames, no placeholder copy. Futprep's own page is FutprepMatchday and
-// doesn't use this.
+// 2026): an editorial poster page in the business's own colours
+// (lib/classesLayout.ts). A giant statement on the dark ground, fact tiles,
+// what's included as stacked folder tabs, how it works in big numerals, the
+// term's class days as a timetable, about as statement tiles and a poster
+// close. Everything comes from the business's data; a part with no data
+// isn't drawn, and no part needs a photo. Futprep's own page is
+// FutprepMatchday and doesn't use this.
 //
-// `facts`: who each class is for and whether it's online, by slug, from
+// `facts`: each class's term, days, seats and who it's for, by slug, from
 // the business's open classes; empty on a page that doesn't read them.
 // `registerHref`: the business has a class open for registration.
 export function ClassesTemplate({ listing, facts = {}, registerHref = null, badge }: { listing: OrganizationListing; facts?: Record<string, ClassFacts>; registerHref?: string | null; badge?: string | null }) {
   const { organization: org, offerings, faqs } = listing;
   const classes = offerings.filter((offering) => offering.priceCents !== null);
   const theme = classesTheme(org.brandColor, org.theme);
-  const hero = heroTitle(org.name, org.theme);
+  const headline = heroHeadline(org.name, org.theme);
+  // The page's facts come from its first class with an open term.
+  const lead = classes.find((offering) => facts[offering.slug]) ?? classes[0];
+  const leadFacts = lead ? facts[lead.slug] : undefined;
   const online = classes.length > 0 && classes.every((offering) => facts[offering.slug]?.online);
   const steps = classSteps(org.name, online);
+  const tiles = lead ? factTiles({ cents: lead.priceCents, unit: lead.priceUnit }, leadFacts) : [];
+  const corners = cornerLabels(leadFacts);
   const included = classes.filter((offering) => offering.inclusions.length > 0);
-  const about = aboutParagraphs(org.description);
+  const statements = statementTiles(aboutParagraphs(org.description));
   const mainHref = registerHref ?? classes.find((offering) => offering.actionUrl)?.actionUrl ?? null;
   const priceOf = (offering: Offering) => offering.priceLabel ?? formatPrice(offering.priceCents as number, offering.priceUnit);
   const agesOf = (offering: Offering) => facts[offering.slug]?.ages ?? formatAgeRange(offering.ageMin, offering.ageMax, offering.ageLabel);
+  const tones = ["paper", "accent", "deep"] as const;
 
   return (
     <main className="cl" style={classesThemeVars(theme) as React.CSSProperties}>
@@ -40,56 +48,72 @@ export function ClassesTemplate({ listing, facts = {}, registerHref = null, badg
           <img className="cl-hero-photo" src={org.heroImageUrl} alt="" fetchPriority="high" />
         )}
         <div className="cl-wrap cl-hero-inner">
-          {(org.logoUrl || !hero.isName) && (
-            <div className="cl-hero-brand cl-rise">
+          <div className="cl-hero-top">
+            <div className="cl-hero-brand">
               {org.logoUrl && (
                 // eslint-disable-next-line @next/next/no-img-element -- the business's own mark, on a white tile
-                <img className="cl-hero-mark" src={org.logoUrl} alt={hero.isName ? "" : `${org.name} logo`} />
+                <img className="cl-hero-mark" src={org.logoUrl} alt="" />
               )}
-              {!hero.isName && <span className="cl-hero-name">{org.name}</span>}
+              <span>{org.name}</span>
             </div>
-          )}
+            {corners.length > 0 && (
+              <ul className="cl-corners" aria-label="At a glance">
+                {corners.map((label) => <li key={label}>{label}</li>)}
+              </ul>
+            )}
+          </div>
           {badge && <span className="cl-chip cl-rise">{badge}</span>}
-          <h1 id="cl-hero-title" className="cl-rise">{hero.title}</h1>
-          {org.oneLiner && <p className="cl-rise">{org.oneLiner}</p>}
-          <div className="cl-cta cl-rise">
-            {mainHref && <a className="cl-btn" href={mainHref}>Register</a>}
-            {classes.length > 0 && <a className="cl-btn cl-btn-ghost" href="#classes">{classes.length === 1 ? "See the class" : "See the classes"}</a>}
+          <h1 id="cl-hero-title" className="cl-poster cl-rise">
+            {headline.parts.map((part, index) => (part.accent ? <em key={index}>{part.text}</em> : <span key={index}>{part.text}</span>))}
+          </h1>
+          <div className="cl-hero-foot cl-rise">
+            {org.oneLiner && <p>{org.oneLiner}</p>}
+            {mainHref && <a className="cl-btn" href={mainHref}>Register <span aria-hidden="true">→</span></a>}
           </div>
         </div>
       </section>
 
-      {classes.length > 0 && (
-        <section className="cl-sec" id="classes" aria-labelledby="cl-classes-title">
+      {tiles.length > 0 && (
+        <section className="cl-tiles-sec" aria-label="The class at a glance">
           <div className="cl-wrap">
-            <div className="cl-kicker">{classes.length === 1 ? "The class" : "Classes"}</div>
-            <h2 id="cl-classes-title">{classes.length === 1 ? classes[0].name : "Find the right class"}</h2>
-            <div className={`cl-grid${classes.length === 1 ? " is-single" : ""}`}>
+            <ul className="cl-tiles" data-count={tiles.length}>
+              {tiles.map((tile) => (
+                <li key={`${tile.big}-${tile.label}`} className={`cl-tile is-${tile.tone} cl-in`}>
+                  <b>{tile.big}</b>
+                  <span>{tile.label}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      )}
+
+      {classes.length > 0 && (
+        <section className="cl-sec cl-paper" id="classes" aria-labelledby="cl-classes-title">
+          <div className="cl-wrap">
+            <p className="cl-label">{classes.length === 1 ? "The class" : "Classes"}</p>
+            <h2 id="cl-classes-title" className="cl-display">{classes.length === 1 ? classes[0].name : "Find your class"}</h2>
+            <div className="cl-classes">
               {classes.map((offering) => {
+                const fact = facts[offering.slug];
                 const ages = agesOf(offering);
-                const where = facts[offering.slug]?.online ? "Online" : null;
                 const href = offering.actionUrl ?? registerHref;
                 return (
-                  <article className="cl-card" key={offering.slug}>
+                  <article className="cl-class cl-in" key={offering.slug}>
                     {offering.imageUrl && (
                       // eslint-disable-next-line @next/next/no-img-element -- the business's own photo for this class
-                      <img className="cl-card-img" src={offering.imageUrl} alt="" loading="lazy" decoding="async" />
+                      <img className="cl-class-img" src={offering.imageUrl} alt="" loading="lazy" decoding="async" />
                     )}
-                    <div className="cl-card-body">
-                      <div className="cl-card-head">
-                        {/* One class: the section's heading already names it. */}
-                        {classes.length > 1 && <h3>{offering.name}</h3>}
-                        {ages && <span className="cl-tag">{ages}</span>}
-                      </div>
-                      <dl>
-                        {offering.scheduleText && <><dt>When</dt><dd>{offering.scheduleText}</dd></>}
-                        {where && <><dt>Where</dt><dd>{where}</dd></>}
-                        {offering.capacity !== null && offering.capacity > 0 && <><dt>Group</dt><dd>Up to {offering.capacity}</dd></>}
-                      </dl>
-                      <div className="cl-card-foot">
-                        <b>{priceOf(offering)}</b>
-                        {href && <a className="cl-btn" href={href}>Register</a>}
-                      </div>
+                    {classes.length > 1 && <h3>{offering.name}</h3>}
+                    <dl>
+                      {ages && <div><dt>Who</dt><dd>{ages}</dd></div>}
+                      {offering.scheduleText && <div><dt>When</dt><dd>{offering.scheduleText}</dd></div>}
+                      {fact?.online && <div><dt>Where</dt><dd>Online</dd></div>}
+                      {offering.capacity !== null && offering.capacity > 0 && <div><dt>Group</dt><dd>Up to {offering.capacity}</dd></div>}
+                    </dl>
+                    <div className="cl-class-foot">
+                      <b>{priceOf(offering)}</b>
+                      {href && <a className="cl-btn" href={href}>Register <span aria-hidden="true">→</span></a>}
                     </div>
                   </article>
                 );
@@ -100,41 +124,69 @@ export function ClassesTemplate({ listing, facts = {}, registerHref = null, badg
       )}
 
       {included.map((offering) => (
-        <section className="cl-sec cl-included" key={`inc-${offering.slug}`} aria-labelledby={`cl-inc-${offering.slug}`}>
+        <section className="cl-sec cl-paper cl-included" key={`inc-${offering.slug}`} aria-labelledby={`cl-inc-${offering.slug}`}>
           <div className="cl-wrap">
-            <div className="cl-kicker">What&apos;s included</div>
-            <h2 id={`cl-inc-${offering.slug}`}>{included.length === 1 ? "Everything in the class" : offering.name}</h2>
-            <ul className="cl-list">
-              {offering.inclusions.map((item) => <li key={item}>{item}</li>)}
-            </ul>
+            <p className="cl-label">What&apos;s included</p>
+            <h2 id={`cl-inc-${offering.slug}`} className="cl-display">{included.length === 1 ? "In every class" : offering.name}</h2>
+            <ol className="cl-folders">
+              {offering.inclusions.map((item, index) => (
+                <li key={item} className={`cl-folder is-${tones[index % tones.length]} cl-in`}>
+                  <span className="cl-folder-n">{String(index + 1).padStart(2, "0")}</span>
+                  <span className="cl-folder-text">{item}</span>
+                </li>
+              ))}
+            </ol>
           </div>
         </section>
       ))}
 
-      <section className="cl-dark" aria-labelledby="cl-steps-title">
+      <section className="cl-sec cl-dark" aria-labelledby="cl-steps-title">
         <div className="cl-wrap">
-          <div className="cl-kicker">How it works</div>
-          <h2 id="cl-steps-title">Three steps</h2>
+          <p className="cl-label">How it works</p>
+          <h2 id="cl-steps-title" className="cl-display">Three steps<em>.</em></h2>
           <ol className="cl-steps">
             {steps.map((step, index) => (
-              <li key={step.title}><span className="cl-step-n">{String(index + 1).padStart(2, "0")}</span><b>{step.title}</b><p>{step.text}</p></li>
+              <li key={step.title} className="cl-in"><span className="cl-step-n" aria-hidden="true">{index + 1}.</span><b>{step.title}</b><p>{step.text}</p></li>
             ))}
           </ol>
         </div>
       </section>
 
-      {(about.length > 0 || org.ownerBio) && (
-        <section className="cl-sec" aria-labelledby="cl-about-title">
-          <div className="cl-wrap cl-about">
-            <div className="cl-kicker">About</div>
-            <h2 id="cl-about-title">{org.name}</h2>
-            {about.map((text) => <p key={text}>{text}</p>)}
-            {org.ownerBio && (
-              <div className="cl-owner">
-                {org.ownerName && <h3>{org.ownerName}</h3>}
-                <p>{org.ownerBio}</p>
-              </div>
-            )}
+      {leadFacts && leadFacts.schedule.length > 0 && (
+        <section className="cl-sec cl-paper" aria-labelledby="cl-term-title">
+          <div className="cl-wrap">
+            <p className="cl-label">The term</p>
+            <h2 id="cl-term-title" className="cl-display">{leadFacts.classCount} {leadFacts.classCount === 1 ? "class" : "classes"}<em>,</em> {shortDate(leadFacts.startDate)} → {shortDate(leadFacts.endDate)}</h2>
+            <div className="cl-timetable cl-in">
+              <div className="cl-timetable-head"><span>{leadFacts.day ? `${leadFacts.day}s` : "Class days"}</span><span>{leadFacts.time}</span></div>
+              <ol>
+                {numbered(leadFacts.schedule).map((day) => (
+                  <li key={day.date} className={day.off ? "is-off" : undefined}>
+                    <span className="cl-tt-n">{day.n === null ? "—" : String(day.n).padStart(2, "0")}</span>
+                    <span className="cl-tt-date">{weekday(day.date)} {shortDate(day.date)}</span>
+                    {day.off && <span className="cl-tt-off">No class</span>}
+                  </li>
+                ))}
+              </ol>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {(statements.length > 0 || org.ownerBio) && (
+        <section className="cl-sec cl-paper cl-about" aria-labelledby="cl-about-title">
+          <div className="cl-wrap">
+            <p className="cl-label">About</p>
+            <h2 id="cl-about-title" className="cl-display">{org.name}</h2>
+            <div className="cl-statements" data-count={statements.length + (org.ownerBio ? 1 : 0)}>
+              {statements.map((text, index) => <p key={text} className={`cl-statement is-${(["deep", "accent", "paper"] as const)[index % 3]} cl-in`}>{text}</p>)}
+              {org.ownerBio && (
+                <div className="cl-statement is-paper cl-in">
+                  {org.ownerName && <h3>{org.ownerName}</h3>}
+                  <p>{org.ownerBio}</p>
+                </div>
+              )}
+            </div>
           </div>
         </section>
       )}
@@ -146,12 +198,29 @@ export function ClassesTemplate({ listing, facts = {}, registerHref = null, badg
       )}
 
       <section className="cl-last" aria-labelledby="cl-last-title">
-        <h2 id="cl-last-title">{classes.length === 1 ? "Save your place" : "Find your class"}</h2>
-        <div className="cl-cta">
-          {mainHref ? <a className="cl-btn" href={mainHref}>Register now</a> : classes.length > 0 && <a className="cl-btn" href="#classes">See the classes</a>}
-          {org.whatsappE164 && <MessageOnWhatsApp e164={org.whatsappE164} businessName={org.name} org={org.slug} label="Ask on WhatsApp" className="cl-btn cl-btn-ghost" />}
+        <div className="cl-wrap cl-last-inner">
+          <h2 id="cl-last-title" className="cl-poster cl-in">{closingLine(org.theme)}</h2>
+          <div className="cl-last-side">
+            {leadFacts && (leadFacts.capacity > 0 || leadFacts.closesAt) && (
+              <ul>
+                {leadFacts.capacity > 0 && <li><b>{leadFacts.capacity}</b> seats</li>}
+                {leadFacts.closesAt && <li>Registration closes <b>{shortDate(leadFacts.closesAt)}</b></li>}
+              </ul>
+            )}
+            <div className="cl-cta">
+              {mainHref ? <a className="cl-btn" href={mainHref}>Register <span aria-hidden="true">→</span></a> : classes.length > 0 && <a className="cl-btn" href="#classes">See the classes</a>}
+              {org.whatsappE164 && <MessageOnWhatsApp e164={org.whatsappE164} businessName={org.name} org={org.slug} label="Ask on WhatsApp" className="cl-btn cl-btn-ghost" />}
+            </div>
+          </div>
         </div>
       </section>
+      <ClassesReveal />
     </main>
   );
+}
+
+// Class days numbered 01, 02, … with the days off unnumbered.
+function numbered(schedule: ClassFacts["schedule"]): Array<ClassFacts["schedule"][number] & { n: number | null }> {
+  let count = 0;
+  return schedule.map((day) => (day.off ? { ...day, n: null } : { ...day, n: (count += 1) }));
 }
