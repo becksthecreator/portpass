@@ -606,18 +606,17 @@ try {
     await fields.nth(2).fill(TEST_PASSWORD);
   };
   const fillFirstLogin = async (page) => {
-    const { data: org } = await supabase.from("organizations").select("id").eq("slug", "futprep").single();
-    const { error } = await supabase.from("staff_members").update({ pin_hash: null }).eq("organization_id", org.id).not("pin_hash", "is", null);
+    // Futprep's staff live under organisation 1, as app/futprep/staff-auth.ts
+    // and the fixture read it (not whatever the "futprep" slug finds).
+    const { error } = await supabase.from("staff_members").update({ pin_hash: null }).eq("organization_id", 1).not("pin_hash", "is", null);
     if (error) throw new Error(`Could not clear the TEST logins for the first-login shot: ${error.message}`);
-    // The server keeps the staff logins it has read for 30 seconds
-    // (ACCOUNT_CACHE_TTL_MS in app/futprep/staff-auth.ts): wait that out, so
-    // the page reads the cleared logins. The door itself is not changed.
-    await page.waitForTimeout(32_000);
+    const { count } = await supabase.from("staff_members").select("id", { count: "exact", head: true }).eq("organization_id", 1).not("account_key", "is", null).not("pin_hash", "is", null);
+    if (count) throw new Error(`${count} TEST login(s) still have a password after clearing`);
     await page.goto(`${BASE}/futprep/staff/login`, { waitUntil: "networkidle", timeout: 90_000 });
     // The CEO setup form shows only once no login is left; say where the
     // page went if it isn't there (a 404, a sign-in or verify page).
     const heading = page.getByRole("heading", { name: "Create the CEO account." });
-    if (!(await heading.isVisible({ timeout: 30_000 }).catch(() => false))) {
+    if (!(await heading.waitFor({ timeout: 30_000 }).then(() => true, () => false))) {
       throw new Error(`First-login form not shown: ${page.url()} · "${((await page.locator("h1").first().textContent({ timeout: 2_000 }).catch(() => "")) ?? "").trim()}"`);
     }
     const form = page.locator(".staff-login-form");
