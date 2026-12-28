@@ -450,9 +450,10 @@ export function BusinessRegistrationForm({ business, offers, initialOfferKey = n
 
         <div className="registration-actions">
           {stepIndex > 0 ? <button className="secondary-button" type="button" onClick={() => setStepIndex((s) => s - 1)} disabled={busy}>← Back</button> : <a className="secondary-button" href={business.pageHref}>← {business.name}</a>}
+          {/* Their own keys (28 Dec 2026, Tyra dry run): without them React turns the clicked Continue into Submit mid-click, and the form submits as the last step opens. */}
           {stepIndex < steps.length - 1
-            ? <button className="primary-button" type="button" onClick={next}>Continue →</button>
-            : <button className="primary-button" type="submit" disabled={busy}>{busy ? "Submitting…" : isWaitlist ? "Join the waitlist →" : "Submit registration →"}</button>}
+            ? <button key="continue" className="primary-button" type="button" onClick={next}>Continue →</button>
+            : <button key="submit" className="primary-button" type="submit" disabled={busy}>{busy ? "Submitting…" : isWaitlist ? "Join the waitlist →" : "Submit registration →"}</button>}
         </div>
       </form>
     </section>
