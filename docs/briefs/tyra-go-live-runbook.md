@@ -10,6 +10,31 @@ This takes Tyra's Tutoring and Success Center (`tyras-tutoring`, org 13 on live)
 
 What live looks like today (read-only check, 28 Dec): the org is a draft and unpublished; offering 123 (`bgcse-biology-mastery-programme-2027`) is `per_term` 160000 with no link (`action_url` empty); there is no class and no term; the price-unit check has no `per_month`.
 
+## Done on live (28 Dec 2026, on Bex's yes in the HQ chat)
+
+Run by HQ exactly as written at 9b67843. Engineering then re-read live (read-only) and every value matched:
+
+| Step | Done | Check on live |
+| --- | --- | --- |
+| 1 | Migration 0029 applied | `per_month` allowed; constraint validated |
+| (merge) | #344 merged at 3d311df (merge commit ccde9a2); Vercel production deployed | Futprep pages 200 |
+| 2 | Class inserted | 0 to 99, Online, Friday 5:00 PM to 7:00 PM, capacity 10 |
+| 3 | Term inserted | 22 Jan to 30 Apr 2027, 160000, opens 14 Dec 2026 (05:00 UTC) |
+| 4 | Offering 123 updated | 40000 `per_month`, link `/education/tyras-tutoring/register?program=bgcse-biology-mastery-programme-2027` |
+| 5a | Brand colour | `#62078A` |
+
+**Still to do, each on its own yes, in this order:**
+- 5b: the logo.
+- The payment methods (issue 4).
+- 8a: Bex checks the page and dashboard (step 5c).
+- 9: the claim link.
+- 10: Bex sends it to Tyra.
+- 11: Tyra claims.
+- 11a: Bex checks the owner is Tyra.
+- 12: Bex publishes.
+
+Org 13 is still a draft: unpublished, unclaimed, 0 members, 0 claim links, no logo, no payment methods. Do **not** run steps 1 to 5a again; each is written to do nothing if repeated, but there is no reason to.
+
 ## Step 1: migration 0029 (lets a price be "per month")
 
 Apply `supabase/migrations/202610280029_offerings_price_per_month.sql` from #344 as a migration (HQ: `apply_migration`, name `offerings_price_per_month`). It is the same SQL as this block. It only widens the check, so every existing price stays valid.
@@ -293,6 +318,8 @@ Then:
 **Before Security can clear #378 (Security & QA, 28 Dec):** after #344 merges, #378 is retargeted to `main`. Its new head must pass PortPass CI, Phase 1 and Term 2 there before Security gives its CLEAR. The runs on the stacked branch don't count for this.
 
 ## Dry run record
+
+**Latest:** run 52341017406 on 9b67843 (all ages, the order of steps fixed, 11b in a transaction) **passed**. The same head also passed Phase 1 (52341035789) and Term 2 (52341042274). The first run is recorded below.
 
 - **Run:** GitHub workflow "Tyra go-live dry run (TEST data)", run 52330588253, head 5e33283, **passed**. It ran on a throwaway local Supabase, never the live one.
 - **What it ran:** it seeded a copy of her draft, ran every SQL block in this runbook in order (each check passed), built the site and registered one TEST student (`@test.portpass.local`, 242-555-0140) through to Done.
