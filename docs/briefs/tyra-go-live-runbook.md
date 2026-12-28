@@ -216,9 +216,9 @@ Yes. It's up to date with main 6477746, its checks passed on ca676d7, and its mi
 - No "Public page" card until her page is published.
 - Under the cards, the list of what her page is still missing.
 
-If Bex has already published (step 8 below), the top reads "Live: Your page is public and taking bookings." and the Public page card appears.
+Once Bex has published (step 12 below), the top reads "Live: Your page is public and taking bookings." and the Public page card appears.
 
-**Order matters.** Her login can come before or after publishing. Claiming doesn't publish anything, and publishing doesn't need an owner.
+**Order (Security & QA, 28 Dec): Tyra claims first, and Bex publishes only after checking who claimed.** Whoever holds the link becomes `org_owner`, and with that comes the medical view of her students. A platform owner can't see medical details, so Bex can't check that view himself. Step 11a below is that check.
 
 ## Sign-up opens when Bex publishes (all ages)
 
@@ -250,10 +250,11 @@ Nothing below has been done. Each step is a separate yes.
 | 9 | Make Tyra's claim link | Bex, Admin → Businesses | One `claim_links` row, valid 30 days. Sends nothing | Only whoever has the link |
 | 10 | Send the link to Tyra by WhatsApp | Bex, by hand | Nothing in PortPass | Tyra |
 | 11 | Tyra claims | Tyra | `claimed_at` set; she becomes `org_owner` | Tyra sees her dashboard |
-| 12 | Publish | Bex, Admin | `status` live, `is_published` and `is_directory_listed` true | Everyone: her page, Education & Tutoring, search, sitemap |
+| 11a | Bex confirms the owner is Tyra | Bex: Admin → People | Nothing. Find the account with the membership "Tyra's Tutoring and Success Center · Owner" and check its email is Tyra's own (and Admin → Audit has one `business.claimed`). If it isn't her, press Remove on that membership, don't publish, and ask HQ: the business stays marked claimed, so a fresh claim link won't work and she would be added by invite instead | Bex only |
+| 12 | Publish (only after 11a) | Bex, Admin | `status` live, `is_published` and `is_directory_listed` true | Everyone: her page, Education & Tutoring, search, sitemap |
 | 13 | (Optional, later) Move the closing date if she takes students after 18 Jan | Bex | `registration_closes_at` on her term | Parents can register for longer |
 
-Sign-up opens at step 12. Steps 3 to 8 can go in any order after step 1, but step 5 needs step 1 first. Steps 9 to 11 can come before or after step 12. Tyra's owner login may come before Alex's Futprep CEO login (Bex, 28 Dec). The two are separate: hers is a PortPass account claiming org 13, and his is a Futprep staff login. His is not created here.
+Sign-up opens at step 12. Steps 3 to 8 can go in any order after step 1, but step 5 needs step 1 first. Steps 9, 10, 11 and 11a come before step 12, in that order. Tyra's owner login may come before Alex's Futprep CEO login (Bex, 28 Dec). The two are separate: hers is a PortPass account claiming org 13, and his is a Futprep staff login. His is not created here.
 
 ## Dry run record
 
