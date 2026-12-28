@@ -2,7 +2,7 @@
 
 For HQ, on Bex's yes, 28 Dec 2026 (tandem job 19). Nothing here has been applied to live. Bex publishes; nobody else does.
 
-This takes Tyra's Tutoring and Success Center (`tyras-tutoring`, org 13 on live) from today's draft to a page whose BGCSE Biology class can be registered for. It builds on #344 (`feat/term-price-per-month`), which must be merged, or at least deployed, before step 6. That is the code that shows "$400 a month · 4 months ($1,600)".
+This takes Tyra's Tutoring and Success Center (`tyras-tutoring`, org 13 on live) from today's draft to a page whose BGCSE Biology class can be registered for. It builds on #344 (`feat/term-price-per-month`), which must be merged, or at least deployed, before step 6. That is the code that shows "$400 a month · 4 months ($1,600)". **Migration 0029 (step 1) is applied on live before #344 merges** (Security & QA, 28 Dec). Without it, the setup wizard and offerings API would offer "Per month" and the database would refuse it.
 
 **How to run it.** Run each `sql` block below in order, one block at a time, in the Supabase SQL editor or through the Supabase connector. Every change block is followed by a check block, and the check must give the answer written under it before you go on. The change blocks find the business by its slug, never by a number, and are safe to re-run: a second run changes nothing.
 
