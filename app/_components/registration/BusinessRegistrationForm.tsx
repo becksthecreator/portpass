@@ -8,7 +8,7 @@ import { PhoneInput } from "@/app/_components/PhoneInput";
 import type { FutprepAvailability } from "@/db/registrations";
 import { track } from "@/lib/analytics";
 import { EMPTY_ATTRIBUTION, HEARD_OPTIONS, type Attribution } from "@/lib/attribution";
-import { ageInMonths, ageRangeMonths } from "@/lib/futprepClasses";
+import { ageInMonths, ageRangeMonths, isAnyAge } from "@/lib/futprepClasses";
 import { formatDateRange, offerHeadline } from "@/lib/futprepTerms";
 import { consentText, isAdultRegistration, registrationSteps, STEP_LABEL, type RegistrationPaymentMethod, type RegistrationStep } from "@/lib/registrations/business";
 
@@ -268,7 +268,7 @@ export function BusinessRegistrationForm({ business, offers, initialOfferKey = n
                     <span className="choice-check" />
                     {offer.programType === "camp" && <span className="coming-soon-pill">Camp</span>}
                     <strong>{offer.name}</strong>
-                    <span>{offer.audience === "adults" ? "Adults" : `Ages ${offer.ageLabel}`} · {scheduleLine(offer)}</span>
+                    <span>{offer.audience === "adults" ? "Adults" : isAnyAge(offer) ? "All ages" : `Ages ${offer.ageLabel}`} · {scheduleLine(offer)}</span>
                     {offer.locationNote && <small>{offer.locationNote}</small>}
                     <small>{offer.spotsRemaining === 0 ? "Full · join the waitlist" : `${offer.spotsRemaining} of ${offer.capacity} spots remaining`}{offer.programType === "camp" ? ` · ${formatPriceCents(offer.termFeeCents)}` : ""}</small>
                   </label>

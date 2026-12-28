@@ -43,6 +43,9 @@ for (const width of [375, 1440]) {
     await shot(page, n("2-form-class"));
     const card = page.locator("label.choice-card").filter({ hasText: "BGCSE" }).first();
     if (await card.count()) await card.click();
+    // All ages (Bex, 28 Dec): the class line says so, with no "Ages 0–99".
+    const line = await card.innerText();
+    if (!line.includes("All ages") || /Ages \d/.test(line)) throw new Error(`Class line should say "All ages": ${line.replace(/\s+/g, " ")}`);
     await next(page, "class");
 
     await page.getByLabel("Full name *").fill(`TEST Parent ${width}`);
@@ -54,7 +57,7 @@ for (const width of [375, 1440]) {
     await next(page, "you");
 
     await page.getByLabel("Child full name *").fill(`TEST Student ${width}`);
-    await page.getByLabel("Date of birth *").fill("2011-06-15");
+    await page.getByLabel("Date of birth *").fill(width === 375 ? "2011-06-15" : "1990-01-01"); // a 15-year-old, and an adult learner: neither is turned away
     await page.getByLabel("Gender *").selectOption("Prefer not to say");
     await page.getByLabel("Authorized pickup person(s) *").fill("TEST: not needed, online class");
     await shot(page, n("4-form-student"));

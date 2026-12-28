@@ -29,19 +29,19 @@ from pg_constraint where conname = 'offerings_price_unit_check';
 
 ## Step 2: the class
 
-The class's slug must equal the offering's slug, because that is how the page matches the class card to its term. A class's slug comes from its name, so the name says "Programme". The ages are a **placeholder (13 to 19)** until Tyra gives them. The form refuses a date of birth outside the range, so a range that's too narrow would turn real students away. Location is "Online", as her own page text says.
+The class's slug must equal the offering's slug, because that is how the page matches the class card to its term. A class's slug comes from its name, so the name says "Programme". **All ages** (Bex, 28 Dec). The ages can't be left empty: `programs.age_min` and `age_max` are required on live (checked 28 Dec), so "any age" is written **0 to 99**. With that range, the form and the server let every date of birth through (from a baby to a 99-year-old) and show no age warning. Only a date in the future is refused, as a typo guard. The form's class line says **"All ages"** in place of "Ages 0–99" (`isAnyAge`, `lib/futprepClasses.ts`, on this branch). Her page's class card shows no age line at all, because her offering has no ages of its own. Location is "Online", as her own page text says.
 
 ```sql
 -- step 2: change
 insert into public.programs (organization_id, slug, name, program_type, audience, is_public, age_min, age_max, coed, location, day_of_week, start_time, end_time, capacity, active)
-select o.id, 'bgcse-biology-mastery-programme-2027', 'BGCSE Biology Mastery Programme 2027', 'term', 'children', true, 13, 19, true, 'Online', 'Friday', '5:00 PM', '7:00 PM', 10, true
+select o.id, 'bgcse-biology-mastery-programme-2027', 'BGCSE Biology Mastery Programme 2027', 'term', 'children', true, 0, 99, true, 'Online', 'Friday', '5:00 PM', '7:00 PM', 10, true
 from public.organizations o
 where o.slug = 'tyras-tutoring'
   and not exists (select 1 from public.programs p where p.organization_id = o.id and p.slug = 'bgcse-biology-mastery-programme-2027');
 ```
 
 ```sql
--- step 2: check (expect one row: Friday, 5:00 PM, 7:00 PM, 10, Online, 13, 19, true)
+-- step 2: check (expect one row: Friday, 5:00 PM, 7:00 PM, 10, Online, 0, 99, true)
 select p.day_of_week, p.start_time, p.end_time, p.capacity, p.location, p.age_min, p.age_max, p.active
 from public.programs p join public.organizations o on o.id = p.organization_id
 where o.slug = 'tyras-tutoring' and p.slug = 'bgcse-biology-mastery-programme-2027';
@@ -49,7 +49,7 @@ where o.slug = 'tyras-tutoring' and p.slug = 'bgcse-biology-mastery-programme-20
 
 ## Step 3: the term (fee $1,600, no weekly fee, dates, registration window)
 
-Term fee 1600 (160000 cents), weekly fee blank (0, so the form offers no weekly plan), 22 January to 30 April 2027. Registration opens and closes as her page says: 14 December 2026 to 18 January 2027, Nassau time. The open date has already passed, so **registration is open as soon as Bex publishes**. To open it later, change `registration_opens_at` here (see "Publishing with sign-up closed until the ages arrive").
+Term fee 1600 (160000 cents), weekly fee blank (0, so the form offers no weekly plan), 22 January to 30 April 2027. Registration opens and closes as her page says: 14 December 2026 to 18 January 2027, Nassau time. The open date has already passed, so **registration is open as soon as Bex publishes**. Bex has asked for that: all ages, open on publish (28 Dec). Leave this date as it is.
 
 Good Friday is 26 March 2027, one of the 15 class Fridays. If Tyra won't teach that day, add `break_dates = array['2027-03-26']::date[]` once she says so. It is not set here.
 
@@ -145,7 +145,7 @@ From the live draft (read-only, 28 Dec) and the dry run's screenshots.
 
 **Must settle first**
 1. **Pickup and health questions on an online class.** The form asks every parent for "Authorized pickup person(s) \*", plus an emergency contact, allergies, medications and photo consent. A pickup person makes no sense for an online class. It's a small code change (no pickup question when a class's location is Online), not done here, and needs its own PR.
-2. **Students' ages.** Tyra hasn't given them. Step 2 uses 13 to 19 as a placeholder. The form refuses a date of birth outside the range, so a wrong range turns students away.
+2. **Ages: settled.** All ages (Bex, 28 Dec). Step 2 writes 0 to 99, which the form shows as "All ages", and no date of birth is turned away. The form still says "Register your child." and asks for a parent, so an adult learner registers themselves as their own "parent". That's fine for a BGCSE class.
 3. **No grade or exam year.** The form asks for date of birth, not school year or BGCSE sitting. For an exam class, Tyra will likely want "School" and "Year / sitting BGCSE in". The form has no such field today; "Additional notes" is the only place a parent could write it. Adding a per-class question is a code change.
 4. **How to pay.** `payment_methods` is empty on her page, so the form asks no payment question. Her text says "paid directly to Tyra by wire transfer", and the class card names the bank. Set her methods to bank transfer (no card payments; Phase 2) and decide whether her page should name the bank.
 5. **WhatsApp.** A WhatsApp number is already saved on her business; no phone or email is. Confirm it's Tyra's own number and that she wants it shown, before it appears as a button.
@@ -187,31 +187,17 @@ If Bex has already published (step 8 below), the top reads "Live: Your page is p
 
 **Order matters.** Her login can come before or after publishing. Claiming doesn't publish anything, and publishing doesn't need an owner.
 
-## Publishing with sign-up closed until the ages arrive
+## Sign-up opens when Bex publishes (all ages)
 
-**The field:** `program_terms.registration_opens_at` on her term. If it is in the future, the term is not open (`isTermOpen`, `lib/futprepTerms.ts`).
+Bex decided on 28 Dec to run the class at all ages, so sign-up doesn't wait for anything. It opens the moment the page is published.
 
-Step 3 as written sets it to 14 December 2026, which has already passed, so sign-up would open the moment she's published. To publish with sign-up closed, step 3 should use a far date instead, such as `'2027-12-31 00:00-05'`. When the ages arrive, run step 3b (below).
+- **Opening date:** step 3 keeps `program_terms.registration_opens_at` at 14 December 2026, which has passed. The term is open as soon as it exists; `isTermOpen` in `lib/futprepTerms.ts` checks the term is active, unfinished and inside its window.
+- **Nobody sees it before publishing:** her page and register form aren't public while the business is a draft.
+- **Closing date:** sign-up closes at 23:59 on 18 January 2027, Nassau time (`registration_closes_at`). To take registrations after that, move that date. That is a later, optional step.
+- **What the page shows once she is published:** the badge "January to April 2027 · registration open · starts Fri 22 Jan", the class card at "$400 a month · 4 months ($1,600)" with its Register button, and the "Register for a class or camp" bar.
+- **What the form shows:** the class line reads "All ages · Fridays 5:00 PM–7:00 PM · January to April 2027".
 
-**What the page does while it's closed.** Read from code; the dry run ran with sign-up open.
-- **Class shown:** yes. The class card shows her own price ("$400 a month" from step 4), her text and her list. The term dates don't appear, because the card takes those only from an open term.
-- **No badge:** there's no "January to April 2027 · registration open" line.
-- **No floating button:** there's no "Register for a class or camp" bar. The bottom button reads "See prices & get started" and goes to her prices.
-- **The class card's own Register button stays,** because the offering has an `action_url`. It leads to the form, which says: "Nothing is open for registration right now. Message Tyra's Tutoring and Success Center and they'll tell you when the next one opens."
-- **No date shown:** nothing on her page shows the opening date today. Futprep has that line on its own register page only.
-
-**Hiding the button instead.** Clearing the offering's `action_url` doesn't hide it. A priced class with no link of its own gets "Request to book", which takes booking requests: a different flow, with no child or health questions.
-
-**The cleanest options:**
-- (a) **No code.** Publish with the far date and the Register button as it is. A parent who presses it is told nothing is open yet and is pointed to message Tyra.
-- (b) **A small PR (my recommendation if Bex wants a date shown).** When a class's only term opens in the future, the card shows "Registration opens [date]" in place of the Register button, and the register page says the same. That needs a real opening date; a placeholder far date would show a wrong one.
-
-```sql
--- step 3b: change (only when the ages arrive; not part of the dry run)
--- update public.programs set age_min = <min>, age_max = <max> where slug = 'bgcse-biology-mastery-programme-2027';
--- update public.program_terms set registration_opens_at = now()
---  where program_id = (select id from public.programs where slug = 'bgcse-biology-mastery-programme-2027') and name = 'January to April 2027';
-```
+**To close sign-up later (optional, only if Bex asks):** set `registration_opens_at` to a future date. While it's closed, the Register button leads to "Nothing is open for registration right now. Message Tyra's Tutoring and Success Center and they'll tell you when the next one opens." No opening date is shown. Showing one would need a code change, which hasn't been asked for.
 
 ## Live steps, in order, for Bex's yes on each
 
@@ -231,9 +217,9 @@ Nothing below has been done. Each step is a separate yes.
 | 10 | Send the link to Tyra by WhatsApp | Bex, by hand | Nothing in PortPass | Tyra |
 | 11 | Tyra claims | Tyra | `claimed_at` set; she becomes `org_owner` | Tyra sees her dashboard |
 | 12 | Publish | Bex, Admin | `status` live, `is_published` and `is_directory_listed` true | Everyone: her page, Education & Tutoring, search, sitemap |
-| 13 | Open sign-up (step 3b) when the ages arrive | Bex | Ages on the class; `registration_opens_at` set to now | Parents can register |
+| 13 | (Optional, later) Move the closing date if she takes students after 18 Jan | Bex | `registration_closes_at` on her term | Parents can register for longer |
 
-Steps 3 to 8 can go in any order after step 1, but step 5 needs step 1 first. Steps 9 to 11 can come before or after step 12. Alex's CEO login has nothing to do with these steps and is not created here.
+Sign-up opens at step 12. Steps 3 to 8 can go in any order after step 1, but step 5 needs step 1 first. Steps 9 to 11 can come before or after step 12. Alex's CEO login has nothing to do with these steps and is not created here.
 
 ## Dry run record
 

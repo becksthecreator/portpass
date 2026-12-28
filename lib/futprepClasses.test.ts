@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ageInMonths, ageLabel, ageRangeMonths, coachesNeeded, effectiveCap, fitsAgeRule, ratioSummary, tasterCardCopy, upcomingTaster } from "./futprepClasses";
+import { ageInMonths, ageLabel, ageRangeMonths, coachesNeeded, effectiveCap, fitsAgeRule, isAnyAge, ratioSummary, tasterCardCopy, upcomingTaster } from "./futprepClasses";
 
 const LIL_KICKERS = { ageMin: 1, ageMax: 3, ageMinMonths: 18, ageMaxMonths: 47 };
 const KICKERS = { ageMin: 3, ageMax: 6, ageMinMonths: 36, ageMaxMonths: 83 };
@@ -80,5 +80,18 @@ describe("the free taster card (brief 12)", () => {
       title: "Free taster Saturday, 12 Dec.",
       body: "Bring your little one to try Lil Kickers or Kickers with Coach Bex. Free with a PortPass account. Limited spots.",
     });
+  });
+});
+
+describe("any age (0 to 99)", () => {
+  const any = { ageMin: 0, ageMax: 99 };
+  it("is any age only at 0 to 99", () => {
+    expect(isAnyAge(any)).toBe(true);
+    expect(isAnyAge({ ageMin: 13, ageMax: 19 })).toBe(false);
+    expect(isAnyAge({ ageMin: 0, ageMax: 15 })).toBe(false);
+    expect(isAnyAge({ ageMin: 1, ageMax: 99, ageMinMonths: 18 })).toBe(false);
+  });
+  it("lets every date of birth through, from a baby to an adult learner", () => {
+    for (const dob of ["2026-12-01", "2011-06-15", "1990-01-01", "1930-05-05"]) expect(fitsAgeRule(dob, "2027-01-22", any)).toBe(true);
   });
 });
