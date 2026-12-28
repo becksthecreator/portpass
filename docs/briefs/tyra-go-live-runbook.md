@@ -90,6 +90,35 @@ from public.offerings f join public.organizations o on o.id = f.organization_id
 where o.slug = 'tyras-tutoring' and f.slug = 'bgcse-biology-mastery-programme-2027';
 ```
 
+## Step 5a: brand colour (Bex's decision, 28 Dec: the purple set, brand #62078A)
+
+The page takes its colours from `brand_color` through `lib/businessTheme.ts`, which keeps text contrast at AA. White on #62078A is well above that. The other four colours of her set (#3D0B5C, #F7A3A0, #B03A48, #FAF4EE, in the decision note in HQ's client folder) have no field on the page; only the brand colour is used.
+
+```sql
+-- step 5a: change
+update public.organizations set brand_color = '#62078A' where slug = 'tyras-tutoring';
+```
+
+```sql
+-- step 5a: check (expect: #62078A)
+select brand_color from public.organizations where slug = 'tyras-tutoring';
+```
+
+## Step 5b: logo (Bex's decision: option 2, butterfly rising from a book)
+
+The file is `tyra-logo-option-2-butterfly-book.png` (1254 px square, white background) in HQ's client folder, `04_Clients\Tyra's Tutoring\brand\logo-chosen\`. **It never goes into the repo.** Upload it in the app, not with SQL:
+
+1. Sign in as Bex (or as an owner or admin of Tyra's business). Open the business's setup page (`/business/setup`, the same page used to draft her) and its **Logo** step, then choose the file. Uploading needs the org admin role (`app/api/business/orgs/[id]/images`).
+2. PortPass re-makes every uploaded logo on the server (`lib/imageProcess.ts`): a PNG no longer than 512 px, saved to the business's own folder in storage. The 1.2 MB original is under the 4 MB limit, so **no smaller copy is needed**.
+3. **No transparent version is needed.** Every place the logo shows puts it on a white tile: the page's identity block (84 px), the business cards (32 to 72 px) and the register form's header. Her white background blends into that tile. A transparent PNG would look the same. A vector or transparent file is only worth asking for if she later wants the logo on her purple.
+
+```sql
+-- step 5b: check after the upload (expect: true). On the dry run this is false: the file stays out of the repo, so the dry run has no logo.
+select logo_url is not null as has_logo from public.organizations where slug = 'tyras-tutoring';
+```
+
+Tyra hasn't seen or confirmed the logo or colours yet (decision note). Bex should show her before publishing.
+
 ## Step 5: before Bex publishes
 
 Settle the open items in "Before publishing" below, and check the page in Bex's preview (My business → Preview).
@@ -127,7 +156,7 @@ From the live draft (read-only, 28 Dec) and the dry run's screenshots.
 7. **"B$" in her text** ("B$400/month", "B$1,600"). Our style is "$400 a month" with no "B$". This is her own copy, so it's her call; the card's price line already uses our style.
 8. **"Access to our digital Biology Learning Hub"** is in the class's list of what's included. Confirm it exists before we publish a promise.
 9. **Registration dates in her text** say registration runs from 14 December. If she publishes in January, that reads as old news. The closing date (18 January) still stands.
-10. **No logo, no photo, no FAQs.** The page uses her colour and initials. It reads as finished, but plain.
+10. **No photo and no FAQs.** The logo and colour are decided (steps 5a and 5b), but Tyra hasn't confirmed them yet. Without a photo the page reads as finished, but plain.
 
 **Fine as it is**
 
