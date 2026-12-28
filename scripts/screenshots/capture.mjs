@@ -609,7 +609,13 @@ try {
     const { data: org } = await supabase.from("organizations").select("id").eq("slug", "futprep").single();
     const { error } = await supabase.from("staff_members").update({ pin_hash: null }).eq("organization_id", org.id).not("pin_hash", "is", null);
     if (error) throw new Error(`Could not clear the TEST logins for the first-login shot: ${error.message}`);
-    await page.goto(page.url(), { waitUntil: "domcontentloaded", timeout: 60_000 });
+    await page.goto(`${BASE}/futprep/staff/login`, { waitUntil: "networkidle", timeout: 90_000 });
+    // The CEO setup form shows only once no login is left; say where the
+    // page went if it isn't there (a 404, a sign-in or verify page).
+    const heading = page.getByRole("heading", { name: "Create the CEO account." });
+    if (!(await heading.isVisible({ timeout: 30_000 }).catch(() => false))) {
+      throw new Error(`First-login form not shown: ${page.url()} · "${((await page.locator("h1").first().textContent({ timeout: 2_000 }).catch(() => "")) ?? "").trim()}"`);
+    }
     const form = page.locator(".staff-login-form");
     await form.locator("input").nth(0).fill("TEST — delete CEO");
     await form.locator('input[autocomplete="username"]').fill("test-delete-ceo");
