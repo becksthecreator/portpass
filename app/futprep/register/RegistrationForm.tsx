@@ -591,10 +591,11 @@ export function RegistrationForm({
         {error && <p className="form-error registration-error" role="alert">{error}</p>}
 
         <div className="registration-actions">
+          {/* Continue and Submit get their own keys (28 Dec 2026): without them React reuses the clicked Continue as Submit, and the form submits as the consent step opens. */}
           {step > 0 ? <button className="secondary-button" type="button" onClick={()=>setStep((s)=>s-1)} disabled={busy}>← Back</button> : <a className="secondary-button" href={isCamp ? "/futprep/camps" : FUTPREP_PORTPASS_PAGE}>{isCamp ? "← Camp details" : "← Program details"}</a>}
           {step < steps.length - 1
-            ? <button className="primary-button" type="button" onClick={next}>Continue →</button>
-            : <button className="primary-button" type="submit" disabled={busy}>{busy ? "Submitting…" : isTrial ? "Book the free Saturday →" : isWaitlist ? "Join the waitlist →" : "Submit registration →"}</button>}
+            ? <button key="continue" className="primary-button" type="button" onClick={next}>Continue →</button>
+            : <button key="submit" className="primary-button" type="submit" disabled={busy}>{busy ? "Submitting…" : isTrial ? "Book the free Saturday →" : isWaitlist ? "Join the waitlist →" : "Submit registration →"}</button>}
         </div>
       </form>
     </section>
