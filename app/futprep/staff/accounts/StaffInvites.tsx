@@ -94,7 +94,7 @@ export function StaffInvites({ initial, canInvite, pendingOnly = false }: { init
           <h2 id="staff-invite-title">Invite a coach</h2>
           {canInvite ? (
             <>
-              <p>The link works once, for 48 hours. Send it yourself, to that one person. They choose their account name and PIN and write their profile, and nothing goes live until you approve it here. You add their photo on Team profiles.</p>
+              <p>The link works once, for 48 hours. Send it yourself, to that one person. They choose their account name and password and write their profile, and nothing goes live until you approve it here. You add their photo on Team profiles.</p>
               <form className="staff-invites-form" onSubmit={create}>
                 <label><span>Their name</span><input value={name} onChange={(e) => setName(e.target.value)} maxLength={120} required /></label>
                 <label><span>Role</span>

@@ -2,14 +2,14 @@ import { NextResponse } from "next/server";
 import { STAFF_SESSION_MAX_AGE_SECONDS } from "@/lib/staffSession";
 import {
   FUTPREP_STAFF_COOKIE,
-  PIN_PATTERN,
   changeFutprepPin,
   currentFutprepStaffAccount,
 } from "@/app/futprep/staff-auth";
 import { clientIp, createRateLimiter } from "@/lib/auth/rateLimit";
+import { isValidStaffPassword, STAFF_PASSWORD_RULE } from "@/lib/staffPassword";
 
 // Five attempts per account per quarter hour: enough for a mistyped
-// current PIN, not enough to guess one from a signed-in shared device.
+// current password, not enough to guess one from a signed-in shared device.
 const limited = createRateLimiter(5, 15 * 60_000);
 
 export async function POST(request: Request) {
@@ -23,13 +23,13 @@ export async function POST(request: Request) {
   const currentPin = String(body.currentPin ?? "");
   const newPin = String(body.newPin ?? "");
 
-  if (!PIN_PATTERN.test(newPin)) {
-    return NextResponse.json({ error: "New PIN must be at least 6 digits." }, { status: 400 });
+  if (!isValidStaffPassword(newPin, account)) {
+    return NextResponse.json({ error: STAFF_PASSWORD_RULE }, { status: 400 });
   }
 
   try {
     const token = await changeFutprepPin(account, currentPin, newPin);
-    if (!token) return NextResponse.json({ error: "Current PIN is incorrect." }, { status: 401 });
+    if (!token) return NextResponse.json({ error: "Current password is incorrect." }, { status: 401 });
 
     const response = NextResponse.json({ ok: true });
     response.cookies.set(FUTPREP_STAFF_COOKIE, token, {
@@ -42,9 +42,9 @@ export async function POST(request: Request) {
     return response;
   } catch (error) {
     const message = error instanceof Error ? error.message : "";
-    if (message === "INVALID_PIN") return NextResponse.json({ error: "New PIN must be at least 6 digits." }, { status: 400 });
-    if (message === "SAME_PIN") return NextResponse.json({ error: "Choose a PIN that's different from your current one." }, { status: 400 });
+    if (message === "INVALID_PIN") return NextResponse.json({ error: STAFF_PASSWORD_RULE }, { status: 400 });
+    if (message === "SAME_PIN") return NextResponse.json({ error: "Choose a password that's different from your current one." }, { status: 400 });
     console.error("Futprep change-pin error", error);
-    return NextResponse.json({ error: "Could not update PIN." }, { status: 500 });
+    return NextResponse.json({ error: "Could not update the password." }, { status: 500 });
   }
 }

@@ -8,7 +8,7 @@ import { staffSignIn } from "@/lib/staffSignIn";
 
 export async function POST(request: Request) {
   // Wrong PINs are limited per account and per address (lib/staffSignIn.ts).
-  const result = await staffSignIn(request, "futprep", makeStaffToken);
+  const result = await staffSignIn(request, "futprep", makeStaffToken, "password");
   if (!result.ok) return result.response;
 
   const [, role] = result.token.split(".");

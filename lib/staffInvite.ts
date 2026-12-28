@@ -1,4 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
+import { isValidStaffPassword, STAFF_PASSWORD_RULE } from "@/lib/staffPassword";
 
 // Staff invite links (migration 202610280027, Security's design review with
 // D1 and D2). Pure rules, shared by the routes and their tests.
@@ -34,7 +35,6 @@ export function inviteLink(origin: string, token: string): string {
 export const INVITE_INVALID = "This link has expired or was already used. Ask your coach lead for a new one.";
 
 const ACCOUNT_KEY_PATTERN = /^[a-z0-9_-]{3,40}$/;
-const PIN_PATTERN = /^\d{6,12}$/;
 const LIMITS = { displayName: 80, positionTitle: 60, bio: 600 } as const;
 
 // Text shown publicly once approved: control characters and zero-width
@@ -59,8 +59,8 @@ export function joinProblemMessage(problem: JoinProblem): string {
   switch (problem) {
     case "token": return INVITE_INVALID;
     case "account_key": return "Account name: 3 to 40 characters, lowercase letters, numbers, - or _.";
-    case "pin": return "PIN: 6 to 12 digits, not all the same digit, and not your account name.";
-    case "pin_mismatch": return "The two PINs don't match.";
+    case "pin": return STAFF_PASSWORD_RULE;
+    case "pin_mismatch": return "The two passwords don't match.";
     case "display_name": return "Enter your name as parents should see it.";
   }
 }
@@ -73,7 +73,7 @@ export function parseJoin(body: Record<string, unknown>): { ok: true; value: Joi
   const accountKey = typeof body.accountKey === "string" ? body.accountKey.trim().toLowerCase() : "";
   if (!ACCOUNT_KEY_PATTERN.test(accountKey)) return { ok: false, problem: "account_key" };
   const pin = typeof body.pin === "string" ? body.pin : "";
-  if (!PIN_PATTERN.test(pin) || new Set(pin).size === 1 || pin === accountKey) return { ok: false, problem: "pin" };
+  if (!isValidStaffPassword(pin, accountKey)) return { ok: false, problem: "pin" };
   if (body.pinAgain !== pin) return { ok: false, problem: "pin_mismatch" };
   const displayName = cleanText(body.displayName, LIMITS.displayName);
   if (!displayName) return { ok: false, problem: "display_name" };

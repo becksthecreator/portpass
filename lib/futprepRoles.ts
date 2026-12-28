@@ -160,7 +160,7 @@ export function missingForLogin(state: LoginState): string[] {
   if (!state.linked) return ["No login"];
   const out: string[] = [];
   if (!state.hasEmail) out.push("No email");
-  if (!state.hasPin) out.push("No PIN yet");
+  if (!state.hasPin) out.push("No password yet");
   if (!state.active) out.push("Login switched off");
   return out;
 }
