@@ -1,5 +1,6 @@
 "use client";
 import { FormEvent, useState } from "react";
+import { STAFF_PASSWORD_MAX, STAFF_PASSWORD_MIN } from "@/lib/staffPassword";
 import { missingForLogin } from "@/lib/futprepRoles";
 
 type StaffAccount = { id: number; name: string; accountKey: string; role: "admin" | "coach" | "ceo" | "helper"; active: boolean; pinChangedAt: string | null; email: string | null; canViewMedical: boolean; isOwner: boolean };
@@ -91,7 +92,7 @@ export function AccountsManager({ initialAccounts, initialWithoutLogin, currentA
     const data = await send("POST", "/api/futprep/staff/accounts", { action: "login", id: person.id, accountKey: form.get("accountKey"), role: form.get("role"), pin: form.get("pin") });
     setBusy(false);
     if (data) {
-      setMessage(`${person.name} has a login now. Tell them the account name and PIN in person; they change the PIN after signing in.`);
+      setMessage(`${person.name} has a login now. Tell them the account name and password in person; they change the password after signing in.`);
       formEl.reset();
     }
   }
@@ -104,7 +105,7 @@ export function AccountsManager({ initialAccounts, initialWithoutLogin, currentA
     const data = await send("POST", "/api/futprep/staff/accounts", { name: form.get("name"), accountKey: form.get("accountKey"), role: form.get("role"), pin: form.get("pin") });
     setBusy(false);
     if (data) {
-      setMessage("Account created. Share the account name and PIN with them directly. They can change the PIN once signed in.");
+      setMessage("Account created. Share the account name and password with them directly. They can change the password once signed in.");
       formEl.reset();
     }
   }
@@ -131,8 +132,8 @@ export function AccountsManager({ initialAccounts, initialWithoutLogin, currentA
               </div>
               <div className="team-manager-flags">
                 <span className={account.active ? "flag-on" : "flag-off"}>{account.active ? "Active" : "Deactivated"}</span>
-                <span className={account.pinChangedAt ? "flag-on" : "flag-off"} title={account.pinChangedAt ? `Changed ${new Date(account.pinChangedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}` : "Still on the PIN an admin set"}>
-                  {account.pinChangedAt ? "PIN changed ✓" : "PIN not changed yet"}
+                <span className={account.pinChangedAt ? "flag-on" : "flag-off"} title={account.pinChangedAt ? `Changed ${new Date(account.pinChangedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}` : "Still on the password an admin set"}>
+                  {account.pinChangedAt ? "Password changed ✓" : "Password not changed yet"}
                 </span>
                 {missing.filter((m) => m !== "Login switched off").map((m) => <span key={m} className="flag-missing">{m}</span>)}
                 {(account.role === "admin" || account.role === "coach") && <span className={account.canViewMedical ? "flag-on" : "flag-off"}>{account.canViewMedical ? "Sees medical" : "No medical view"}</span>}
@@ -178,13 +179,13 @@ export function AccountsManager({ initialAccounts, initialWithoutLogin, currentA
         <section className="team-without-login" aria-labelledby="without-login-title">
           <span className="section-kicker">On the team, no login yet</span>
           <h2 id="without-login-title">Give a login.</h2>
-          <p className="team-manager-hint">Give the person a login here rather than adding a new account, so each person keeps one row. Tell them the account name and the starting PIN in person; they change the PIN after their first sign-in.</p>
+          <p className="team-manager-hint">Give the person a login here rather than adding a new account, so each person keeps one row. Tell them the account name and the starting password in person; they change the password after their first sign-in.</p>
           <div className="team-manager-grid">
             {withoutLogin.map((person) => (
               <article className="team-manager-card" key={person.id}>
                 <div><span>{person.role in ROLE_LABEL ? ROLE_LABEL[person.role as StaffAccount["role"]] : "Staff"}</span><h2>{person.name}</h2></div>
                 <div className="team-manager-flags">
-                  <span className="flag-missing">No PIN yet</span>
+                  <span className="flag-missing">No password yet</span>
                   {!person.email && <span className="flag-missing">No email</span>}
                 </div>
                 <form className="team-login-form" onSubmit={(event) => giveLogin(event, person)}>
@@ -197,7 +198,7 @@ export function AccountsManager({ initialAccounts, initialWithoutLogin, currentA
                       <option value="helper">Helper</option>
                     </select>
                   </label>
-                  <label><span>Starting PIN</span><input name="pin" inputMode="numeric" placeholder="6+ digits" pattern="\d{6,}" required /></label>
+                  <StartingPassword placeholder={`${STAFF_PASSWORD_MIN}+ characters`} />
                   <button type="submit" disabled={busy}>Give login</button>
                 </form>
               </article>
@@ -206,7 +207,7 @@ export function AccountsManager({ initialAccounts, initialWithoutLogin, currentA
         </section>
       )}
 
-      {!canGiveLogins && <p className="team-manager-hint">Signed in as the PortPass owner: logins, PINs and the medical view are given by Futprep&rsquo;s CEO login.</p>}
+      {!canGiveLogins && <p className="team-manager-hint">Signed in as the PortPass owner: logins, passwords and the medical view are given by Futprep&rsquo;s CEO login.</p>}
       {canGiveLogins && <div className="team-admin-panels">
         <form className="team-admin-form" onSubmit={create}>
           <span className="section-kicker">New account</span>
@@ -225,11 +226,25 @@ export function AccountsManager({ initialAccounts, initialWithoutLogin, currentA
                 <option value="helper">Helper: the roster, read-only</option>
               </select>
             </label>
-            <label><span>Starting PIN</span><input name="pin" inputMode="numeric" placeholder="6+ digits, they change it after first sign-in" pattern="\d{6,}" required /></label>
+            <StartingPassword placeholder={`${STAFF_PASSWORD_MIN}+ characters, they change it after first sign-in`} />
           </div>
           <button className="primary-button" disabled={busy}>{busy ? "Creating…" : "Create account →"}</button>
         </form>
       </div>}
     </div>
+  );
+}
+
+// The starting password a CEO or admin types for someone: hidden like any
+// password, with Show to check it before handing it over (Security, 28 Dec).
+function StartingPassword({ placeholder }: { placeholder: string }) {
+  const [shown, setShown] = useState(false);
+  return (
+    <label><span>Starting password</span>
+      <span style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
+        <input name="pin" type={shown ? "text" : "password"} placeholder={placeholder} minLength={STAFF_PASSWORD_MIN} maxLength={STAFF_PASSWORD_MAX} autoComplete="new-password" required />
+        <button type="button" className="auth-text-button" aria-pressed={shown} onClick={() => setShown((s) => !s)}>{shown ? "Hide" : "Show"}</button>
+      </span>
+    </label>
   );
 }

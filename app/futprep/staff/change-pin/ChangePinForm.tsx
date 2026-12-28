@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useState } from "react";
+import { isValidStaffPassword, STAFF_PASSWORD_MAX, STAFF_PASSWORD_MIN, STAFF_PASSWORD_RULE } from "@/lib/staffPassword";
 
 export function ChangePinForm() {
   const [currentPin, setCurrentPin] = useState("");
@@ -13,8 +14,8 @@ export function ChangePinForm() {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
-    if (newPin !== confirmPin) return setError("New PIN and confirmation don't match.");
-    if (!/^\d{6,}$/.test(newPin)) return setError("New PIN must be at least 6 digits.");
+    if (newPin !== confirmPin) return setError("New password and confirmation don't match.");
+    if (!isValidStaffPassword(newPin)) return setError(STAFF_PASSWORD_RULE);
 
     setBusy(true);
     try {
@@ -24,13 +25,13 @@ export function ChangePinForm() {
         body: JSON.stringify({ currentPin, newPin }),
       });
       const data = (await response.json()) as { error?: string };
-      if (!response.ok) throw new Error(data.error ?? "Could not update PIN.");
+      if (!response.ok) throw new Error(data.error ?? "Could not update the password.");
       setDone(true);
       setCurrentPin("");
       setNewPin("");
       setConfirmPin("");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not update PIN.");
+      setError(e instanceof Error ? e.message : "Could not update the password.");
     } finally {
       setBusy(false);
     }
@@ -39,7 +40,7 @@ export function ChangePinForm() {
   if (done) {
     return (
       <div className="change-pin-form">
-        <p className="coach-manager-message">Your PIN has been updated. Use it next time you sign in.</p>
+        <p className="coach-manager-message">Your password has been updated. Use it next time you sign in.</p>
         <button type="button" className="secondary-button" onClick={() => setDone(false)}>Change it again</button>
       </div>
     );
@@ -47,11 +48,11 @@ export function ChangePinForm() {
 
   return (
     <form className="change-pin-form" onSubmit={submit}>
-      <label><span>Current PIN</span><input type="password" inputMode="numeric" value={currentPin} onChange={(e) => setCurrentPin(e.target.value)} required /></label>
-      <label><span>New PIN (6 digits or more)</span><input type="password" inputMode="numeric" autoComplete="new-password" minLength={6} value={newPin} onChange={(e) => setNewPin(e.target.value)} required /></label>
-      <label><span>Confirm new PIN</span><input type="password" inputMode="numeric" value={confirmPin} onChange={(e) => setConfirmPin(e.target.value)} required /></label>
+      <label><span>Current password or PIN</span><input type="password" autoComplete="current-password" value={currentPin} onChange={(e) => setCurrentPin(e.target.value)} required /></label>
+      <label><span>New password ({STAFF_PASSWORD_MIN}+ characters)</span><input type="password" autoComplete="new-password" minLength={STAFF_PASSWORD_MIN} maxLength={STAFF_PASSWORD_MAX} value={newPin} onChange={(e) => setNewPin(e.target.value)} required /></label>
+      <label><span>Confirm new password</span><input type="password" autoComplete="new-password" value={confirmPin} onChange={(e) => setConfirmPin(e.target.value)} required /></label>
       {error && <p className="form-error" role="alert">{error}</p>}
-      <button className="primary-button" type="submit" disabled={busy}>{busy ? "Updating…" : "Update PIN →"}</button>
+      <button className="primary-button" type="submit" disabled={busy}>{busy ? "Updating…" : "Update password →"}</button>
     </form>
   );
 }

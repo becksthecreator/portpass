@@ -7,6 +7,7 @@ import { ADMIN_WINDOW_COOKIE, adminStepUp, adminWindowStartedAt, currentApiCall 
 import { getSession } from "@/lib/auth/session";
 import { canSeeMedical } from "@/lib/futprepRoles";
 import { burnPinCheck, hashPin, verifyPin } from "@/lib/pinHash";
+import { isValidStaffPassword } from "@/lib/staffPassword";
 import { issueStaffToken, readStaffToken, staffTokenValid } from "@/lib/staffSession";
 
 // Accounts are created dynamically by an admin (see createStaffAccount below)
@@ -39,8 +40,10 @@ export type FutprepStaffAccountRecord = {
 // one row instead of a second one being created for them.
 export type FutprepStaffWithoutLogin = { id: number; name: string; role: string; email: string | null };
 
-// New and changed PINs are six digits or more (round 4, item 10). Existing
-// shorter PINs keep working until their owner changes them.
+// The Wedding Desk's rule for a new or changed PIN: six digits or more
+// (round 4, item 10). Futprep staff now set a password instead
+// (lib/staffPassword, 28 Dec 2026); their old digit PINs keep signing in
+// until changed.
 export const PIN_PATTERN = /^\d{6,}$/;
 
 const COOKIE = "portpass_futprep_staff";
@@ -312,7 +315,7 @@ export async function changeFutprepPin(
   const account = await accountByKey(accountKey);
   if (!account) return null;
   if (!(await verifyPin(currentPin, account.pinHash)).ok) return null;
-  if (!PIN_PATTERN.test(newPin)) throw new Error("INVALID_PIN");
+  if (!isValidStaffPassword(newPin, accountKey)) throw new Error("INVALID_PIN");
 
   if ((await verifyPin(newPin, account.pinHash)).ok) throw new Error("SAME_PIN");
   const newHash = await hashPin(newPin);
@@ -322,7 +325,7 @@ export async function changeFutprepPin(
     .update({ pin_hash: newHash, pin_changed_at: new Date().toISOString() })
     .eq("organization_id", FUTPREP_ORG_ID)
     .eq("account_key", accountKey);
-  throwIfSupabaseError(error, "Could not update PIN");
+  throwIfSupabaseError(error, "Could not update password");
 
   invalidateAccountCache();
   // The change has happened; a failed audit write is logged, not fatal.
@@ -374,7 +377,7 @@ export async function createStaffAccount(input: {
   if (!name) throw new Error("NAME_REQUIRED");
   if (!ACCOUNT_KEY_PATTERN.test(accountKey)) throw new Error("INVALID_ACCOUNT_KEY");
   if (!isFutprepStaffRole(input.role)) throw new Error("INVALID_ROLE");
-  if (!PIN_PATTERN.test(input.pin)) throw new Error("INVALID_PIN");
+  if (!isValidStaffPassword(input.pin, accountKey)) throw new Error("INVALID_PIN");
 
   const supabase = getSupabaseAdmin();
   const { data: existing, error: existingError } = await supabase
@@ -455,7 +458,7 @@ export async function assignStaffLogin(input: { id: number; accountKey: string; 
   const accountKey = input.accountKey.trim().toLowerCase();
   if (!ACCOUNT_KEY_PATTERN.test(accountKey)) throw new Error("INVALID_ACCOUNT_KEY");
   if (!isFutprepStaffRole(input.role)) throw new Error("INVALID_ROLE");
-  if (!PIN_PATTERN.test(input.pin)) throw new Error("INVALID_PIN");
+  if (!isValidStaffPassword(input.pin, accountKey)) throw new Error("INVALID_PIN");
   const supabase = getSupabaseAdmin();
   const { data: taken, error: takenError } = await supabase.from("staff_members").select("id").eq("account_key", accountKey).maybeSingle();
   throwIfSupabaseError(takenError, "Could not check account name");

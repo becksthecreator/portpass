@@ -12,7 +12,7 @@ export function StaffLogoutButton() {
   return (
     <span className="staff-nav-actions">
       <a href={FUTPREP_PORTPASS_PAGE}>Futprep home</a>
-      <Link href="/futprep/staff/change-pin">Change PIN</Link>
+      <Link href="/futprep/staff/change-pin">Change password</Link>
       <button className="staff-logout-button" type="button" onClick={logout}>Sign out</button>
     </span>
   );
