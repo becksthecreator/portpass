@@ -109,7 +109,7 @@ describe("Futprep roles (brief 31, Part A)", () => {
 
   it("names what each login still needs", () => {
     expect(missingForLogin({ linked: false, hasEmail: false, hasPin: false, active: false })).toEqual(["No login"]);
-    expect(missingForLogin({ linked: true, hasEmail: false, hasPin: false, active: true })).toEqual(["No email", "No PIN yet"]);
+    expect(missingForLogin({ linked: true, hasEmail: false, hasPin: false, active: true })).toEqual(["No email", "No password yet"]);
     expect(missingForLogin({ linked: true, hasEmail: true, hasPin: true, active: false })).toEqual(["Login switched off"]);
     expect(missingForLogin({ linked: true, hasEmail: true, hasPin: true, active: true })).toEqual([]);
   });

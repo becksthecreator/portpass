@@ -159,3 +159,29 @@ describe("staff PIN sign-in limits", () => {
     if (!nullBody.ok) expect(nullBody.response.status).toBe(400);
   });
 });
+
+describe("Futprep staff passwords (28 Dec 2026)", () => {
+  const PASSWORD = "test password 7!";
+  const withPassword = vi.fn(async (accountKey: string, secret: string) => (secret === PASSWORD || secret === RIGHT_PIN ? `${accountKey}.coach.signature` : null));
+
+  it("signs in with a password, and an old digit PIN still works", async () => {
+    expect((await staffSignIn(attempt("bex", PASSWORD), "futprep", withPassword, "password")).ok).toBe(true);
+    expect((await staffSignIn(attempt("alex", RIGHT_PIN), "futprep", withPassword, "password")).ok).toBe(true);
+  });
+
+  it("says password on Futprep and PIN on the Wedding Desk", async () => {
+    const futprep = await staffSignIn(attempt("bex", "wrong-password"), "futprep", withPassword, "password");
+    const weddings = await staffSignIn(attempt("bex", "000000"), "weddings", withPassword);
+    if (futprep.ok || weddings.ok) throw new Error("expected a refusal");
+    expect((await futprep.response.json()).error).toBe("That account name or password is incorrect.");
+    expect((await weddings.response.json()).error).toBe("That account name or PIN is incorrect.");
+  });
+
+  it("hashes a 64-character password but never a longer one", async () => {
+    withPassword.mockClear();
+    await staffSignIn(attempt("bex", "p".repeat(64)), "futprep", withPassword, "password");
+    expect(withPassword).toHaveBeenCalledTimes(1);
+    await staffSignIn(attempt("alex", "p".repeat(65)), "futprep", withPassword, "password");
+    expect(withPassword).toHaveBeenCalledTimes(1);
+  });
+});

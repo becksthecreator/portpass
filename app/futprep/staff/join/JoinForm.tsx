@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
+import { STAFF_PASSWORD_MAX, STAFF_PASSWORD_MIN } from "@/lib/staffPassword";
 
 const INVALID = "This link has expired or was already used. Ask your coach lead for a new one.";
 
@@ -39,7 +40,7 @@ export function JoinForm() {
   async function submit(event: FormEvent) {
     event.preventDefault();
     setError("");
-    if (form.pin !== form.pinAgain) return setError("The two PINs don't match.");
+    if (form.pin !== form.pinAgain) return setError("The two passwords don't match.");
     setBusy(true);
     try {
       const res = await fetch("/api/futprep/staff/join", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "join", token, ...form }) });
@@ -73,7 +74,7 @@ export function JoinForm() {
     return (
       <>
         <h1>Thanks. You&rsquo;re nearly in.</h1>
-        <p>Your coach lead will check your details with you and switch your login on. After that, sign in at the Futprep staff page with your account name and PIN, and your profile will show on Futprep&rsquo;s page.</p>
+        <p>Your coach lead will check your details with you and switch your login on. After that, sign in at the Futprep staff page with your account name and password, and your profile will show on Futprep&rsquo;s page.</p>
       </>
     );
   }
@@ -87,8 +88,8 @@ export function JoinForm() {
         <label><span>Title</span><input value={form.positionTitle} onChange={set("positionTitle")} maxLength={60} placeholder="Coach" /></label>
         <label><span>About you <small>(up to 600 characters)</small></span><textarea value={form.bio} onChange={set("bio")} maxLength={600} rows={4} placeholder="Where you played, what you coach, what you like about it." /></label>
         <label><span>Account name</span><input value={form.accountKey} onChange={set("accountKey")} placeholder="lowercase, no spaces" pattern="[a-z0-9_-]{3,40}" autoComplete="username" autoCapitalize="none" required /></label>
-        <label><span>PIN (6 to 12 digits)</span><input inputMode="numeric" type="password" autoComplete="new-password" pattern="\d{6,12}" value={form.pin} onChange={set("pin")} required /></label>
-        <label><span>PIN again</span><input inputMode="numeric" type="password" autoComplete="new-password" pattern="\d{6,12}" value={form.pinAgain} onChange={set("pinAgain")} required /></label>
+        <label><span>Password ({STAFF_PASSWORD_MIN}+ characters)</span><input type="password" autoComplete="new-password" minLength={STAFF_PASSWORD_MIN} maxLength={STAFF_PASSWORD_MAX} value={form.pin} onChange={set("pin")} required /></label>
+        <label><span>Password again</span><input type="password" autoComplete="new-password" minLength={STAFF_PASSWORD_MIN} maxLength={STAFF_PASSWORD_MAX} value={form.pinAgain} onChange={set("pinAgain")} required /></label>
         {error && <p className="form-error" role="alert">{error}</p>}
         <button className="primary-button" disabled={busy} type="submit">{busy ? "Saving…" : "Send for approval →"}</button>
       </form>

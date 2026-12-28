@@ -21,7 +21,7 @@ describe("the operating map's Missing list (brief 31, B2)", () => {
       { kind: "cost", who: "TEST Field", text: "TEST Field: no cost yet", href: "/futprep/staff/locations" },
       { kind: "cost", who: "TEST Gym", text: "TEST Gym: no cost yet", href: "/futprep/staff/locations" },
       { kind: "email", who: "TEST Coach New", text: "TEST Coach New: no email", href: "/futprep/staff/accounts" },
-      { kind: "pin", who: "TEST Coach New", text: "TEST Coach New: no PIN yet", href: "/futprep/staff/accounts" },
+      { kind: "pin", who: "TEST Coach New", text: "TEST Coach New: no password yet", href: "/futprep/staff/accounts" },
       { kind: "photo", who: "TEST Coach New", text: "TEST Coach New: no photo", href: "/futprep/staff/team" },
       { kind: "days", who: "TEST Coach New", text: "TEST Coach New: no working days", href: "/futprep/staff/team" },
       { kind: "pay_rate", who: "TEST Coach New", text: "TEST Coach New: no pay rate", href: "/futprep/staff/pay" },

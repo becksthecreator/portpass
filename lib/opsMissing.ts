@@ -36,7 +36,7 @@ export const FIX_SCREEN: Record<MissingKind, string> = {
   pay_rate: "/futprep/staff/pay",
 };
 
-const LOGIN_KIND: Record<string, MissingKind | undefined> = { "No login": "login", "No email": "email", "No PIN yet": "pin" };
+const LOGIN_KIND: Record<string, MissingKind | undefined> = { "No login": "login", "No email": "email", "No password yet": "pin" };
 
 // Places first, then coaches in the order given; within a coach, the login
 // before the profile before pay. Switched-off places and hidden coaches
@@ -52,7 +52,7 @@ export function missingLines(input: MissingInput): MissingLine[] {
     if (!coach.active || coach.memberType !== "coach") continue;
     for (const chip of missingForLogin(coach.login ?? { linked: false, hasEmail: false, hasPin: false, active: false })) {
       const kind = LOGIN_KIND[chip];
-      if (kind) add(kind, coach.name, chip === "No login" ? "no staff login" : chip === "No email" ? "no email" : "no PIN yet");
+      if (kind) add(kind, coach.name, chip === "No login" ? "no staff login" : chip === "No email" ? "no email" : "no password yet");
     }
     if (!coach.photoUrl) add("photo", coach.name, "no photo");
     if (coach.workingDays.length === 0) add("days", coach.name, "no working days");

@@ -59,7 +59,7 @@ describe("one person, one login", () => {
     const id = await staffRow("Coach Quill", "coach");
     expect((await listStaffWithoutLogin()).map((row) => row.id)).toContain(id);
 
-    const account = await assignStaffLogin({ id, accountKey: `test-quill-${tag}`, role: "coach", pin: "000000", actorName: MARK });
+    const account = await assignStaffLogin({ id, accountKey: `test-quill-${tag}`, role: "coach", pin: "test password one", actorName: MARK });
     expect(account).toMatchObject({ id, accountKey: `test-quill-${tag}`, role: "coach", active: true, pinChangedAt: null, canViewMedical: false });
     expect((await listStaffWithoutLogin()).map((row) => row.id)).not.toContain(id);
     expect((await listStaffAccounts()).filter((a) => a.name === `${MARK} Coach Quill`)).toHaveLength(1);
@@ -71,9 +71,9 @@ describe("one person, one login", () => {
 
   it("never touches a row that already has a login, and refuses a taken account name", async () => {
     const id = staffIds[0];
-    await expect(assignStaffLogin({ id, accountKey: `test-quill2-${tag}`, role: "coach", pin: "111111", actorName: MARK })).rejects.toThrow("ROW_NOT_FOUND");
+    await expect(assignStaffLogin({ id, accountKey: `test-quill2-${tag}`, role: "coach", pin: "test password one", actorName: MARK })).rejects.toThrow("ROW_NOT_FOUND");
     const other = await staffRow("Coach Wren", "coach");
-    await expect(assignStaffLogin({ id: other, accountKey: `test-quill-${tag}`, role: "coach", pin: "111111", actorName: MARK })).rejects.toThrow("ACCOUNT_KEY_TAKEN");
+    await expect(assignStaffLogin({ id: other, accountKey: `test-quill-${tag}`, role: "coach", pin: "test password one", actorName: MARK })).rejects.toThrow("ACCOUNT_KEY_TAKEN");
     await expect(assignStaffLogin({ id: other, accountKey: `test-wren-${tag}`, role: "coach", pin: "12", actorName: MARK })).rejects.toThrow("INVALID_PIN");
   });
 });

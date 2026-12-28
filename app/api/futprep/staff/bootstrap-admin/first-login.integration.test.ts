@@ -42,7 +42,7 @@ afterAll(async () => {
 describe("Futprep's first login, made by a platform owner", () => {
   it("is the CEO's, and signs them in", async () => {
     expect(await hasAnyStaffAccount()).toBe(false);
-    const answer = await POST(new Request("http://localhost/api/futprep/staff/bootstrap-admin", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: "TEST CEO (delete)", accountKey: NEW_LOGIN, pin: String(randomInt(100000, 999999)) }) }));
+    const answer = await POST(new Request("http://localhost/api/futprep/staff/bootstrap-admin", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: "TEST CEO (delete)", accountKey: NEW_LOGIN, pin: `test password ${randomInt(1000, 9999)}` }) }));
     expect(answer.status).toBe(200);
     expect(answer.headers.get("set-cookie") ?? "").toContain("portpass_futprep_staff=");
     const { data } = await db().from("staff_members").select("role,organization_id,active").eq("account_key", NEW_LOGIN).single();
@@ -51,7 +51,7 @@ describe("Futprep's first login, made by a platform owner", () => {
 
   it("then shuts: a second try is refused and makes no row", async () => {
     const second = `${NEW_LOGIN}-2`;
-    const answer = await POST(new Request("http://localhost/api/futprep/staff/bootstrap-admin", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: "TEST second (delete)", accountKey: second, pin: String(randomInt(100000, 999999)) }) }));
+    const answer = await POST(new Request("http://localhost/api/futprep/staff/bootstrap-admin", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: "TEST second (delete)", accountKey: second, pin: `test password ${randomInt(1000, 9999)}` }) }));
     expect(answer.status).toBe(409);
     const { count } = await db().from("staff_members").select("id", { count: "exact", head: true }).eq("account_key", second);
     expect(count).toBe(0);

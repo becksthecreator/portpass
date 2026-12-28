@@ -21,7 +21,7 @@ function post(body: Record<string, unknown>, origin = "https://portpassbahamas.c
     body: JSON.stringify(body),
   }));
 }
-const join = (extra: Record<string, unknown> = {}) => ({ action: "join", token: `${token.slice(0, 20)}${String(ip).padStart(4, "0")}`, accountKey: "test-coach", pin: "482913", pinAgain: "482913", displayName: "TEST — delete Coach", positionTitle: "Coach", bio: "", ...extra });
+const join = (extra: Record<string, unknown> = {}) => ({ action: "join", token: `${token.slice(0, 20)}${String(ip).padStart(4, "0")}`, accountKey: "test-coach", pin: "test password one", pinAgain: "test password one", displayName: "TEST — delete Coach", positionTitle: "Coach", bio: "", ...extra });
 
 beforeEach(() => {
   db.open = true;

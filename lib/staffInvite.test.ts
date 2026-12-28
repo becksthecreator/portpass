@@ -3,7 +3,7 @@ import { cleanText, hashInviteToken, inviteLink, inviteRoleOf, newInviteToken, p
 
 // Staff invite links: the rules Security & QA's design review set (D1, D2).
 const token = "abcdefghijklmnopqrstuvwx";
-const join = (extra: Record<string, unknown> = {}) => ({ token, accountKey: "test-coach", pin: "482913", pinAgain: "482913", displayName: "TEST — delete Coach", positionTitle: "", bio: "", ...extra });
+const join = (extra: Record<string, unknown> = {}) => ({ token, accountKey: "test-coach", pin: "test password one", pinAgain: "test password one", displayName: "TEST — delete Coach", positionTitle: "", bio: "", ...extra });
 
 describe("invite tokens", () => {
   it("are 144 random bits in 24 URL-safe characters, kept only as a sha256", () => {
@@ -35,16 +35,16 @@ describe("invite roles", () => {
 describe("parseJoin", () => {
   it("takes the fields it knows, with a default title, and never a role", () => {
     const parsed = parseJoin(join({ role: "ceo", accountKey: " Test-Coach " }));
-    expect(parsed).toEqual({ ok: true, value: { token, accountKey: "test-coach", pin: "482913", displayName: "TEST — delete Coach", positionTitle: "Coach", bio: "" } });
+    expect(parsed).toEqual({ ok: true, value: { token, accountKey: "test-coach", pin: "test password one", displayName: "TEST — delete Coach", positionTitle: "Coach", bio: "" } });
   });
 
   it("refuses a bad link, account name, PIN or name", () => {
     expect(parseJoin(join({ token: "short" }))).toEqual({ ok: false, problem: "token" });
     expect(parseJoin(join({ accountKey: "no spaces allowed" }))).toEqual({ ok: false, problem: "account_key" });
     expect(parseJoin(join({ pin: "12345", pinAgain: "12345" }))).toEqual({ ok: false, problem: "pin" });
-    expect(parseJoin(join({ pin: "111111", pinAgain: "111111" }))).toEqual({ ok: false, problem: "pin" });
-    expect(parseJoin(join({ accountKey: "482913" }))).toEqual({ ok: false, problem: "pin" });
-    expect(parseJoin(join({ pinAgain: "482914" }))).toEqual({ ok: false, problem: "pin_mismatch" });
+    expect(parseJoin(join({ pin: "1111111111", pinAgain: "1111111111" }))).toEqual({ ok: false, problem: "pin" });
+    expect(parseJoin(join({ accountKey: "testcoachname", pin: "testcoachname", pinAgain: "testcoachname" }))).toEqual({ ok: false, problem: "pin" });
+    expect(parseJoin(join({ pinAgain: "test password two" }))).toEqual({ ok: false, problem: "pin_mismatch" });
     expect(parseJoin(join({ displayName: " \u200B " }))).toEqual({ ok: false, problem: "display_name" });
   });
 

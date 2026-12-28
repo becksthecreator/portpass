@@ -15,6 +15,7 @@ import {
 import { futprepOwnerStaffState, revokeFutprepOwnerGrant, setFutprepStaffEmail } from "@/db/futprepOwner";
 import { bodyOf, readJson } from "@/lib/api/body";
 import { canSetMedicalSwitch } from "@/lib/futprepRoles";
+import { STAFF_PASSWORD_RULE } from "@/lib/staffPassword";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -30,7 +31,7 @@ async function requireManager() {
 const CEO_ONLY = "Only the CEO login can create or change a CEO login.";
 // The PortPass owner acts as the CEO here but never hands out logins,
 // PINs or the medical view: those stay with Futprep's own CEO login.
-const OWNER_REFUSED_LOGIN = "Signed in as the PortPass owner, you can't give a login or set a PIN. Ask Futprep's CEO.";
+const OWNER_REFUSED_LOGIN = "Signed in as the PortPass owner, you can't give a login or set a password. Ask Futprep's CEO.";
 const OWNER_REFUSED_EMAIL = "Signed in as the PortPass owner, you can't change a login's email: it decides who owns Futprep on PortPass. Ask Futprep's CEO.";
 const OWNER_REFUSED_MEDICAL ="Signed in as the PortPass owner, you can't change who sees medical details. Ask Futprep's CEO.";
 
@@ -49,7 +50,7 @@ function loginError(error: unknown, fallback: string) {
   if (message === "NAME_REQUIRED") return NextResponse.json({ error: "Enter a name." }, { status: 400 });
   if (message === "INVALID_ACCOUNT_KEY") return NextResponse.json({ error: "Account name must be 3-40 characters: lowercase letters, numbers, - or _." }, { status: 400 });
   if (message === "INVALID_ROLE") return NextResponse.json({ error: "Choose a valid role." }, { status: 400 });
-  if (message === "INVALID_PIN") return NextResponse.json({ error: "PIN must be at least 6 digits." }, { status: 400 });
+  if (message === "INVALID_PIN") return NextResponse.json({ error: STAFF_PASSWORD_RULE }, { status: 400 });
   if (message === "ACCOUNT_KEY_TAKEN") return NextResponse.json({ error: "That account name is taken." }, { status: 409 });
   if (message === "ROW_NOT_FOUND") return NextResponse.json({ error: "That person already has a login, or isn't on the team any more." }, { status: 404 });
   console.error("Futprep account error", error);

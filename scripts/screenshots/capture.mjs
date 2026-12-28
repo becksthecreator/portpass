@@ -188,7 +188,7 @@ const SHOTS = [
   // "add your weekly slots" prompt; the Team page's photo upload.
   ["brief16-coaches-own-prompt-375", "test-coach", "/futprep/coaches", ".coach-own-prompt"],
   ["brief16-team-photo-upload-375", "test-ceo", "/futprep/staff/team", ".team-photo-actions"],
-  // Brief 31 (A): Team with the red "No email" / "No PIN yet" chips, Staff
+  // Brief 31 (A): Team with the red "No email" / "No password yet" chips, Staff
   // accounts (owner button, medical switch, give a login), and the
   // registration record for an admin login without the medical switch.
   ["brief31-team-chips-375", "test-ceo", "/futprep/staff/team", ".flag-missing"],
@@ -587,6 +587,42 @@ try {
     ["owners-desk-375", "test-desk", "/futprep/staff/owners", ".owners-owes", null, acceptTodaysPrivate],
     ["owners-place-375", "test-ceo", `/futprep/staff/owners?place=${ownersField?.location_id ?? 0}`, ".owners-places", null, acceptTodaysPrivate],
     ["owners-ceo-1440", "test-ceo", "/futprep/staff/owners", ".owners-week", null, acceptTodaysPrivate],
+  );
+
+  // Staff passwords (28 Dec 2026, Bex via HQ): sign in, change password and
+  // the first (CEO) login, filled with a made-up TEST phrase in masked
+  // fields and never submitted. The first-login shots come last: they take
+  // the password off every TEST Futprep login on this throwaway stack so
+  // the setup form shows, and nothing runs after them.
+  const TEST_PASSWORD = "test harbour 2027";
+  const fillSignIn = async (page) => {
+    await page.locator('.staff-login-form input[autocomplete="username"]').fill("test-coach");
+    await page.locator('.staff-login-form input[type="password"]').fill(TEST_PASSWORD);
+  };
+  const fillChange = async (page) => {
+    const fields = page.locator('.change-pin-form input[type="password"]');
+    await fields.nth(0).fill("TEST-old-pin");
+    await fields.nth(1).fill(TEST_PASSWORD);
+    await fields.nth(2).fill(TEST_PASSWORD);
+  };
+  const fillFirstLogin = async (page) => {
+    const { data: org } = await supabase.from("organizations").select("id").eq("slug", "futprep").single();
+    const { error } = await supabase.from("staff_members").update({ pin_hash: null }).eq("organization_id", org.id).not("pin_hash", "is", null);
+    if (error) throw new Error(`Could not clear the TEST logins for the first-login shot: ${error.message}`);
+    await page.goto(page.url(), { waitUntil: "domcontentloaded", timeout: 60_000 });
+    const form = page.locator(".staff-login-form");
+    await form.locator("input").nth(0).fill("TEST — delete CEO");
+    await form.locator('input[autocomplete="username"]').fill("test-delete-ceo");
+    await form.locator('input[type="password"]').nth(0).fill(TEST_PASSWORD);
+    await form.locator('input[type="password"]').nth(1).fill(TEST_PASSWORD);
+  };
+  SHOTS.push(
+    ["staff-password-signin-375", "anon", "/futprep/staff/login", ".staff-login-form", null, fillSignIn],
+    ["staff-password-signin-1440", "anon", "/futprep/staff/login", ".staff-login-form", null, fillSignIn],
+    ["staff-password-change-375", "test-coach", "/futprep/staff/change-pin", ".change-pin-form", null, fillChange],
+    ["staff-password-change-1440", "test-coach", "/futprep/staff/change-pin", ".change-pin-form", null, fillChange],
+    ["staff-password-first-login-375", "admin", "/futprep/staff/login", ".staff-login-form", null, fillFirstLogin],
+    ["staff-password-first-login-1440", "admin", "/futprep/staff/login", ".staff-login-form", null, fillFirstLogin],
   );
 
   for (const [name, account, path, focus, press, act] of SHOTS) {
