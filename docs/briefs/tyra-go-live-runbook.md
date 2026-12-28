@@ -22,10 +22,13 @@ Run by HQ exactly as written at 9b67843. Engineering then re-read live (read-onl
 | 3 | Term inserted | 22 Jan to 30 Apr 2027, 160000, opens 14 Dec 2026 (05:00 UTC) |
 | 4 | Offering 123 updated | 40000 `per_month`, link `/education/tyras-tutoring/register?program=bgcse-biology-mastery-programme-2027` |
 | 5a | Brand colour | `#62078A` |
+| (pay) | `organizations.payment_methods` set to cash and bank transfer (Bex's decision, 28 Dec; set by HQ) | `["cash","bank_transfer"]`; still draft, unpublished, unclaimed |
+
+**That column does not reach her registration form.** The form takes its payment choices from the business's Get paid settings (`organization_payment_settings`: the methods chosen, plus bank name, account name and last 4 digits for bank transfer). `organizations.payment_methods` is read only by the shop pages, and Tyra has no shop. Org 13 has no Get paid settings row (checked read-only, 28 Dec). So her form still shows the heading "Payment" with "You pay Tyra's Tutoring and Success Center directly. They'll send you a payment request after you register." It asks no payment question. The Done screen still says "Tyra's Tutoring and Success Center will tell you how to pay." Saving Get paid also rewrites `organizations.payment_methods` to match, so HQ's value is replaced as soon as she saves. See step 8.
 
 **Still to do, each on its own yes:**
 - 5b: the logo.
-- The payment methods (issue 4).
+- 8: Get paid settings (issue 4), by Tyra after she claims, or by Bex on his yes.
 - 9: the claim link.
 - 10: Bex sends it to Tyra.
 - 11: Tyra claims.
@@ -33,7 +36,7 @@ Run by HQ exactly as written at 9b67843. Engineering then re-read live (read-onl
 - 11a: Bex checks the owner is Tyra, immediately before 12.
 - 12: Bex publishes.
 
-Org 13 is still a draft: unpublished, unclaimed, 0 members, 0 claim links, no logo, no payment methods. Do **not** run steps 1 to 5a again; each is written to do nothing if repeated, but there is no reason to.
+Org 13 is still a draft: unpublished, unclaimed, 0 members, 0 claim links, no logo, no Get paid settings (payment methods set on the business row only). Do **not** run steps 1 to 5a again; each is written to do nothing if repeated, but there is no reason to.
 
 ## Step 1: migration 0029 (lets a price be "per month")
 
@@ -205,7 +208,7 @@ From the live draft (read-only, 28 Dec) and the dry run's screenshots.
 1. **Pickup and health questions on an online class.** The form asks every parent for "Authorized pickup person(s) \*", plus an emergency contact, allergies, medications and photo consent. A pickup person makes no sense for an online class. It's a small code change (no pickup question when a class's location is Online), not done here, and needs its own PR.
 2. **Ages: settled.** All ages (Bex, 28 Dec). Step 2 writes 0 to 99, which the form shows as "All ages", and no date of birth is turned away. The form still says "Register your child." and asks for a parent, so an adult learner registers themselves as their own "parent". That's fine for a BGCSE class.
 3. **No grade or exam year.** The form asks for date of birth, not school year or BGCSE sitting. For an exam class, Tyra will likely want "School" and "Year / sitting BGCSE in". The form has no such field today; "Additional notes" is the only place a parent could write it. Adding a per-class question is a code change.
-4. **How to pay.** `payment_methods` is empty on her page, so the form asks no payment question. Her text says "paid directly to Tyra by wire transfer", and the class card names the bank. Set her methods to bank transfer (no card payments; Phase 2) and decide whether her page should name the bank.
+4. **How to pay: decided, not yet on the form.** Bex decided cash or bank transfer (28 Dec), with no card payments (Phase 2). The form reads Get paid settings, and she has none yet (step 8). Once Get paid has cash, and bank transfer with the bank name, account name and last 4 digits, the form shows "Payment method \*" with two choices, "Cash" ("Pay Tyra's Tutoring and Success Center in person.") and "Bank transfer" ("Transfer from your bank or its app."), and requires one ("Choose how you'll pay."). Choosing bank transfer shows a box with her bank details. The Done screen then says "Pay Tyra's Tutoring and Success Center in cash, in person." or "Transfer to {account name} at {bank name} (account ending {last 4})." Her own text says "paid directly to Tyra by wire transfer" and the class card names the bank. Still to decide: whether her page should name the bank.
 5. **WhatsApp.** A WhatsApp number is already saved on her business; no phone or email is. Confirm it's Tyra's own number and that she wants it shown, before it appears as a button.
 
 **Should fix**
@@ -219,7 +222,7 @@ From the live draft (read-only, 28 Dec) and the dry run's screenshots.
 **Known wording gaps (for Bex; code left as is)**
 
 11. **"Register your child."** The form's heading and its "Child full name" field assume a parent registering a child. An adult learner registers themselves as their own "parent" and "child". Bex decided to leave the code. Fixing it would mean a per-class "who's registering" setting.
-12. **"will tell you how to pay"** on Done, until payment methods are set (issue 4).
+12. **"will tell you how to pay"** on Done. Still open: it goes away once step 8 (Get paid settings) is done (issue 4).
 
 **Fine as it is**
 
@@ -275,7 +278,7 @@ Nothing below has been done. Each step is a separate yes.
 | 5 | Update her class card (step 4 SQL) | Bex | Offering 123 goes from $1,600 per term to $400 per month, with the register link | Nobody while it's a draft |
 | 6 | Brand colour #62078A (step 5a SQL) | Bex | `organizations.brand_color` | Nobody while it's a draft |
 | 7 | Logo (step 5b, in the app) | Bex or Tyra | `organizations.logo_url`, plus one file in storage | Nobody while it's a draft |
-| 8 | Payment methods: bank transfer (issue 4) | Tyra in Settings, or Bex | `organizations.payment_methods` | Nobody while it's a draft |
+| 8 | Get paid: cash, and bank transfer with bank name, account name and last 4 (issue 4) | Tyra, in her setup's Get paid step after she claims (she has the bank details); or Bex in Admin → Payments, on his yes | One `organization_payment_settings` row; it also rewrites `organizations.payment_methods` to match | Nobody while it's a draft; then every parent on the form and the Done screen |
 | 8a | Bex checks the preview and dashboard (step 5c) | Bex, signed in | Nothing | Bex only |
 | 9 | Make Tyra's claim link | Bex, Admin → Businesses | One `claim_links` row, valid 30 days. Sends nothing | Only whoever has the link |
 | 10 | Send the link to Tyra by WhatsApp | Bex, by hand | Nothing in PortPass | Tyra |
