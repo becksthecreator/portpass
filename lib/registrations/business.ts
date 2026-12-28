@@ -53,3 +53,11 @@ export type RegistrationPaymentMethod = "cash" | "bank_transfer";
 export function registrationMethods(accepted: readonly string[]): RegistrationPaymentMethod[] {
   return (["bank_transfer", "cash"] as const).filter((method) => accepted.includes(method));
 }
+
+// An online class has no pickup, so the business form doesn't ask for an
+// authorized pickup person and nothing is stored for it. "Online" is the
+// class's location, as the business wrote it ("Online", "Online (Zoom)").
+// Futprep's own forms never use this.
+export function isOnlineClass(location: string | null | undefined): boolean {
+  return /^online\b/i.test((location ?? "").trim());
+}

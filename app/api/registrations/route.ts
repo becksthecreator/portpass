@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
 import { bodyOf, readJson } from "@/lib/api/body";
-import { getProgramAudience, getRegistrationBusiness } from "@/db/registrationBusiness";
+import { getProgramRules, getRegistrationBusiness } from "@/db/registrationBusiness";
 import { createFutprepRegistration, type FutprepRegistrationInput } from "@/db/registrations";
 import { afterResponse } from "@/lib/afterResponse";
 import { cleanHost, isHeardAnswer } from "@/lib/attribution";
 import { clientIp, createRateLimiter } from "@/lib/auth/rateLimit";
 import { normalizePhoneE164 } from "@/lib/phone";
-import { CONSENT_VERSION_ADULT, CONSENT_VERSION_CHILD, GENERIC_REFERENCE_PREFIX, isAdultRegistration } from "@/lib/registrations/business";
+import { CONSENT_VERSION_ADULT, CONSENT_VERSION_CHILD, GENERIC_REFERENCE_PREFIX, isAdultRegistration, isOnlineClass } from "@/lib/registrations/business";
 import { sendRegistrationReceivedEmail } from "@/lib/registrations/email";
 
 // @public-route: registering for a business's class or camp needs no account.
@@ -72,9 +72,11 @@ export async function POST(request: Request) {
   if (!business) return refuse("This business isn't taking registrations on PortPass right now.", 404);
 
   const programSlug = clean(body, "programSlug");
-  const audience = programSlug ? await getProgramAudience(business.id, programSlug).catch(() => null) : null;
-  if (!audience) return refuse("Choose a valid class.");
-  const adult = isAdultRegistration(audience, body.participantIsAdult === true);
+  const rules = programSlug ? await getProgramRules(business.id, programSlug).catch(() => null) : null;
+  if (!rules) return refuse("Choose a valid class.");
+  const adult = isAdultRegistration(rules.audience, body.participantIsAdult === true);
+  // An online class has no pickup: not asked, not required, not kept.
+  const noPickup = adult || isOnlineClass(rules.location);
 
   const mode = body.mode === "waitlist" ? "waitlist" : "standard";
   const paymentFrequency = clean(body, "paymentFrequency") || (mode === "waitlist" ? "weekly" : "");
@@ -85,7 +87,7 @@ export async function POST(request: Request) {
 
   const required = adult
     ? ["parentName", "parentEmail", "parentPhone", "photoConsent", "signatureName"]
-    : ["parentName", "parentEmail", "parentPhone", "relationship", "childName", "childDob", "gender", "emergencyContactName", "emergencyContactPhone", "authorizedPickup", "photoConsent", "signatureName"];
+    : ["parentName", "parentEmail", "parentPhone", "relationship", "childName", "childDob", "gender", "emergencyContactName", "emergencyContactPhone", ...(noPickup ? [] : ["authorizedPickup"]), "photoConsent", "signatureName"];
   if (required.some((field) => !clean(body, field))) return refuse("Please complete all required fields.");
 
   const parentEmail = clean(body, "parentEmail");
@@ -115,7 +117,7 @@ export async function POST(request: Request) {
     medicalConditions: adult ? "" : clean(body, "medicalConditions"),
     medications: adult ? "" : clean(body, "medications"),
     specialNeeds: adult ? "" : clean(body, "specialNeeds"),
-    authorizedPickup: adult ? "" : clean(body, "authorizedPickup"),
+    authorizedPickup: noPickup ? "" : clean(body, "authorizedPickup"),
     additionalNotes: clean(body, "additionalNotes"),
     programSlug,
     participantIsAdult: adult,

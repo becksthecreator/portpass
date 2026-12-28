@@ -23,6 +23,7 @@ const KIDS = `test-delete-kids-${TAG}`;
 const ADULTS = `test-delete-adults-${TAG}`;
 const MIXED = `test-delete-mixed-${TAG}`;
 const SMALL = `test-delete-small-${TAG}`;
+const ONLINE = `test-delete-online-${TAG}`;
 let orgId = 0;
 let hiddenOrgId = 0;
 let ip = 0;
@@ -85,7 +86,7 @@ beforeAll(async () => {
   const program = (slug: string, audience: string, extra: Record<string, unknown> = {}) => ({ organization_id: orgId, slug, name: `TEST delete ${audience} class`, program_type: "term", audience, is_public: true, age_min: 4, age_max: 10, coed: true, location: "TEST studio", day_of_week: "Saturday", start_time: "10:00 AM", end_time: "11:00 AM", capacity: 12, active: true, ...extra });
   const { data: programs, error: programError } = await db
     .from("programs")
-    .insert([program(KIDS, "children"), program(ADULTS, "adults", { age_min: 18, age_max: 99 }), program(MIXED, "mixed", { age_min: 10, age_max: 99 }), program(SMALL, "adults", { capacity: 1, age_min: 18, age_max: 99 }), { ...program(`test-delete-hidden-${TAG}`, "adults"), organization_id: hiddenOrgId }])
+    .insert([program(KIDS, "children"), program(ADULTS, "adults", { age_min: 18, age_max: 99 }), program(MIXED, "mixed", { age_min: 10, age_max: 99 }), program(SMALL, "adults", { capacity: 1, age_min: 18, age_max: 99 }), program(ONLINE, "children", { location: "Online" }), { ...program(`test-delete-hidden-${TAG}`, "adults"), organization_id: hiddenOrgId }])
     .select("id");
   if (programError || !programs) throw new Error(`Could not seed the TEST programmes: ${programError?.message}`);
   const terms = await db.from("program_terms").insert(programs.map((p) => ({ program_id: p.id, name: "TEST term", start_date: day(-7), end_date: day(49), weekly_fee_cents: 2500, term_fee_cents: 18000, active: true })));
@@ -114,7 +115,7 @@ describe("registration for any business", () => {
     // The business's own transfer instructions never travel with the form.
     expect(JSON.stringify(business)).not.toContain(`ZZACCOUNT${TAG}`);
     const offers = await listFutprepOffers({ publicOnly: true, organizationId: orgId });
-    expect(offers.map((o) => [o.slug, o.audience]).sort()).toEqual([[ADULTS, "adults"], [KIDS, "children"], [MIXED, "mixed"], [SMALL, "adults"]].sort());
+    expect(offers.map((o) => [o.slug, o.audience]).sort()).toEqual([[ADULTS, "adults"], [KIDS, "children"], [MIXED, "mixed"], [ONLINE, "children"], [SMALL, "adults"]].sort());
     // Futprep's list is its own.
     expect((await listFutprepOffers({ publicOnly: true })).some((o) => o.slug === KIDS)).toBe(false);
   });
@@ -144,6 +145,19 @@ describe("registration for any business", () => {
     const mine = await listAccountBookings(payload.parentEmail);
     expect(mine.registrations).toHaveLength(1);
     expect(mine.registrations[0]).toMatchObject({ childFirstName: "Amara", reference: registration.referenceCode });
+  });
+
+  it("asks for an authorized pickup person on an in-person class, and neither asks nor keeps one on an online class", async () => {
+    expect((await post(childPayload({ authorizedPickup: "" }))).status).toBe(400);
+    const online = await post(childPayload({ programSlug: ONLINE, authorizedPickup: "" }));
+    expect(online.status).toBe(201);
+    const { registration } = (await online.json()) as { registration: { referenceCode: string } };
+    expect((await row(registration.referenceCode)).authorized_pickup).toBeNull();
+    // Whatever is sent for an online class, nothing is kept.
+    const sent = await post(childPayload({ programSlug: ONLINE, authorizedPickup: "ZZPICKUP" }));
+    expect(sent.status).toBe(201);
+    const second = (await sent.json()) as { registration: { referenceCode: string } };
+    expect((await row(second.registration.referenceCode)).authorized_pickup).toBeNull();
   });
 
   it("asks a parent for the child's details, and checks the child's age against the class", async () => {
