@@ -33,11 +33,11 @@
 .cl-dark .cl-label{color:var(--cl-accent)}
 
 /* 1. The hero, a poster. */
-.cl-hero{position:relative;display:flex;min-height:min(calc(100svh - 96px),960px);color:var(--cl-on-deep);background:var(--cl-deep);overflow:hidden}
+.cl-hero{position:relative;display:flex;min-height:min(calc(100svh - 104px),960px);color:var(--cl-on-deep);background:var(--cl-deep);overflow:hidden}
 .cl-hero::after{content:"";position:absolute;right:-12vw;top:-18vw;width:46vw;height:46vw;border-radius:50%;background:var(--cl-accent);opacity:.16;pointer-events:none}
 .cl-hero-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 30%}
 .cl-hero.has-photo::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(0deg,var(--cl-deep) 8%,color-mix(in srgb,var(--cl-deep) 70%,transparent) 55%,color-mix(in srgb,var(--cl-deep) 35%,transparent) 100%)}
-.cl-hero-inner{position:relative;z-index:2;width:100%;display:flex;flex-direction:column;padding-top:28px;padding-bottom:40px}
+.cl-hero-inner{position:relative;z-index:2;width:100%;display:flex;flex-direction:column;padding-top:40px;padding-bottom:48px}
 .cl-hero-top{display:flex;justify-content:space-between;align-items:flex-start;gap:24px;margin-bottom:auto;padding-bottom:28px}
 .cl-hero-brand{display:flex;align-items:center;gap:12px;font-weight:800;font-size:13px;letter-spacing:.16em;text-transform:uppercase;max-width:340px;line-height:1.3}
 .cl-hero-mark{height:48px;width:48px;flex:none;object-fit:contain;background:#fff;border-radius:10px;padding:4px}
@@ -49,7 +49,7 @@
 .cl-hero-foot p{margin:0;max-width:560px;font-size:19px;line-height:1.45;color:var(--cl-muted-on-deep)}
 
 /* 2. Fact tiles, a bento of unequal blocks. */
-.cl-tiles-sec{background:var(--cl-deep);padding:0 0 96px}
+.cl-tiles-sec{background:var(--cl-deep);padding:56px 0 96px;border-top:2px solid color-mix(in srgb,var(--cl-on-deep) 14%,transparent)}
 .cl-tiles{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
 .cl-tiles[data-count="6"]{grid-template-columns:repeat(12,minmax(0,1fr));grid-auto-rows:minmax(200px,auto)}
 .cl-tiles[data-count="6"] .cl-tile:nth-child(1){grid-column:span 3}
@@ -166,8 +166,9 @@
 @media (max-width:600px){
   .cl-wrap{padding:0 18px}
   .cl-sec{padding:64px 0}
-  .cl-hero{min-height:calc(100svh - 64px)}
-  .cl-hero-top{flex-direction:column;gap:18px;padding-bottom:32px}
+  .cl-hero{min-height:0}
+  .cl-hero-inner{padding-top:32px;padding-bottom:40px}
+  .cl-hero-top{flex-direction:column;gap:14px;margin-bottom:0;padding-bottom:28px}
   .cl-corners{text-align:left;font-size:12px}
   .cl-hero-brand{font-size:12px}
   .cl-hero-mark{height:40px;width:40px}

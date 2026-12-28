@@ -49,9 +49,12 @@ for (const width of [375, 1440]) {
   try {
     await page.goto(`${BASE}${PAGE}`, { waitUntil: "networkidle", timeout: 60_000 });
     // Step 5d: the classes layout in her colours, like Futprep's page.
+    // The headings are uppercased by CSS, so match without case. Step 5d sets
+    // theme.headline; her name stays at the top, by her logo.
     const hero = page.locator(".cl-hero h1");
-    // (The headings are uppercased by CSS, so match without case.)
-    if (!(await hero.count()) || !/tyra/i.test(await hero.innerText())) throw new Error("Her page should be the classes layout with her name in the hero.");
+    if (!(await hero.count()) || !/bgcse biology mastery/i.test(await hero.innerText())) throw new Error("Her page should be the classes layout with her headline in the hero.");
+    if (!/tyra/i.test((await page.locator(".cl-hero-brand").textContent()) ?? "")) throw new Error("Her name should be at the top of the hero.");
+    if (!(await page.locator(".cl-hero-mark").count())) throw new Error("Her logo should be at the top of the hero.");
     // textContent, not innerText: the poster type is uppercased by CSS.
     const text = async (selector) => ((await page.locator(selector).first().textContent()) ?? "").replace(/\s+/g, " ");
     const classCard = await text(".cl-class");

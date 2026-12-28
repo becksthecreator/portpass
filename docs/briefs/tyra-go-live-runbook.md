@@ -149,19 +149,19 @@ Tyra hasn't seen or confirmed the logo or colours yet (decision note). Bex shoul
 
 ## Step 5d: her page layout, like Futprep's in her colours (Bex, 28 Dec: "make tyras layout differen similar to futpreps but with her style and her color")
 
-Only after the PR that adds the classes layout (`feat/classes-layout`) has merged. Before that, Bex can see it on her draft without any change: `/business/tyras-tutoring/preview?layout=classes`. The layout is `app/_components/blocks/ClassesTemplate.tsx`: a dark purple first screen with her logo and name, the class card ("All ages", Online, up to 10, $400 a month · 4 months), what's included, how it works in three steps, about, and a closing Register button. `organizations.theme` gives the other four colours of her set; each is used only where text on it reads at AA (`lib/classesLayout.ts`). `background` is also read by her registration form, whose dark header turns from #62078A to #3D0B5C.
+Only after the PR that adds the classes layout (`feat/classes-layout`) has merged. Before that, Bex can see it on her draft without any change: `/business/tyras-tutoring/preview?layout=classes`. The layout is `app/_components/blocks/ClassesTemplate.tsx`, an editorial poster (Bex, 28 Dec: "its to basic"): a giant headline on dark purple with her logo and name small at the top, fact tiles (Fri 5–7 pm, 22 Jan → 30 Apr, 14 classes, 10 seats, $400 a month, All ages), the class, what's included as stacked tabs, how it works in three big numbers, the term as a timetable with Good Friday marked "No class", about, and a closing poster with the Register button. `theme.headline` is the hero's statement (up to 80 characters; a word between *asterisks* is set in pink): HQ suggests "BGCSE Biology *Mastery*", for Bex to confirm; without it the hero is her business name. `theme.closing` can replace "Register now." (up to 40). `organizations.theme` gives the other four colours of her set; each is used only where text on it reads at AA (`lib/classesLayout.ts`). `background` is also read by her registration form, whose dark header turns from #62078A to #3D0B5C.
 
 ```sql
 -- step 5d: change
-update public.organizations set identity_layout = 'classes', theme = coalesce(theme, '{}'::jsonb) || '{"background":"#3D0B5C","accent":"#F7A3A0","accentDark":"#B03A48","paper":"#FAF4EE"}'::jsonb where slug = 'tyras-tutoring';
+update public.organizations set identity_layout = 'classes', theme = coalesce(theme, '{}'::jsonb) || '{"background":"#3D0B5C","accent":"#F7A3A0","accentDark":"#B03A48","paper":"#FAF4EE","headline":"BGCSE Biology *Mastery*"}'::jsonb where slug = 'tyras-tutoring';
 ```
 
 ```sql
--- step 5d: check (expect: classes, #3D0B5C, #F7A3A0, #B03A48, #FAF4EE)
-select identity_layout, theme->>'background', theme->>'accent', theme->>'accentDark', theme->>'paper' from public.organizations where slug = 'tyras-tutoring';
+-- step 5d: check (expect: classes, #3D0B5C, #F7A3A0, #B03A48, #FAF4EE, BGCSE Biology *Mastery*)
+select identity_layout, theme->>'background', theme->>'accent', theme->>'accentDark', theme->>'paper', theme->>'headline' from public.organizations where slug = 'tyras-tutoring';
 ```
 
-To undo: `update public.organizations set identity_layout = null where slug = 'tyras-tutoring';` (the theme colours can stay; the shared template reads only `background`).
+To undo: `update public.organizations set identity_layout = null where slug = 'tyras-tutoring';` (the theme keys can stay; the shared template reads only `background`).
 
 ## Step 5c: Bex checks, any time before publishing (Bex, 28 Dec)
 
