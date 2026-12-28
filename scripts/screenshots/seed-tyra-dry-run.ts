@@ -37,6 +37,8 @@ async function main() {
       one_liner: "BGCSE Biology Mastery 2027 · Online Fridays, 5–7 pm · B$400/month for 4 months",
       description: DESCRIPTION,
       brand_color: "#14303d",
+      // A TEST stand-in mark (not her logo) so the shots show where a logo sits.
+      logo_url: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%2362078A'/%3E%3Ctext x='32' y='43' font-family='Arial' font-weight='700' font-size='28' fill='%23F7A3A0' text-anchor='middle'%3ETT%3C/text%3E%3C/svg%3E",
       payment_methods: [],
     })
     .select("id")

@@ -14,11 +14,12 @@ import { directoryHref, ownPageElsewhere } from "@/app/_components/blocks/direct
 import { businessDescription, businessTitle, sectionDescription, sectionTitle } from "@/lib/seo/titles";
 import { SiteFooter } from "@/app/_components/SiteFooter";
 import { SiteHeader } from "@/app/_components/SiteHeader";
-import { bizDisplay, ppSans } from "@/app/fonts";
+import { bizDisplay, ppDisplay, ppSans } from "@/app/fonts";
 import { listSections } from "@/db/categories";
 import { getOrganizationListingBySlug } from "@/db/organizations";
 import { listFutprepOffers } from "@/db/registrations";
-import { futprepTermPrices } from "@/db/futprepTermPrices";
+import { futprepOpenProgrammes, futprepTermPrices, termPricesOf } from "@/db/futprepTermPrices";
+import { classFactsOf, isClassesLayout } from "@/lib/classesLayout";
 import { mayBeClass, termBadge, withTermPrices } from "@/lib/futprepTermPrices";
 import { BOOKING_EXCLUDED_SLUGS } from "@/lib/bookings/rules";
 
@@ -46,14 +47,21 @@ async function resolve(category: string, slug: string) {
   const found = sectionForPath(await listSections({ includeHidden: true }).catch(() => []), category, slug);
   if (!found) return null;
   const { section, subcategory } = found;
-  if (subcategory) return { section, subcategory, listing: null, badge: undefined };
+  if (subcategory) return { section, subcategory, listing: null, badge: undefined, classFacts: undefined };
   const listing = await getOrganizationListingBySlug(slug).catch(() => null);
   if (!listing || listing.organization.primaryCategory !== category) return null;
   if (listing.organization.status !== "live" && listing.organization.status !== "approved") return null;
   // A class's price and dates come from its open term, as the register
   // form charges them (lib/futprepTermPrices.ts), and the term is the page's badge.
+  // The classes layout also says who each class is for and whether it's
+  // online, from the same open classes (lib/classesLayout.ts).
+  if (isClassesLayout(listing.organization.identityLayout)) {
+    const open = await futprepOpenProgrammes(listing.organization.id);
+    const classTerms = termPricesOf(open);
+    return { section, subcategory: null, listing: withTermPrices(listing, classTerms), badge: classTerms.length ? termBadge(classTerms) : undefined, classFacts: classFactsOf(open) };
+  }
   const terms = listing.offerings.some(mayBeClass) ? await futprepTermPrices(listing.organization.id) : [];
-  return { section, subcategory: null, listing: withTermPrices(listing, terms), badge: terms.length ? termBadge(terms) : undefined };
+  return { section, subcategory: null, listing: withTermPrices(listing, terms), badge: terms.length ? termBadge(terms) : undefined, classFacts: undefined };
 }
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
@@ -110,8 +118,11 @@ export default async function SectionSlugPage({ params }: { params: Params }) {
   // since 10 Dec, so /weddings/bahamas-weddings would otherwise be a copy).
   const elsewhere = ownPageElsewhere(listing.organization.slug, listing.organization.primaryCategory, `/${category}/${slug}`);
   if (elsewhere) permanentRedirect(elsewhere);
+  // The classes layout keeps PortPass's Archivo headings; the shared
+  // template keeps its serif (app/fonts.ts).
+  const display = isClassesLayout(listing.organization.identityLayout) ? ppDisplay : bizDisplay;
   return (
-    <div className={`${bizDisplay.variable} ${ppSans.variable}`}>
+    <div className={`${display.variable} ${ppSans.variable}`}>
       <JsonLd data={listingJsonLd(listing, directoryHref(listing.organization.slug, listing.organization.primaryCategory))} />
       <SiteHeader breadcrumb={[...(resolved.section.isVisible ? [{ label: resolved.section.name, href: `/${category}` }] : []), { label: listing.organization.name, href: `/${category}/${slug}` }]} />
       <OrganizationTemplate
@@ -121,6 +132,7 @@ export default async function SectionSlugPage({ params }: { params: Params }) {
         // private-session requests stay as they are.
         bookBase={BOOKING_EXCLUDED_SLUGS.includes(slug) ? null : `/${category}/${slug}`}
         badge={resolved.badge}
+        classFacts={resolved.classFacts}
       />
       <RelatedInSection section={category} sectionName={resolved.section.name} exceptSlug={slug} />
       <InOurGuides organizationSlug={slug} />

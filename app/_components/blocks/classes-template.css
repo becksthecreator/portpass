@@ -1,0 +1,200 @@
+/* The "classes" layout (ClassesTemplate.tsx): an editorial poster page in
+   the business's own colours (lib/classesLayout.ts sets the --cl-* tokens,
+   each text pair checked at AA). About 60% dark ground, 30% paper, 10%
+   accent. Type carries it: PortPass's Archivo, condensed and heavy, set
+   very large with clamp() so it fills a desk screen and still fits a phone
+   without breaking words. Flat colour blocks, no card shadows. Motion: the
+   hero enters once, blocks slide in as they scroll into view
+   (ClassesReveal.tsx), buttons step and press; none of it under reduced
+   motion. Scoped to .cl. */
+.cl{color:var(--cl-on-paper);background:var(--cl-paper);font-family:var(--font-pp-sans),Inter,system-ui,sans-serif;overflow-x:clip}
+.cl h1,.cl h2,.cl h3,.cl-display,.cl-poster{font-family:var(--font-pp-display),Archivo,sans-serif;font-stretch:62%;font-weight:900;text-transform:uppercase;margin:0;overflow-wrap:normal;word-break:normal;hyphens:none}
+.cl em{font-style:normal}
+.cl-wrap{max-width:1280px;margin:0 auto;padding:0 32px}
+
+/* Buttons: the brand colour, an accent edge so it stands out on the dark
+   ground, a step up on hover and a press on click. */
+.cl-btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;background:var(--cl-button);color:var(--cl-on-button);font-weight:800;font-size:16px;letter-spacing:.02em;padding:14px 26px;border-radius:999px;border:2px solid var(--cl-accent);white-space:nowrap;text-decoration:none;cursor:pointer;font-family:inherit;transition:transform .16s ease,box-shadow .16s ease}
+.cl-btn:hover{transform:translateY(-3px);box-shadow:0 4px 0 var(--cl-accent)}
+.cl-btn:active{transform:translateY(0);box-shadow:0 0 0 var(--cl-accent)}
+.cl-btn:focus-visible{outline:3px solid var(--cl-accent);outline-offset:4px}
+.cl-btn-ghost{background:transparent;color:inherit;border-color:currentColor}
+.cl-chip{display:inline-flex;align-items:center;gap:8px;align-self:flex-start;font-weight:700;font-size:14px;padding:7px 14px;border-radius:40px;border:1px solid color-mix(in srgb,var(--cl-on-deep) 35%,transparent);color:var(--cl-on-deep);margin-bottom:22px}
+.cl-chip::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--cl-accent)}
+
+.cl-label{display:flex;align-items:center;gap:12px;margin:0;font-weight:800;font-size:13px;letter-spacing:.2em;text-transform:uppercase;color:var(--cl-accent-on-paper)}
+.cl-label::before{content:"";width:28px;height:3px;background:currentColor}
+.cl-display{font-size:clamp(44px,7.4vw,120px);line-height:.9;letter-spacing:-.01em;margin:14px 0 clamp(44px,5vw,72px);text-wrap:balance}
+.cl h2.cl-label-lead{font-family:inherit;font-stretch:normal;font-size:13px;line-height:1.4;margin:0 0 28px}
+.cl-paper .cl-display em{color:var(--cl-accent-on-paper)}
+.cl-dark .cl-display em,.cl-hero em,.cl-last em{color:var(--cl-accent)}
+.cl-sec{padding:96px 0}
+.cl-paper{background:var(--cl-paper);color:var(--cl-on-paper)}
+.cl-dark{background:var(--cl-deep);color:var(--cl-on-deep)}
+.cl-dark .cl-label{color:var(--cl-accent)}
+
+/* 1. The hero, a poster. */
+.cl-hero{position:relative;display:flex;min-height:min(calc(100svh - 104px),960px);color:var(--cl-on-deep);background:var(--cl-deep);overflow:hidden}
+.cl-hero::after{content:"";position:absolute;right:-12vw;top:-18vw;width:46vw;height:46vw;border-radius:50%;background:var(--cl-accent);opacity:.16;pointer-events:none}
+.cl-hero-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 30%}
+.cl-hero.has-photo::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(0deg,var(--cl-deep) 8%,color-mix(in srgb,var(--cl-deep) 70%,transparent) 55%,color-mix(in srgb,var(--cl-deep) 35%,transparent) 100%)}
+.cl-hero-inner{position:relative;z-index:2;width:100%;display:flex;flex-direction:column;padding-top:40px;padding-bottom:48px}
+.cl-hero-top{display:flex;justify-content:space-between;align-items:flex-start;gap:24px;margin-bottom:auto;padding-bottom:28px}
+.cl-hero-brand{display:flex;align-items:center;gap:12px;font-weight:800;font-size:13px;letter-spacing:.16em;text-transform:uppercase;max-width:340px;line-height:1.3}
+.cl-hero-mark{height:48px;width:48px;flex:none;object-fit:contain;background:#fff;border-radius:10px;padding:4px}
+.cl-corners{list-style:none;margin:0;padding:0;text-align:right;font-weight:800;font-size:13px;letter-spacing:.16em;text-transform:uppercase;line-height:1.9;color:var(--cl-muted-on-deep)}
+.cl-corners li:first-child{color:var(--cl-accent)}
+.cl-poster{font-size:clamp(58px,min(11.5vw,19svh),210px);line-height:.8;letter-spacing:-.02em}
+.cl-hero .cl-poster{max-width:14ch}
+.cl-hero-foot{display:flex;justify-content:space-between;align-items:flex-end;gap:24px 40px;flex-wrap:wrap;margin-top:28px;padding-top:20px;border-top:2px solid color-mix(in srgb,var(--cl-on-deep) 28%,transparent)}
+.cl-hero-foot p{margin:0;max-width:560px;font-size:19px;line-height:1.45;color:var(--cl-muted-on-deep)}
+
+/* 2. Fact tiles, a bento of unequal blocks. */
+.cl-tiles-sec{background:var(--cl-deep);padding:56px 0 96px;border-top:2px solid color-mix(in srgb,var(--cl-on-deep) 14%,transparent)}
+.cl-tiles{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.cl-tiles[data-count="6"]{grid-template-columns:repeat(12,minmax(0,1fr));grid-auto-rows:minmax(200px,auto)}
+.cl-tiles[data-count="6"] .cl-tile:nth-child(1){grid-column:span 3}
+.cl-tiles[data-count="6"] .cl-tile:nth-child(2){grid-column:span 5}
+.cl-tiles[data-count="6"] .cl-tile:nth-child(3){grid-column:span 4}
+.cl-tiles[data-count="6"] .cl-tile:nth-child(4){grid-column:span 3}
+.cl-tiles[data-count="6"] .cl-tile:nth-child(5){grid-column:span 5}
+.cl-tiles[data-count="6"] .cl-tile:nth-child(6){grid-column:span 4}
+.cl-tile{display:flex;flex-direction:column;justify-content:space-between;gap:18px;min-height:200px;padding:26px 26px 22px;border-radius:22px}
+.cl-tile b{font-family:var(--font-pp-display),Archivo,sans-serif;font-stretch:62%;font-weight:900;text-transform:uppercase;font-size:clamp(46px,6.2vw,104px);line-height:.84;letter-spacing:-.01em}
+.cl-tile span{font-weight:800;font-size:13px;letter-spacing:.16em;text-transform:uppercase}
+.cl-tile b[data-long]{font-size:clamp(38px,4.3vw,72px);white-space:nowrap}
+.cl-tile.is-accent{background:var(--cl-accent);color:var(--cl-on-accent)}
+.cl-tile.is-paper{background:var(--cl-paper);color:var(--cl-on-paper)}
+.cl-tile.is-paper span{color:var(--cl-accent-on-paper)}
+.cl-tile.is-deep{background:var(--cl-deep);color:var(--cl-on-deep);border:2px solid color-mix(in srgb,var(--cl-on-deep) 26%,transparent)}
+.cl-tile.is-deep span{color:var(--cl-accent)}
+
+/* The class itself: flat, ruled, editorial. */
+.cl-classes{display:grid;gap:28px}
+.cl-class{border-top:4px solid var(--cl-on-paper);padding-top:26px}
+.cl-class h3{font-size:clamp(30px,3.6vw,52px);line-height:.9;margin-bottom:18px}
+.cl-class-img{display:block;width:100%;max-height:420px;object-fit:cover;border-radius:18px;margin-bottom:22px}
+.cl-class dl{margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:22px 32px}
+.cl-class dt{font-weight:800;font-size:13px;letter-spacing:.18em;text-transform:uppercase;color:var(--cl-accent-on-paper);margin-bottom:6px}
+.cl-class dd{margin:0;font-size:18px;line-height:1.4;font-weight:600}
+.cl-class-foot{display:flex;justify-content:space-between;align-items:center;gap:18px 32px;flex-wrap:wrap;margin-top:32px;padding-top:24px;border-top:1px solid color-mix(in srgb,var(--cl-on-paper) 20%,transparent)}
+.cl-class-foot b{font-family:var(--font-pp-display),Archivo,sans-serif;font-stretch:62%;font-weight:900;text-transform:uppercase;font-size:clamp(34px,4.6vw,68px);line-height:.9}
+
+/* 3. What's included: stacked folder tabs, each one over the last. */
+.cl-included{padding-top:24px}
+.cl-folders{list-style:none;margin:0;padding:32px 0 0;max-width:980px}
+.cl-folder{position:relative;display:flex;align-items:baseline;gap:22px;padding:30px 32px 46px;margin-top:-18px;border-radius:0 18px 0 0;transition:transform .25s ease}
+.cl-folder::before{content:"";position:absolute;left:0;top:-22px;width:34%;height:24px;border-radius:14px 14px 0 0;background:inherit}
+.cl-folder:nth-child(3n+2)::before{left:33%}
+.cl-folder:nth-child(3n)::before{left:66%}
+.cl-folder:first-child{margin-top:0}
+.cl-folder:last-child{padding-bottom:32px;border-radius:0 18px 18px 18px}
+.cl-folder:hover{transform:translateY(-10px)}
+.cl-folder-n{flex:none;font-family:var(--font-pp-display),Archivo,sans-serif;font-stretch:62%;font-weight:900;font-size:28px;line-height:1}
+.cl-folder-text{font-family:var(--font-pp-display),Archivo,sans-serif;font-stretch:75%;font-weight:800;text-transform:uppercase;font-size:clamp(22px,2.7vw,38px);line-height:1}
+.cl-folder.is-paper{background:#fff;color:var(--cl-on-paper);box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--cl-on-paper) 14%,transparent)}
+.cl-folder.is-paper .cl-folder-n{color:var(--cl-accent-on-paper)}
+.cl-folder.is-accent{background:var(--cl-accent);color:var(--cl-on-accent)}
+.cl-folder.is-deep{background:var(--cl-deep);color:var(--cl-on-deep)}
+.cl-folder.is-deep .cl-folder-n{color:var(--cl-accent)}
+
+/* 4. How it works: big numerals. */
+.cl-steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:40px}
+.cl-steps li{border-top:2px solid color-mix(in srgb,var(--cl-on-deep) 26%,transparent);padding-top:18px}
+.cl-step-n{display:block;font-family:var(--font-pp-display),Archivo,sans-serif;font-stretch:62%;font-weight:900;font-size:clamp(110px,13vw,220px);line-height:.78;color:var(--cl-accent);margin-bottom:22px}
+.cl-steps b{display:block;font-size:22px;line-height:1.25;margin-bottom:8px}
+.cl-steps p{margin:0;font-size:17px;line-height:1.5;color:var(--cl-muted-on-deep)}
+
+/* 5. The term as a timetable. */
+.cl-timetable{background:var(--cl-deep);color:var(--cl-on-deep);border-radius:26px;padding:30px 32px 18px}
+.cl-timetable-head{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;padding-bottom:18px;border-bottom:2px solid var(--cl-accent);font-family:var(--font-pp-display),Archivo,sans-serif;font-stretch:62%;font-weight:900;text-transform:uppercase;font-size:clamp(28px,3vw,44px);line-height:1}
+.cl-timetable-head span:last-child{color:var(--cl-accent)}
+.cl-timetable ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}
+.cl-timetable li{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 12px;padding:16px 8px 16px 0;border-bottom:1px solid color-mix(in srgb,var(--cl-on-deep) 16%,transparent)}
+.cl-tt-n{font-family:var(--font-pp-display),Archivo,sans-serif;font-stretch:62%;font-weight:900;font-size:30px;line-height:1;color:var(--cl-accent);min-width:34px}
+.cl-tt-date{font-weight:700;font-size:16px}
+.cl-timetable li.is-off .cl-tt-date{text-decoration:line-through;text-decoration-thickness:2px;color:var(--cl-muted-on-deep)}
+.cl-tt-off{flex-basis:100%;padding-left:46px;font-weight:800;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--cl-accent)}
+
+/* 6. About as statement tiles. */
+.cl-about{padding-top:24px}
+.cl-statements{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+.cl-statements[data-count="2"]{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+.cl-statement{margin:0;padding:34px;border-radius:22px;font-size:clamp(19px,1.7vw,24px);line-height:1.45;font-weight:600}
+.cl-statement p{margin:0}
+.cl-statement h3{font-size:30px;margin-bottom:12px}
+.cl-statement.is-deep{background:var(--cl-deep);color:var(--cl-on-deep)}
+.cl-statement.is-accent{background:var(--cl-accent);color:var(--cl-on-accent)}
+.cl-statement.is-paper{background:#fff;color:var(--cl-on-paper);box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--cl-on-paper) 14%,transparent)}
+.cl-faqs{padding:24px 0 72px;background:var(--cl-paper)}
+
+/* 7. The close, a poster. */
+.cl-last{background:var(--cl-deep);color:var(--cl-on-deep);padding:110px 0 120px;position:relative;overflow:hidden}
+.cl-last::before{content:"";position:absolute;left:-10vw;bottom:-20vw;width:40vw;height:40vw;border-radius:50%;background:var(--cl-accent);opacity:.14;pointer-events:none}
+.cl-last-inner{position:relative;display:grid;grid-template-columns:minmax(0,1.6fr) minmax(260px,1fr);gap:40px 64px;align-items:end}
+.cl-last .cl-poster{font-size:clamp(62px,11vw,196px)}
+.cl-last-side ul{list-style:none;margin:0 0 28px;padding:0;display:grid;gap:10px;font-size:17px;color:var(--cl-muted-on-deep)}
+.cl-last-side ul b{color:var(--cl-accent);font-family:var(--font-pp-display),Archivo,sans-serif;font-stretch:62%;font-weight:900;font-size:40px;line-height:1;margin-right:6px;text-transform:uppercase}
+.cl-cta{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+
+/* Motion. */
+@media (prefers-reduced-motion:no-preference){
+  .cl-rise{animation:cl-rise .8s cubic-bezier(.2,.75,.2,1) both}
+  .cl-hero-inner>.cl-poster{animation-delay:.08s}
+  .cl-hero-inner>.cl-hero-foot{animation-delay:.2s}
+  .cl-in{transition:opacity .7s cubic-bezier(.2,.75,.2,1),transform .7s cubic-bezier(.2,.75,.2,1)}
+  .cl.cl-js .cl-in:not(.is-in){opacity:0;transform:translateY(34px)}
+  .cl-in:nth-child(2){transition-delay:.07s}
+  .cl-in:nth-child(3){transition-delay:.14s}
+  .cl-in:nth-child(4){transition-delay:.21s}
+  .cl-in:nth-child(5){transition-delay:.28s}
+  .cl-in:nth-child(6){transition-delay:.35s}
+  .cl-folder.is-in:hover{transform:translateY(-10px);transition-delay:0s}
+}
+@keyframes cl-rise{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){
+  .cl-btn,.cl-folder{transition:none}
+  .cl-btn:hover,.cl-folder:hover{transform:none}
+}
+
+@media (max-width:900px){
+  .cl-tiles[data-count="6"]{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(150px,auto);grid-auto-flow:dense}
+  .cl-tiles[data-count="6"] .cl-tile:nth-child(n){grid-column:span 1}
+  .cl-tiles[data-count="6"] .cl-tile:nth-child(2),.cl-tiles[data-count="6"] .cl-tile:nth-child(5){grid-column:span 2}
+  .cl-steps{grid-template-columns:1fr;gap:28px}
+  .cl-last-inner{grid-template-columns:1fr}
+  .cl-statements[data-count="2"]{grid-template-columns:1fr}
+}
+@media (max-width:600px){
+  .cl-wrap{padding:0 18px}
+  .cl-sec{padding:64px 0}
+  .cl-hero{min-height:0}
+  .cl-hero-inner{padding-top:32px;padding-bottom:40px}
+  .cl-hero-top{flex-direction:column;gap:14px;margin-bottom:0;padding-bottom:28px}
+  .cl-corners{text-align:left;font-size:12px}
+  .cl-hero-brand{font-size:12px}
+  .cl-hero-mark{height:40px;width:40px}
+  .cl-poster{font-size:clamp(50px,15.5vw,96px)}
+  .cl-hero-foot p{font-size:17px}
+  .cl-hero-foot .cl-btn{width:100%}
+  .cl-tiles-sec{padding-bottom:64px}
+  .cl-tile{min-height:150px;padding:20px 18px 18px;border-radius:18px}
+  .cl-tile b{font-size:clamp(40px,12vw,64px)}
+  .cl-tile span{font-size:12px}
+  .cl-class dd{font-size:17px}
+  .cl-class-foot .cl-btn{width:100%}
+  .cl-folder{padding:24px 20px 40px;gap:14px}
+  .cl-folder::before{width:42%;height:20px;top:-19px}
+  .cl-folder:nth-child(3n+2)::before{left:29%}
+  .cl-folder:nth-child(3n)::before{left:58%}
+  .cl-folder-n{font-size:22px}
+  .cl-timetable{padding:22px 18px 10px;border-radius:20px}
+  .cl-timetable ol{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cl-tt-n{font-size:24px;min-width:28px}
+  .cl-tt-date{font-size:15px}
+  .cl-tt-off{padding-left:0}
+  .cl-statement{padding:24px;font-size:18px}
+  .cl-last{padding:72px 0 84px}
+  .cl-last .cl-poster{font-size:clamp(56px,17vw,104px)}
+  .cl-btn{font-size:16px}
+}

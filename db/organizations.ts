@@ -496,7 +496,7 @@ export type Organization = {
   brandColor: string | null;
   logoUrl: string | null;
   customDomain: string | null;
-  identityLayout: "overlay" | "split" | null;
+  identityLayout: "overlay" | "split" | "classes" | null;
   reviewsUrl: string | null;
   reviewsPlatform: string | null;
   whatsappE164: string | null;
@@ -565,7 +565,7 @@ function toListingOrganization(row: Record<string, unknown>): Organization {
     brandColor: row.brand_color as string | null,
     logoUrl: row.logo_url as string | null,
     customDomain: row.custom_domain as string | null,
-    identityLayout: (row.identity_layout as "overlay" | "split" | null) ?? null,
+    identityLayout: (row.identity_layout as "overlay" | "split" | "classes" | null) ?? null,
     reviewsUrl: row.reviews_url as string | null,
     reviewsPlatform: row.reviews_platform as string | null,
     whatsappE164: (row.whatsapp_e164 as string | null) ?? null,

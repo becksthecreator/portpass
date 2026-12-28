@@ -14,6 +14,8 @@ import { directoryHref } from "./directoryHref";
 import { formatAgeRange } from "./format";
 import { MemberPerkStrip } from "../perks/MemberPerkStrip";
 import { InterestForm } from "../InterestForm";
+import { ClassesTemplate } from "./ClassesTemplate";
+import { isClassesLayout, type ClassFacts } from "@/lib/classesLayout";
 import { bookPath, isBookable } from "@/lib/bookings/rules";
 import { businessTheme, themeVars } from "@/lib/businessTheme";
 import { isInterestCategory, type InterestCategory } from "@/lib/interestCategories";
@@ -40,7 +42,11 @@ import "./brand-theme.css";
 // goes to `${bookBase}/book?offering=<slug>`. Only the public page of a
 // live business passes it; a preview or the demo doesn't.
 // `badge`: a line above the name (IdentityBlock); none when left out.
-export function OrganizationTemplate({ listing, enquiryForm = true, registerHref = null, share = true, bookBase = null, badge }: { listing: OrganizationListing; enquiryForm?: boolean; registerHref?: string | null; share?: boolean; bookBase?: string | null; badge?: string | null }) {
+// `layout`/`classFacts`: a business whose row says identity_layout =
+// 'classes' (or a preview trying it) gets the classes layout instead
+// (ClassesTemplate.tsx); every other page is drawn exactly as before.
+export function OrganizationTemplate({ listing, enquiryForm = true, registerHref = null, share = true, bookBase = null, badge, layout, classFacts }: { listing: OrganizationListing; enquiryForm?: boolean; registerHref?: string | null; share?: boolean; bookBase?: string | null; badge?: string | null; layout?: string | null; classFacts?: Record<string, ClassFacts> }) {
+  if (isClassesLayout(layout ?? listing.organization.identityLayout)) return <ClassesTemplate listing={listing} facts={classFacts} registerHref={registerHref} badge={badge} />;
   const { organization: org, offerings, images, faqs } = listing;
 
   const practicalFacts = offerings
@@ -63,7 +69,7 @@ export function OrganizationTemplate({ listing, enquiryForm = true, registerHref
         tagline={org.oneLiner}
         badge={badge}
         heroImageUrl={org.heroImageUrl}
-        layout={org.identityLayout ?? "overlay"}
+        layout={org.identityLayout === "split" ? "split" : "overlay"}
         logoUrl={org.logoUrl}
         brandHeader
       />

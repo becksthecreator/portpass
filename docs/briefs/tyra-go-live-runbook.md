@@ -79,13 +79,13 @@ where o.slug = 'tyras-tutoring' and p.slug = 'bgcse-biology-mastery-programme-20
 
 Term fee 1600 (160000 cents), weekly fee blank (0, so the form offers no weekly plan), 22 January to 30 April 2027. Registration opens and closes as her page says: 14 December 2026 to 18 January 2027, Nassau time. The open date has already passed, so **registration is open as soon as Bex publishes**. Bex has asked for that: all ages, open on publish (28 Dec). Leave this date as it is.
 
-Good Friday is 26 March 2027, one of the 15 class Fridays. If Tyra won't teach that day, add `break_dates = array['2027-03-26']::date[]` once she says so. It is not set here.
+Good Friday, 26 March 2027, is a break: 15 Fridays, 14 classes. The live term already has it (HQ, 28 Dec); the insert below carries it so a fresh run matches.
 
 ```sql
 -- step 3: change
-insert into public.program_terms (program_id, name, start_date, end_date, weekly_fee_cents, term_fee_cents, registration_fee_cents, active, registration_opens_at, registration_closes_at)
+insert into public.program_terms (program_id, name, start_date, end_date, weekly_fee_cents, term_fee_cents, registration_fee_cents, active, registration_opens_at, registration_closes_at, break_dates)
 select p.id, 'January to April 2027', date '2027-01-22', date '2027-04-30', 0, 160000, 0, true,
-       timestamptz '2026-12-14 00:00:00-05', timestamptz '2027-01-18 23:59:59-05'
+       timestamptz '2026-12-14 00:00:00-05', timestamptz '2027-01-18 23:59:59-05', array['2027-03-26']::date[]
 from public.programs p join public.organizations o on o.id = p.organization_id
 where o.slug = 'tyras-tutoring' and p.slug = 'bgcse-biology-mastery-programme-2027'
   and not exists (select 1 from public.program_terms t where t.program_id = p.id and t.start_date = date '2027-01-22');
@@ -146,6 +146,22 @@ select logo_url is not null as has_logo from public.organizations where slug = '
 ```
 
 Tyra hasn't seen or confirmed the logo or colours yet (decision note). Bex should show her before publishing.
+
+## Step 5d: her page layout, like Futprep's in her colours (Bex, 28 Dec: "make tyras layout differen similar to futpreps but with her style and her color")
+
+Only after the PR that adds the classes layout (`feat/classes-layout`) has merged. Before that, Bex can see it on her draft without any change: `/business/tyras-tutoring/preview?layout=classes`. The layout is `app/_components/blocks/ClassesTemplate.tsx`, an editorial poster (Bex, 28 Dec: "its to basic"): a giant headline on dark purple with her logo and name small at the top, fact tiles (Fri 5–7 pm, 22 Jan → 30 Apr, 14 classes, 10 seats, $400 a month, All ages), the class, what's included as stacked tabs, how it works in three big numbers, the term as a timetable with Good Friday marked "No class", about, and a closing poster with the Register button. `theme.headline` is the hero's statement (up to 80 characters; a word between *asterisks* is set in pink): HQ suggests "BGCSE Biology *Mastery*", for Bex to confirm; without it the hero is her business name. `theme.closing` can replace "Register now." (up to 40). `organizations.theme` gives the other four colours of her set; each is used only where text on it reads at AA (`lib/classesLayout.ts`). `background` is also read by her registration form, whose dark header turns from #62078A to #3D0B5C.
+
+```sql
+-- step 5d: change
+update public.organizations set identity_layout = 'classes', theme = coalesce(theme, '{}'::jsonb) || '{"background":"#3D0B5C","accent":"#F7A3A0","accentDark":"#B03A48","paper":"#FAF4EE","headline":"BGCSE Biology *Mastery*"}'::jsonb where slug = 'tyras-tutoring';
+```
+
+```sql
+-- step 5d: check (expect: classes, #3D0B5C, #F7A3A0, #B03A48, #FAF4EE, BGCSE Biology *Mastery*)
+select identity_layout, theme->>'background', theme->>'accent', theme->>'accentDark', theme->>'paper', theme->>'headline' from public.organizations where slug = 'tyras-tutoring';
+```
+
+To undo: `update public.organizations set identity_layout = null where slug = 'tyras-tutoring';` (the theme keys can stay; the shared template reads only `background`).
 
 ## Step 5c: Bex checks, any time before publishing (Bex, 28 Dec)
 
@@ -278,6 +294,7 @@ Nothing below has been done. Each step is a separate yes.
 | 5 | Update her class card (step 4 SQL) | Bex | Offering 123 goes from $1,600 per term to $400 per month, with the register link | Nobody while it's a draft |
 | 6 | Brand colour #62078A (step 5a SQL) | Bex | `organizations.brand_color` | Nobody while it's a draft |
 | 7 | Logo (step 5b, in the app) | Bex or Tyra | `organizations.logo_url`, plus one file in storage | Nobody while it's a draft |
+| 7a | Classes layout and her colours (step 5d SQL; only after `feat/classes-layout` merges) | HQ on Bex's yes | `organizations.identity_layout` = 'classes', four keys in `organizations.theme` | Nobody while it's a draft; Bex in her preview |
 | 8 | Get paid: cash, and bank transfer with bank name, account name and last 4 (issue 4) | Tyra, in her setup's Get paid step after she claims (she has the bank details); or Bex in Admin → Payments, on his yes | One `organization_payment_settings` row; it also rewrites `organizations.payment_methods` to match | Nobody while it's a draft; then every parent on the form and the Done screen |
 | 8a | Bex checks the preview and dashboard (step 5c) | Bex, signed in | Nothing | Bex only |
 | 9 | Make Tyra's claim link | Bex, Admin → Businesses | One `claim_links` row, valid 30 days. Sends nothing | Only whoever has the link |
