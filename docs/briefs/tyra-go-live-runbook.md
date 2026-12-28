@@ -269,19 +269,24 @@ The app can't undo a claim on its own today:
 - **Remove** in Admin → People refuses to remove a business's only owner ("LAST_OWNER", `removeMember` in `db/adminPeople.ts`), and changing the only owner's role is refused the same way.
 - A new claim link is refused once `claimed_at` is set ("ALREADY_CLAIMED", `createClaimLink` in `db/adminBusinessActions.ts`).
 
-So the fix is a live database change, run only on Bex's yes. It removes the wrong owner and makes the business claimable again. Then Bex makes a new link (step 9) and repeats 10 to 11a.
+So the fix is a live database change, run only on Bex's yes. Org 13 should have no members and no invites before Tyra, so it removes **every** membership and every invite on org 13, not only the owner. That covers anyone the wrong claimer invited in the meantime. It then makes the business claimable again. Bex then makes a new link (step 9) and repeats 10 to 11a.
 
 ```text
 -- step 11b: change (live, only if 11a failed, only on Bex's yes; not run by the dry run)
--- delete from public.organization_members
---  where organization_id = (select id from public.organizations where slug = 'tyras-tutoring') and role = 'org_owner';
+-- delete from public.organization_members where organization_id = (select id from public.organizations where slug = 'tyras-tutoring');
+-- delete from public.organization_invites where organization_id = (select id from public.organizations where slug = 'tyras-tutoring');
 -- update public.organizations set claimed_at = null where slug = 'tyras-tutoring';
--- check (expect: 0 owners, claimed_at null)
--- select (select count(*) from public.organization_members m join public.organizations o on o.id = m.organization_id where o.slug = 'tyras-tutoring' and m.role = 'org_owner') as owners,
---        (select claimed_at from public.organizations where slug = 'tyras-tutoring') as claimed_at;
+-- check (expect: 0 members, 0 invites, claimed_at null)
+-- select (select count(*) from public.organization_members where organization_id = o.id) as members,
+--        (select count(*) from public.organization_invites where organization_id = o.id) as invites,
+--        o.claimed_at
+--   from public.organizations o where o.slug = 'tyras-tutoring';
 ```
 
-Also press "Force sign-out" for that person in Admin → People. Then re-check the preview (step 5c), because they may have edited it.
+Then:
+- Press "Force sign-out" in Admin → People for that person and for anyone they invited.
+- Read Admin → Audit for org 13: everything that person changed (details, prices, offerings, team, images).
+- Re-check the preview (step 5c) and put back anything they changed.
 
 **Before Security can clear #378 (Security & QA, 28 Dec):** after #344 merges, #378 is retargeted to `main`. Its new head must pass PortPass CI, Phase 1 and Term 2 there before Security gives its CLEAR. The runs on the stacked branch don't count for this.
 
