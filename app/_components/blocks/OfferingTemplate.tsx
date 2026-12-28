@@ -54,7 +54,7 @@ export function OfferingTemplate({ listing, badge }: { listing: OfferingListing;
         location={[org.area, org.island].filter(Boolean).join(", ") || null}
         badge={badge}
         heroImageUrl={offering.imageUrl ?? org.heroImageUrl}
-        layout={org.identityLayout ?? "overlay"}
+        layout={org.identityLayout === "split" ? "split" : "overlay"}
       />
       <ProofBlock
         yearsInBusiness={org.yearsInBusiness}

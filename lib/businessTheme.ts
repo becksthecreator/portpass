@@ -22,7 +22,7 @@ export function contrast(a: string, b: string): number {
 
 // Scales a colour toward black (darker) or white (lighter) until it reads
 // at `min` against `against`; unchanged when it already does.
-function shadeUntil(hex: string, against: string, direction: "darker" | "lighter", min = AA): string {
+export function shadeUntil(hex: string, against: string, direction: "darker" | "lighter", min = AA): string {
   let [r, g, b] = rgb(hex);
   const other = rgb(against);
   for (let guard = 0; guard < 40 && contrastRatio([r, g, b], other) < min; guard += 1) {

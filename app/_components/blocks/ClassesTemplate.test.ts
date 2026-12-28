@@ -1,0 +1,70 @@
+import { createElement as h } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import type { Offering, OrganizationListing } from "@/db/organizations";
+import { ClassesTemplate } from "./ClassesTemplate";
+
+const offering = (over: Partial<Offering> = {}): Offering => ({
+  id: 1, organizationId: 9, type: "program", slug: "test-biology", name: "TEST Biology Programme", summary: "TEST summary", priceCents: 40000, priceUnit: "per_month",
+  priceLabel: "$400 a month · 4 months ($1,600)", inclusions: ["Small groups", "Monthly mock exams"], scheduleText: "Fridays 5:00–7:00pm", ageMin: null, ageMax: null, ageLabel: null,
+  termStart: null, termEnd: null, eventDate: null, doorsTime: null, ticketUrl: null, capacity: 10, hourlyRateCents: null, dayRateCents: null, amenities: [], leadTimeText: null,
+  imageUrl: null, actionUrl: "/education/test-tutoring/register?program=test-biology", isFeatured: false, ...over,
+});
+
+const listing = (org: Record<string, unknown> = {}, offerings: Offering[] = [offering()]) => ({
+  organization: { id: 9, slug: "test-tutoring", name: "TEST Tutoring", primaryCategory: "education", oneLiner: "TEST one-liner", description: "First paragraph.\n\nSecond paragraph.", ownerName: null, ownerBio: null, ownerImageUrl: null, heroImageUrl: null, logoUrl: null, brandColor: "#62078A", theme: { background: "#3D0B5C", accent: "#F7A3A0", accentDark: "#B03A48", paper: "#FAF4EE" }, whatsappE164: null, identityLayout: "classes", ...org },
+  offerings,
+  images: [],
+  faqs: [],
+}) as unknown as OrganizationListing;
+
+const render = (props: Partial<Parameters<typeof ClassesTemplate>[0]> = {}) => renderToStaticMarkup(h(ClassesTemplate, { listing: listing(), facts: { "test-biology": { ages: "All ages", online: true } }, ...props }));
+
+describe("the classes layout page", () => {
+  it("draws the business's own class: name, ages, online, group size, price and its register link", () => {
+    const html = render();
+    expect(html).toContain("<h1 id=\"cl-hero-title\" class=\"cl-rise\">TEST Tutoring</h1>");
+    expect(html).toContain("TEST one-liner");
+    for (const text of ["TEST Biology Programme", "All ages", "Online", "Up to 10", "$400 a month · 4 months ($1,600)", "Small groups", "Monthly mock exams", "First paragraph.", "Second paragraph."]) expect(html).toContain(text);
+    expect(html.match(/href="\/education\/test-tutoring\/register\?program=test-biology"/g)?.length).toBeGreaterThanOrEqual(3);
+    expect(html.match(/<li><span class="cl-step-n">/g)).toHaveLength(3);
+    expect(html).toContain("sends you the link to join the class online");
+  });
+
+  it("sets the business's colours on the page, never PortPass's", () => {
+    const html = render();
+    expect(html).toContain("--cl-deep:#3D0B5C");
+    expect(html).toContain("--cl-accent:#F7A3A0");
+    expect(html).toContain("--cl-paper:#FAF4EE");
+  });
+
+  it("has no image, empty frame or placeholder when the business has no photos or logo", () => {
+    const html = render();
+    expect(html).not.toContain("<img");
+    expect(html).not.toMatch(/placeholder|lorem|coming soon/i);
+  });
+
+  it("shows the logo on its tile, and a hero photo and class photo only when given", () => {
+    const html = render({ listing: listing({ logoUrl: "https://example.com/logo.png", heroImageUrl: "https://example.com/hero.jpg" }, [offering({ imageUrl: "https://example.com/class.jpg" })]) });
+    expect(html).toContain("cl-hero-mark");
+    expect(html).toContain("https://example.com/hero.jpg");
+    expect(html).toContain("https://example.com/class.jpg");
+  });
+
+  it("says nothing about cards, a coaches band or a price it doesn't have", () => {
+    const html = render({ listing: listing({}, [offering(), offering({ slug: "unpriced", name: "TEST unpriced", priceCents: null, priceLabel: undefined })]) });
+    expect(html).not.toContain("TEST unpriced");
+    expect(html).not.toMatch(/card payment|pay by card|coach/i);
+  });
+
+  it("falls back to the offering's own ages, and an in-person class gets no Online line or link step", () => {
+    const html = render({ facts: {}, listing: listing({}, [offering({ ageMin: 6, ageMax: 12 })]) });
+    expect(html).not.toContain("<dt>Where</dt>");
+    expect(html).toContain("Come to the first class");
+  });
+
+  it("offers WhatsApp only when the business gave a number", () => {
+    expect(render()).not.toContain("wa.me");
+    expect(render({ listing: listing({ whatsappE164: "+12425550142" }) })).toContain("Ask on WhatsApp");
+  });
+});

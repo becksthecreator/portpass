@@ -147,6 +147,22 @@ select logo_url is not null as has_logo from public.organizations where slug = '
 
 Tyra hasn't seen or confirmed the logo or colours yet (decision note). Bex should show her before publishing.
 
+## Step 5d: her page layout, like Futprep's in her colours (Bex, 28 Dec: "make tyras layout differen similar to futpreps but with her style and her color")
+
+Only after the PR that adds the classes layout (`feat/classes-layout`) has merged. Before that, Bex can see it on her draft without any change: `/business/tyras-tutoring/preview?layout=classes`. The layout is `app/_components/blocks/ClassesTemplate.tsx`: a dark purple first screen with her logo and name, the class card ("All ages", Online, up to 10, $400 a month · 4 months), what's included, how it works in three steps, about, and a closing Register button. `organizations.theme` gives the other four colours of her set; each is used only where text on it reads at AA (`lib/classesLayout.ts`). `background` is also read by her registration form, whose dark header turns from #62078A to #3D0B5C.
+
+```sql
+-- step 5d: change
+update public.organizations set identity_layout = 'classes', theme = coalesce(theme, '{}'::jsonb) || '{"background":"#3D0B5C","accent":"#F7A3A0","accentDark":"#B03A48","paper":"#FAF4EE"}'::jsonb where slug = 'tyras-tutoring';
+```
+
+```sql
+-- step 5d: check (expect: classes, #3D0B5C, #F7A3A0, #B03A48, #FAF4EE)
+select identity_layout, theme->>'background', theme->>'accent', theme->>'accentDark', theme->>'paper' from public.organizations where slug = 'tyras-tutoring';
+```
+
+To undo: `update public.organizations set identity_layout = null where slug = 'tyras-tutoring';` (the theme colours can stay; the shared template reads only `background`).
+
 ## Step 5c: Bex checks, any time before publishing (Bex, 28 Dec)
 
 Do this any time before step 12 (publish). Bex may do it after the claim link has gone out ("I can check a dashboard when I get home", 28 Dec). Read from code; nothing here changes live.
@@ -278,6 +294,7 @@ Nothing below has been done. Each step is a separate yes.
 | 5 | Update her class card (step 4 SQL) | Bex | Offering 123 goes from $1,600 per term to $400 per month, with the register link | Nobody while it's a draft |
 | 6 | Brand colour #62078A (step 5a SQL) | Bex | `organizations.brand_color` | Nobody while it's a draft |
 | 7 | Logo (step 5b, in the app) | Bex or Tyra | `organizations.logo_url`, plus one file in storage | Nobody while it's a draft |
+| 7a | Classes layout and her colours (step 5d SQL; only after `feat/classes-layout` merges) | HQ on Bex's yes | `organizations.identity_layout` = 'classes', four keys in `organizations.theme` | Nobody while it's a draft; Bex in her preview |
 | 8 | Get paid: cash, and bank transfer with bank name, account name and last 4 (issue 4) | Tyra, in her setup's Get paid step after she claims (she has the bank details); or Bex in Admin → Payments, on his yes | One `organization_payment_settings` row; it also rewrites `organizations.payment_methods` to match | Nobody while it's a draft; then every parent on the form and the Done screen |
 | 8a | Bex checks the preview and dashboard (step 5c) | Bex, signed in | Nothing | Bex only |
 | 9 | Make Tyra's claim link | Bex, Admin → Businesses | One `claim_links` row, valid 30 days. Sends nothing | Only whoever has the link |
