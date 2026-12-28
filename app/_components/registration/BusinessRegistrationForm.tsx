@@ -10,7 +10,7 @@ import { track } from "@/lib/analytics";
 import { EMPTY_ATTRIBUTION, HEARD_OPTIONS, type Attribution } from "@/lib/attribution";
 import { ageInMonths, ageRangeMonths, isAnyAge } from "@/lib/futprepClasses";
 import { formatDateRange, offerHeadline } from "@/lib/futprepTerms";
-import { consentText, isAdultRegistration, registrationSteps, STEP_LABEL, type RegistrationPaymentMethod, type RegistrationStep } from "@/lib/registrations/business";
+import { consentText, isAdultRegistration, isOnlineClass, registrationSteps, STEP_LABEL, type RegistrationPaymentMethod, type RegistrationStep } from "@/lib/registrations/business";
 
 // Registration for any business (brief 18, part D): the same steps, the
 // same rules and the same table as Futprep's form, for a business's own
@@ -96,6 +96,8 @@ export function BusinessRegistrationForm({ business, offers, initialOfferKey = n
   const label = (id: RegistrationStep) => (adult ? STEP_LABEL[id].adult : STEP_LABEL[id].child);
   const isCamp = selected?.programType === "camp";
   const isWaitlist = selected !== undefined && selected.spotsRemaining === 0;
+  // An online class has no pickup: the question isn't asked and nothing is sent.
+  const online = isOnlineClass(selected?.location);
   // A term with no weekly fee is paid for the term.
   const weeklyOffered = Boolean(selected && !isCamp && selected.weeklyFeeCents > 0);
   const frequency = isCamp || !weeklyOffered ? "term" : form.paymentFrequency;
@@ -126,7 +128,7 @@ export function BusinessRegistrationForm({ business, offers, initialOfferKey = n
       if (!form.heardAboutUs) return `Tell us how you heard about ${business.name}.`;
     }
     if (step === "child") {
-      if (!form.childName || !form.childDob || !form.gender || !form.authorizedPickup) return "Complete the child and pickup details.";
+      if (!form.childName || !form.childDob || !form.gender || (!online && !form.authorizedPickup)) return online ? "Complete the child's details." : "Complete the child and pickup details.";
       if (selected) {
         const months = ageInMonths(form.childDob, selected.termStartDate);
         const range = ageRangeMonths(selected);
@@ -160,7 +162,7 @@ export function BusinessRegistrationForm({ business, offers, initialOfferKey = n
         body: JSON.stringify({
           ...(adult
             ? { parentName: form.parentName, parentEmail: form.parentEmail, parentPhone: form.parentPhone, additionalNotes: form.additionalNotes }
-            : form),
+            : online ? { ...form, authorizedPickup: "" } : form),
           photoConsent: form.photoConsent,
           signatureName: form.signatureName,
           consentAccepted: form.consentAccepted,
@@ -388,7 +390,7 @@ export function BusinessRegistrationForm({ business, offers, initialOfferKey = n
               <label><span>Child full name *</span><input value={form.childName} onChange={(e) => set("childName", e.target.value)} /></label>
               <label><span>Date of birth *</span><input type="date" value={form.childDob} onChange={(e) => set("childDob", e.target.value)} /></label>
               <label><span>Gender *</span><select value={form.gender} onChange={(e) => set("gender", e.target.value)}><option value="">Choose</option><option>Female</option><option>Male</option><option>Prefer not to say</option></select></label>
-              <label className="full-field"><span>Authorized pickup person(s) *</span><textarea rows={3} value={form.authorizedPickup} onChange={(e) => set("authorizedPickup", e.target.value)} placeholder="Names and relationship to child" /></label>
+              {!online && <label className="full-field"><span>Authorized pickup person(s) *</span><textarea rows={3} value={form.authorizedPickup} onChange={(e) => set("authorizedPickup", e.target.value)} placeholder="Names and relationship to child" /></label>}
             </div>
           </fieldset>
         )}

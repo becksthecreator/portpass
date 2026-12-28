@@ -50,9 +50,12 @@ export async function getRegistrationBusiness(slug: string): Promise<Registratio
 
 // Who a programme is for, by its slug, within one business. The API reads
 // it before validating, because it decides which fields are required.
-export async function getProgramAudience(organizationId: number, programSlug: string): Promise<"children" | "adults" | "mixed" | null> {
-  const { data, error } = await getSupabaseAdmin().from("programs").select("audience").eq("organization_id", organizationId).eq("slug", programSlug).eq("active", true).maybeSingle();
+export async function getProgramRules(organizationId: number, programSlug: string): Promise<{ audience: "children" | "adults" | "mixed"; location: string } | null> {
+  const { data, error } = await getSupabaseAdmin().from("programs").select("audience,location").eq("organization_id", organizationId).eq("slug", programSlug).eq("active", true).maybeSingle();
   throwIfSupabaseError(error, "Could not load the programme");
   if (!data) return null;
-  return data.audience === "adults" || data.audience === "mixed" ? data.audience : "children";
+  return {
+    audience: data.audience === "adults" || data.audience === "mixed" ? data.audience : "children",
+    location: typeof data.location === "string" ? data.location : "",
+  };
 }
