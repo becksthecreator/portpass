@@ -357,6 +357,11 @@ const SHOTS = [
   ["futprep-live-class-375", "anon", "/sports-fitness/futprep-athletics/lil-kickers", "#offerings"],
   ["futprep-live-card-375", "anon", "/sports-fitness", ".feature-card-grid"],
   ["futprep-live-register-375", "anon", "/futprep/register?program=lil-kickers", null],
+  // A class paid by the month (10 Dec 2026, Tyra's Tutoring's pattern): the TEST tutor's page and register form.
+  ["tutor-month-page-375", "anon", "/education/test-delete-tutoring", "#offerings"],
+  ["tutor-month-page-1440", "anon", "/education/test-delete-tutoring", "#offerings", null, closeBrowseMenu],
+  ["tutor-month-register-375", "anon", "/education/test-delete-tutoring/register?program=test-delete-exam-maths", null],
+  ["tutor-month-register-1440", "anon", "/education/test-delete-tutoring/register?program=test-delete-exam-maths", null, null, closeBrowseMenu],
   // Look B "Matchday" (10 Dec 2026): a waitlist card opened, and the desk's waitlist.
   // A waitlist card with its days, time and place switched on (0026), and
   // the head coach's confirmed title in the coaches section.

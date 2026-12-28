@@ -86,6 +86,14 @@ export function offerHeadline(offer: {
   return `${offer.name} · ${offer.termName} · ${offer.day}s ${offer.time}–${offer.endTime}`;
 }
 
+// The plan a registration is charged on. Camps, and terms with no weekly
+// fee (Tyra's Tutoring: the term fee, paid by the month), are paid for the
+// term whatever the form sent, so a "weekly" sent by hand can't make the
+// amount owed $0.
+export function paymentPlanFor(offer: { programType: ProgramType; weeklyFeeCents: number }, requested: "weekly" | "term"): "weekly" | "term" {
+  return offer.programType === "camp" || offer.weeklyFeeCents <= 0 ? "term" : requested;
+}
+
 // The amount a new registration owes. Camps are paid in full (the camp
 // fee); weekly/term choice exists only for term programs.
 export function amountDueCents(offer: { programType: ProgramType; weeklyFeeCents: number; termFeeCents: number }, paymentFrequency: "weekly" | "term"): number {
