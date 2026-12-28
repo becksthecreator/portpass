@@ -23,14 +23,14 @@ Run by HQ exactly as written at 9b67843. Engineering then re-read live (read-onl
 | 4 | Offering 123 updated | 40000 `per_month`, link `/education/tyras-tutoring/register?program=bgcse-biology-mastery-programme-2027` |
 | 5a | Brand colour | `#62078A` |
 
-**Still to do, each on its own yes, in this order:**
+**Still to do, each on its own yes:**
 - 5b: the logo.
 - The payment methods (issue 4).
-- 8a: Bex checks the page and dashboard (step 5c).
 - 9: the claim link.
 - 10: Bex sends it to Tyra.
 - 11: Tyra claims.
-- 11a: Bex checks the owner is Tyra.
+- 8a: Bex checks the page and dashboard (step 5c), any time before 12.
+- 11a: Bex checks the owner is Tyra, immediately before 12.
 - 12: Bex publishes.
 
 Org 13 is still a draft: unpublished, unclaimed, 0 members, 0 claim links, no logo, no payment methods. Do **not** run steps 1 to 5a again; each is written to do nothing if repeated, but there is no reason to.
@@ -144,9 +144,9 @@ select logo_url is not null as has_logo from public.organizations where slug = '
 
 Tyra hasn't seen or confirmed the logo or colours yet (decision note). Bex should show her before publishing.
 
-## Step 5c: Bex checks, before the claim link is made (Bex, 28 Dec)
+## Step 5c: Bex checks, any time before publishing (Bex, 28 Dec)
 
-Do this after steps 1 to 8 of the live table (class, term, price, colour, logo, payment methods) and before step 9 (the claim link). Read from code; nothing here changes live.
+Do this any time before step 12 (publish). Bex may do it after the claim link has gone out ("I can check a dashboard when I get home", 28 Dec). Read from code; nothing here changes live.
 
 **Getting in.** Sign in as the platform owner. Business pages accept a platform owner with no membership, but first ask for the admin second step (`/admin/verify`, then back) if it hasn't been done recently (`requireOrgRole` and `platformStepUpMissing` in `lib/auth/guards.ts`). Nothing about this needs Tyra or an owner on org 13.
 
@@ -284,7 +284,7 @@ Nothing below has been done. Each step is a separate yes.
 | 12 | Publish (only after 11a) | Bex, Admin | `status` live, `is_published` and `is_directory_listed` true | Everyone: her page, Education & Tutoring, search, sitemap |
 | 13 | (Optional, later) Move the closing date if she takes students after 18 Jan | Bex | `registration_closes_at` on her term | Parents can register for longer |
 
-**The order is fixed (Security & QA via HQ, 28 Dec): 8a → 9 → 10 → 11 → 11a → 12.** Bex checks the preview and dashboard, makes the claim link, WhatsApps it, Tyra claims, Bex confirms her email, and only then publishes. Publishing is what opens sign-up. Why: an owner can see her students' health details and a platform owner can't, so no student data may exist until the owner is confirmed. Sign-up opens at step 12. Steps 3 to 8 can go in any order after step 1, but step 5 needs step 1 first. Tyra's owner login may come before Alex's Futprep CEO login (Bex, 28 Dec). The two are separate: hers is a PortPass account claiming org 13, and his is a Futprep staff login. His is not created here.
+**The order (Bex via HQ, 28 Dec; Security & QA agreed): 9 → 10 → 11, with 8a any time before 12, and 11a immediately before 12.** Bex makes the claim link and WhatsApps it, and Tyra claims. Bex checks the preview and dashboard whenever he can. He confirms her email (11a) right before he publishes. **Whoever opens the link first becomes the owner,** so Tyra may see her dashboard before Bex has checked it. That is safe because nothing about students exists until publishing. Publishing is what opens sign-up. Why: an owner can see her students' health details and a platform owner can't, so no student data may exist until the owner is confirmed. Sign-up opens at step 12. Steps 3 to 8 can go in any order after step 1, but step 5 needs step 1 first. Tyra's owner login may come before Alex's Futprep CEO login (Bex, 28 Dec). The two are separate: hers is a PortPass account claiming org 13, and his is a Futprep staff login. His is not created here.
 
 ### If the wrong person claims (step 11a fails)
 
