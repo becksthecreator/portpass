@@ -7,6 +7,7 @@ import {
 import { EMPTY_ATTRIBUTION, resolveAttribution, type Attribution, type HeardAnswer, type Resolved } from "@/lib/attribution";
 import { amountDueCents as amountDueFor, paymentPlanFor, isTermEarlyAccessOpen, isTermMemberEarlyOpen, isTermOpen, nassauToday, prorateCents, type ProgramType, type TermWindow } from "@/lib/futprepTerms";
 import { ageLabel, effectiveCap, fitsAgeRule } from "@/lib/futprepClasses";
+import { isOnlineClass } from "@/lib/registrations/business";
 import { normalizeReferenceCode } from "@/lib/referenceCode";
 import { generateWeeklySessionDates } from "@/lib/scheduling";
 import { futprepOrganizationId } from "./programs";
@@ -891,7 +892,8 @@ export async function createFutprepRegistration(
     medical_conditions: adult ? null : input.medicalConditions.trim(),
     medications: adult ? null : input.medications.trim(),
     special_needs: adult ? null : input.specialNeeds.trim(),
-    authorized_pickup: adult ? null : input.authorizedPickup.trim(),
+    // An online class has no pickup either (lib/registrations/business.ts).
+    authorized_pickup: adult || isOnlineClass(program.location) ? null : input.authorizedPickup.trim(),
     additional_notes: input.additionalNotes.trim(),
     photo_consent: input.photoConsent,
     payment_frequency: paymentFrequency,

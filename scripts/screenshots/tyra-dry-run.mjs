@@ -95,7 +95,8 @@ for (const width of [375, 1440]) {
     await page.getByLabel("Child full name *").fill(`TEST Student ${width}`);
     await page.getByLabel("Date of birth *").fill(width === 375 ? "2011-06-15" : "1990-01-01"); // a 15-year-old, and an adult learner: neither is turned away
     await page.getByLabel("Gender *").selectOption("Prefer not to say");
-    await page.getByLabel("Authorized pickup person(s) *").fill("TEST: not needed, online class");
+    // Her class is online (Bex, 28 Dec): no pickup question on this step.
+    if (await page.getByText(/pickup/i).count()) throw new Error("An online class should not ask for an authorized pickup person.");
     await shot(page, n("4-form-student"));
     await next(page, "student");
 
