@@ -191,6 +191,11 @@ From the live draft (read-only, 28 Dec) and the dry run's screenshots.
 9. **Registration dates in her text** say registration runs from 14 December. If she publishes in January, that reads as old news. The closing date (18 January) still stands.
 10. **No photo and no FAQs.** The logo and colour are decided (steps 5a and 5b), but Tyra hasn't confirmed them yet. Without a photo the page reads as finished, but plain.
 
+**Known wording gaps (for Bex; code left as is)**
+
+11. **"Register your child."** The form's heading and its "Child full name" field assume a parent registering a child. An adult learner registers themselves as their own "parent" and "child". Bex decided to leave the code. Fixing it would mean a per-class "who's registering" setting.
+12. **"will tell you how to pay"** on Done, until payment methods are set (issue 4).
+
 **Fine as it is**
 
 The 80% claim is not on the page. No success rate, phone number or WhatsApp number has been made up. The location reads "Online". Prices match: $400 a month, 4 months, $1,600.
@@ -250,11 +255,35 @@ Nothing below has been done. Each step is a separate yes.
 | 9 | Make Tyra's claim link | Bex, Admin → Businesses | One `claim_links` row, valid 30 days. Sends nothing | Only whoever has the link |
 | 10 | Send the link to Tyra by WhatsApp | Bex, by hand | Nothing in PortPass | Tyra |
 | 11 | Tyra claims | Tyra | `claimed_at` set; she becomes `org_owner` | Tyra sees her dashboard |
-| 11a | Bex confirms the owner is Tyra | Bex: Admin → People | Nothing. Find the account with the membership "Tyra's Tutoring and Success Center · Owner" and check its email is Tyra's own (and Admin → Audit has one `business.claimed`). If it isn't her, press Remove on that membership, don't publish, and ask HQ: the business stays marked claimed, so a fresh claim link won't work and she would be added by invite instead | Bex only |
+| 11a | Bex confirms the owner is Tyra | Bex: Admin → People | Nothing. Find the account with the membership "Tyra's Tutoring and Success Center · Owner" and check its email is Tyra's own. Admin → Audit should also show one `business.claimed`. If it isn't her, see "If the wrong person claims" below | Bex only |
 | 12 | Publish (only after 11a) | Bex, Admin | `status` live, `is_published` and `is_directory_listed` true | Everyone: her page, Education & Tutoring, search, sitemap |
 | 13 | (Optional, later) Move the closing date if she takes students after 18 Jan | Bex | `registration_closes_at` on her term | Parents can register for longer |
 
-Sign-up opens at step 12. Steps 3 to 8 can go in any order after step 1, but step 5 needs step 1 first. Steps 9, 10, 11 and 11a come before step 12, in that order. Tyra's owner login may come before Alex's Futprep CEO login (Bex, 28 Dec). The two are separate: hers is a PortPass account claiming org 13, and his is a Futprep staff login. His is not created here.
+**The order is fixed (Security & QA via HQ, 28 Dec): 8a → 9 → 10 → 11 → 11a → 12.** Bex checks the preview and dashboard, makes the claim link, WhatsApps it, Tyra claims, Bex confirms her email, and only then publishes. Publishing is what opens sign-up. Why: an owner can see her students' health details and a platform owner can't, so no student data may exist until the owner is confirmed. Sign-up opens at step 12. Steps 3 to 8 can go in any order after step 1, but step 5 needs step 1 first. Tyra's owner login may come before Alex's Futprep CEO login (Bex, 28 Dec). The two are separate: hers is a PortPass account claiming org 13, and his is a Futprep staff login. His is not created here.
+
+### If the wrong person claims (step 11a fails)
+
+Don't publish. Nothing about students exists yet (sign-up opens only at step 12), so no health details are exposed, but that person can see and edit her draft until fixed.
+
+The app can't undo a claim on its own today:
+- **Remove** in Admin → People refuses to remove a business's only owner ("LAST_OWNER", `removeMember` in `db/adminPeople.ts`), and changing the only owner's role is refused the same way.
+- A new claim link is refused once `claimed_at` is set ("ALREADY_CLAIMED", `createClaimLink` in `db/adminBusinessActions.ts`).
+
+So the fix is a live database change, run only on Bex's yes. It removes the wrong owner and makes the business claimable again. Then Bex makes a new link (step 9) and repeats 10 to 11a.
+
+```text
+-- step 11b: change (live, only if 11a failed, only on Bex's yes; not run by the dry run)
+-- delete from public.organization_members
+--  where organization_id = (select id from public.organizations where slug = 'tyras-tutoring') and role = 'org_owner';
+-- update public.organizations set claimed_at = null where slug = 'tyras-tutoring';
+-- check (expect: 0 owners, claimed_at null)
+-- select (select count(*) from public.organization_members m join public.organizations o on o.id = m.organization_id where o.slug = 'tyras-tutoring' and m.role = 'org_owner') as owners,
+--        (select claimed_at from public.organizations where slug = 'tyras-tutoring') as claimed_at;
+```
+
+Also press "Force sign-out" for that person in Admin → People. Then re-check the preview (step 5c), because they may have edited it.
+
+**Before Security can clear #378 (Security & QA, 28 Dec):** after #344 merges, #378 is retargeted to `main`. Its new head must pass PortPass CI, Phase 1 and Term 2 there before Security gives its CLEAR. The runs on the stacked branch don't count for this.
 
 ## Dry run record
 
