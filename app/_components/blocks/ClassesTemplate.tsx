@@ -35,7 +35,9 @@ export function ClassesTemplate({ listing, facts = {}, registerHref = null, badg
   const corners = cornerLabels(leadFacts);
   const included = classes.filter((offering) => offering.inclusions.length > 0);
   const statements = statementTiles(aboutParagraphs(org.description));
-  const mainHref = registerHref ?? classes.find((offering) => offering.actionUrl)?.actionUrl ?? null;
+  // The lead class's own form first (it opens on that class), else the
+  // business's register page.
+  const mainHref = lead?.actionUrl ?? registerHref ?? classes.find((offering) => offering.actionUrl)?.actionUrl ?? null;
   const priceOf = (offering: Offering) => offering.priceLabel ?? formatPrice(offering.priceCents as number, offering.priceUnit);
   const agesOf = (offering: Offering) => facts[offering.slug]?.ages ?? formatAgeRange(offering.ageMin, offering.ageMax, offering.ageLabel);
   const tones = ["paper", "accent", "deep"] as const;

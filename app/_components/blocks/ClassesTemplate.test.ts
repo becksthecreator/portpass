@@ -93,6 +93,12 @@ describe("the classes layout page", () => {
     expect(html).toContain("Come to the first class");
   });
 
+  it("points the hero's Register at the class's own form before the general register page", () => {
+    const html = render({ registerHref: "/education/test-tutoring/register" });
+    const hero = html.slice(0, html.indexOf("cl-tiles-sec"));
+    expect(hero).toContain('href="/education/test-tutoring/register?program=test-biology"');
+  });
+
   it("offers WhatsApp only when the business gave a number", () => {
     expect(render()).not.toContain("wa.me");
     expect(render({ listing: listing({ whatsappE164: "+12425550142" }) })).toContain("Ask on WhatsApp");

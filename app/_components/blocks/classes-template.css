@@ -33,19 +33,19 @@
 .cl-dark .cl-label{color:var(--cl-accent)}
 
 /* 1. The hero, a poster. */
-.cl-hero{position:relative;display:flex;min-height:min(100svh,1000px);color:var(--cl-on-deep);background:var(--cl-deep);overflow:hidden}
+.cl-hero{position:relative;display:flex;min-height:min(calc(100svh - 96px),960px);color:var(--cl-on-deep);background:var(--cl-deep);overflow:hidden}
 .cl-hero::after{content:"";position:absolute;right:-12vw;top:-18vw;width:46vw;height:46vw;border-radius:50%;background:var(--cl-accent);opacity:.16;pointer-events:none}
 .cl-hero-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 30%}
 .cl-hero.has-photo::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(0deg,var(--cl-deep) 8%,color-mix(in srgb,var(--cl-deep) 70%,transparent) 55%,color-mix(in srgb,var(--cl-deep) 35%,transparent) 100%)}
 .cl-hero-inner{position:relative;z-index:2;width:100%;display:flex;flex-direction:column;padding-top:28px;padding-bottom:40px}
-.cl-hero-top{display:flex;justify-content:space-between;align-items:flex-start;gap:24px;margin-bottom:auto;padding-bottom:40px}
+.cl-hero-top{display:flex;justify-content:space-between;align-items:flex-start;gap:24px;margin-bottom:auto;padding-bottom:28px}
 .cl-hero-brand{display:flex;align-items:center;gap:12px;font-weight:800;font-size:13px;letter-spacing:.16em;text-transform:uppercase;max-width:340px;line-height:1.3}
 .cl-hero-mark{height:48px;width:48px;flex:none;object-fit:contain;background:#fff;border-radius:10px;padding:4px}
 .cl-corners{list-style:none;margin:0;padding:0;text-align:right;font-weight:800;font-size:13px;letter-spacing:.16em;text-transform:uppercase;line-height:1.9;color:var(--cl-muted-on-deep)}
 .cl-corners li:first-child{color:var(--cl-accent)}
-.cl-poster{font-size:clamp(58px,13.2vw,232px);line-height:.8;letter-spacing:-.02em}
+.cl-poster{font-size:clamp(58px,min(11.5vw,19svh),210px);line-height:.8;letter-spacing:-.02em}
 .cl-hero .cl-poster{max-width:14ch}
-.cl-hero-foot{display:flex;justify-content:space-between;align-items:flex-end;gap:24px 40px;flex-wrap:wrap;margin-top:36px;padding-top:24px;border-top:2px solid color-mix(in srgb,var(--cl-on-deep) 28%,transparent)}
+.cl-hero-foot{display:flex;justify-content:space-between;align-items:flex-end;gap:24px 40px;flex-wrap:wrap;margin-top:28px;padding-top:20px;border-top:2px solid color-mix(in srgb,var(--cl-on-deep) 28%,transparent)}
 .cl-hero-foot p{margin:0;max-width:560px;font-size:19px;line-height:1.45;color:var(--cl-muted-on-deep)}
 
 /* 2. Fact tiles, a bento of unequal blocks. */
