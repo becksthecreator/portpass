@@ -119,6 +119,39 @@ select logo_url is not null as has_logo from public.organizations where slug = '
 
 Tyra hasn't seen or confirmed the logo or colours yet (decision note). Bex should show her before publishing.
 
+## Step 5c: Bex checks, before the claim link is made (Bex, 28 Dec)
+
+Do this after steps 1 to 8 of the live table (class, term, price, colour, logo, payment methods) and before step 9 (the claim link). Read from code; nothing here changes live.
+
+**Getting in.** Sign in as the platform owner. Business pages accept a platform owner with no membership, but first ask for the admin second step (`/admin/verify`, then back) if it hasn't been done recently (`requireOrgRole` and `platformStepUpMissing` in `lib/auth/guards.ts`). Nothing about this needs Tyra or an owner on org 13.
+
+**1. The draft page: `/business/tyras-tutoring/preview`.** It shows the public page template with a banner, "Preview: this is how your page will look. It isn't public yet." Not everything shows up the same here as on the published page:
+- No term badge, no "4 months ($1,600)" line and no term dates on the card. The preview shows the card's own price, "$400 a month". The badge, the line and the dates come from the open term on the public page only.
+- No "Register for a class or camp" bar and no "Request to book". The bottom button reads "See prices & get started".
+
+Tick these sections, top to bottom (a section with nothing in it doesn't appear):
+1. **Header:** her name in Fraunces, the logo on its white tile, the purple #62078A band, the one-liner, "Education & Tutoring · Nassau, New Providence".
+2. **Proof line:** only if years in business, a rating or awards are set. Expect none.
+3. **About:** her description.
+4. **Photos:** none yet, so expect none.
+5. **What she sells:** the BGCSE Biology card, $400 a month, her summary and list of what's included. It has a "Register BGCSE Biology Mastery Programme 2027 →" button (see 3 below).
+6. **Practical facts:** "Fridays 5:00–7:00 PM" and the like, from the card.
+7. **Owner:** only if an owner name or bio is set.
+8. **Questions:** none yet, so expect none.
+9. **Buttons:** "Book on WhatsApp" if her WhatsApp number is set (it is on live; confirm it's hers, issue 5), "Enquire" if there is no number, and "Share". **Don't press Send on the enquiry form or Book on WhatsApp:** they are real.
+10. **Footer:** "Tyra's Tutoring and Success Center · Booking and payments powered by PortPass".
+
+**2. The owner dashboard: `/business/tyras-tutoring`.** Bex sees what Tyra will see after claiming, as a platform owner:
+- "Draft", with "Not submitted yet. Finish the setup and send it for review."
+- The money and attendance dashboard, empty.
+- Cards: Finish setup, Settings, Team, Your plan, Growth report, Bookings, Registrations, Class updates, Attendance, Payments (only if the payments permission applies to him) and Preview page.
+- No Public page card.
+- The "missing from your page" list. Use it as a last check against "Before publishing".
+
+**3. The register form: he can't walk it while she is a draft.** The form page (`/education/tyras-tutoring/register`) only opens for a published business that is live or approved (`getRegistrationBusiness`, `db/registrationBusiness.ts`). On a draft it shows "Not found", and that includes the preview card's Register button.
+- After publishing (step 12) he can step through the form. Nothing is saved until the last button, "Submit registration", is pressed (one `fetch` to `/api/registrations`; the steps before only count an anonymous "started" event). **He must stop before Submit:** pressing it makes a real live registration and emails, and there are to be no live test registrations.
+- To see the whole form to Done without touching live, use this branch's dry run screenshots (2-form-class to 7-done, 375 and 1440). They run on a throwaway copy of her draft with these same steps.
+
 ## Step 5: before Bex publishes
 
 Settle the open items in "Before publishing" below, and check the page in Bex's preview (My business → Preview).
@@ -213,13 +246,14 @@ Nothing below has been done. Each step is a separate yes.
 | 6 | Brand colour #62078A (step 5a SQL) | Bex | `organizations.brand_color` | Nobody while it's a draft |
 | 7 | Logo (step 5b, in the app) | Bex or Tyra | `organizations.logo_url`, plus one file in storage | Nobody while it's a draft |
 | 8 | Payment methods: bank transfer (issue 4) | Tyra in Settings, or Bex | `organizations.payment_methods` | Nobody while it's a draft |
+| 8a | Bex checks the preview and dashboard (step 5c) | Bex, signed in | Nothing | Bex only |
 | 9 | Make Tyra's claim link | Bex, Admin → Businesses | One `claim_links` row, valid 30 days. Sends nothing | Only whoever has the link |
 | 10 | Send the link to Tyra by WhatsApp | Bex, by hand | Nothing in PortPass | Tyra |
 | 11 | Tyra claims | Tyra | `claimed_at` set; she becomes `org_owner` | Tyra sees her dashboard |
 | 12 | Publish | Bex, Admin | `status` live, `is_published` and `is_directory_listed` true | Everyone: her page, Education & Tutoring, search, sitemap |
 | 13 | (Optional, later) Move the closing date if she takes students after 18 Jan | Bex | `registration_closes_at` on her term | Parents can register for longer |
 
-Sign-up opens at step 12. Steps 3 to 8 can go in any order after step 1, but step 5 needs step 1 first. Steps 9 to 11 can come before or after step 12. Alex's CEO login has nothing to do with these steps and is not created here.
+Sign-up opens at step 12. Steps 3 to 8 can go in any order after step 1, but step 5 needs step 1 first. Steps 9 to 11 can come before or after step 12. Tyra's owner login may come before Alex's Futprep CEO login (Bex, 28 Dec). The two are separate: hers is a PortPass account claiming org 13, and his is a Futprep staff login. His is not created here.
 
 ## Dry run record
 
