@@ -18,6 +18,8 @@ import { bizDisplay, ppSans } from "@/app/fonts";
 import { listSections } from "@/db/categories";
 import { getOrganizationListingBySlug } from "@/db/organizations";
 import { listFutprepOffers } from "@/db/registrations";
+import { futprepTermPrices } from "@/db/futprepTermPrices";
+import { mayBeClass, termBadge, withTermPrices } from "@/lib/futprepTermPrices";
 import { BOOKING_EXCLUDED_SLUGS } from "@/lib/bookings/rules";
 
 // /{section}/{slug} is a subcategory first, then a live business in that
@@ -44,11 +46,14 @@ async function resolve(category: string, slug: string) {
   const found = sectionForPath(await listSections({ includeHidden: true }).catch(() => []), category, slug);
   if (!found) return null;
   const { section, subcategory } = found;
-  if (subcategory) return { section, subcategory, listing: null };
+  if (subcategory) return { section, subcategory, listing: null, badge: undefined };
   const listing = await getOrganizationListingBySlug(slug).catch(() => null);
   if (!listing || listing.organization.primaryCategory !== category) return null;
   if (listing.organization.status !== "live" && listing.organization.status !== "approved") return null;
-  return { section, subcategory: null, listing };
+  // A class's price and dates come from its open term, as the register
+  // form charges them (lib/futprepTermPrices.ts), and the term is the page's badge.
+  const terms = listing.offerings.some(mayBeClass) ? await futprepTermPrices(listing.organization.id) : [];
+  return { section, subcategory: null, listing: withTermPrices(listing, terms), badge: terms.length ? termBadge(terms) : undefined };
 }
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
@@ -115,6 +120,7 @@ export default async function SectionSlugPage({ params }: { params: Params }) {
         // Booking requests (brief 19, part A). Futprep's own pages and
         // private-session requests stay as they are.
         bookBase={BOOKING_EXCLUDED_SLUGS.includes(slug) ? null : `/${category}/${slug}`}
+        badge={resolved.badge}
       />
       <RelatedInSection section={category} sectionName={resolved.section.name} exceptSlug={slug} />
       <InOurGuides organizationSlug={slug} />

@@ -5,7 +5,7 @@ import {
   FUTPREP_TERM,
 } from "@/app/futprep/config";
 import { EMPTY_ATTRIBUTION, resolveAttribution, type Attribution, type HeardAnswer, type Resolved } from "@/lib/attribution";
-import { amountDueCents as amountDueFor, isTermEarlyAccessOpen, isTermMemberEarlyOpen, isTermOpen, nassauToday, prorateCents, type ProgramType, type TermWindow } from "@/lib/futprepTerms";
+import { amountDueCents as amountDueFor, paymentPlanFor, isTermEarlyAccessOpen, isTermMemberEarlyOpen, isTermOpen, nassauToday, prorateCents, type ProgramType, type TermWindow } from "@/lib/futprepTerms";
 import { ageLabel, effectiveCap, fitsAgeRule } from "@/lib/futprepClasses";
 import { normalizeReferenceCode } from "@/lib/referenceCode";
 import { generateWeeklySessionDates } from "@/lib/scheduling";
@@ -838,7 +838,7 @@ export async function createFutprepRegistration(
 
   // Camps are paid in full (the camp fee); the weekly/term choice is for
   // term programs only (brief 06 v2, A1.4).
-  const paymentFrequency: PaymentFrequency = programType === "camp" || joinedFrom ? "term" : input.paymentFrequency;
+  const paymentFrequency: PaymentFrequency = joinedFrom ? "term" : paymentPlanFor({ programType, weeklyFeeCents: Number(term.weekly_fee_cents) }, input.paymentFrequency);
   const amountDueCents = registrationStatus === "trial"
     ? 0
     : joinedFrom
@@ -1155,7 +1155,7 @@ export async function completeFutprepRegistration(input: FutprepCompletionInput)
 
   // Camps are paid in full whatever plan the form sent (brief 06 v2).
   const programType: ProgramType = program.program_type === "camp" ? "camp" : "term";
-  const paymentFrequency: PaymentFrequency = programType === "camp" ? "term" : input.paymentFrequency;
+  const paymentFrequency: PaymentFrequency = paymentPlanFor({ programType, weeklyFeeCents: Number(term.weekly_fee_cents) }, input.paymentFrequency);
   const amountDueCents = amountDueFor({ programType, weeklyFeeCents: Number(term.weekly_fee_cents), termFeeCents: Number(term.term_fee_cents) }, paymentFrequency);
   const now = new Date().toISOString();
 

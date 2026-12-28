@@ -5,7 +5,7 @@ import { requireOrgRoleApi } from "@/lib/auth/guards";
 
 type Ctx = { params: Promise<{ id: string }> };
 
-const PRICE_UNITS = new Set(["from", "per_session", "per_term", "per_hour", "per_day", "per_person"]);
+const PRICE_UNITS = new Set(["from", "per_session", "per_term", "per_month", "per_hour", "per_day", "per_person"]);
 
 async function orgId(ctx: Ctx): Promise<number | null> {
   const { id } = await ctx.params;
