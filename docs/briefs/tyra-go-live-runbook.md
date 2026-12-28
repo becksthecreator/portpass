@@ -273,9 +273,11 @@ So the fix is a live database change, run only on Bex's yes. Org 13 should have 
 
 ```text
 -- step 11b: change (live, only if 11a failed, only on Bex's yes; not run by the dry run)
+-- begin;  -- all three or none: a half-run can't leave org 13 claimed with no owner
 -- delete from public.organization_members where organization_id = (select id from public.organizations where slug = 'tyras-tutoring');
 -- delete from public.organization_invites where organization_id = (select id from public.organizations where slug = 'tyras-tutoring');
 -- update public.organizations set claimed_at = null where slug = 'tyras-tutoring';
+-- commit;
 -- check (expect: 0 members, 0 invites, claimed_at null)
 -- select (select count(*) from public.organization_members where organization_id = o.id) as members,
 --        (select count(*) from public.organization_invites where organization_id = o.id) as invites,
