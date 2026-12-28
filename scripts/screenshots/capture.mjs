@@ -612,11 +612,16 @@ try {
     if (error) throw new Error(`Could not clear the TEST logins for the first-login shot: ${error.message}`);
     const { count } = await supabase.from("staff_members").select("id", { count: "exact", head: true }).eq("organization_id", 1).not("account_key", "is", null).not("pin_hash", "is", null);
     if (count) throw new Error(`${count} TEST login(s) still have a password after clearing`);
-    await page.goto(`${BASE}/futprep/staff/login`, { waitUntil: "networkidle", timeout: 90_000 });
     // The CEO setup form shows only once no login is left; say where the
-    // page went if it isn't there (a 404, a sign-in or verify page).
+    // page went if it isn't there (a 404, a sign-in or verify page). The
+    // second width's pass may already be on the form, so skip the reload
+    // then; otherwise wait for the HTML only (networkidle hung on slow
+    // "GET /" requests) and let the heading wait do the rest.
     const heading = page.getByRole("heading", { name: "Create the CEO account." });
-    if (!(await heading.waitFor({ timeout: 30_000 }).then(() => true, () => false))) {
+    if (!(await heading.isVisible().catch(() => false))) {
+      await page.goto(`${BASE}/futprep/staff/login`, { waitUntil: "domcontentloaded", timeout: 90_000 });
+    }
+    if (!(await heading.waitFor({ timeout: 60_000 }).then(() => true, () => false))) {
       throw new Error(`First-login form not shown: ${page.url()} · "${((await page.locator("h1").first().textContent({ timeout: 2_000 }).catch(() => "")) ?? "").trim()}"`);
     }
     const form = page.locator(".staff-login-form");
