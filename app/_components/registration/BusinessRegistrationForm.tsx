@@ -8,7 +8,7 @@ import { PhoneInput } from "@/app/_components/PhoneInput";
 import type { FutprepAvailability } from "@/db/registrations";
 import { track } from "@/lib/analytics";
 import { EMPTY_ATTRIBUTION, HEARD_OPTIONS, type Attribution } from "@/lib/attribution";
-import { ageInMonths, ageRangeMonths } from "@/lib/futprepClasses";
+import { ageInMonths, ageRangeMonths, isAnyAge } from "@/lib/futprepClasses";
 import { formatDateRange, offerHeadline } from "@/lib/futprepTerms";
 import { consentText, isAdultRegistration, registrationSteps, STEP_LABEL, type RegistrationPaymentMethod, type RegistrationStep } from "@/lib/registrations/business";
 
@@ -268,7 +268,7 @@ export function BusinessRegistrationForm({ business, offers, initialOfferKey = n
                     <span className="choice-check" />
                     {offer.programType === "camp" && <span className="coming-soon-pill">Camp</span>}
                     <strong>{offer.name}</strong>
-                    <span>{offer.audience === "adults" ? "Adults" : `Ages ${offer.ageLabel}`} · {scheduleLine(offer)}</span>
+                    <span>{offer.audience === "adults" ? "Adults" : isAnyAge(offer) ? "All ages" : `Ages ${offer.ageLabel}`} · {scheduleLine(offer)}</span>
                     {offer.locationNote && <small>{offer.locationNote}</small>}
                     <small>{offer.spotsRemaining === 0 ? "Full · join the waitlist" : `${offer.spotsRemaining} of ${offer.capacity} spots remaining`}{offer.programType === "camp" ? ` · ${formatPriceCents(offer.termFeeCents)}` : ""}</small>
                   </label>
@@ -450,9 +450,10 @@ export function BusinessRegistrationForm({ business, offers, initialOfferKey = n
 
         <div className="registration-actions">
           {stepIndex > 0 ? <button className="secondary-button" type="button" onClick={() => setStepIndex((s) => s - 1)} disabled={busy}>← Back</button> : <a className="secondary-button" href={business.pageHref}>← {business.name}</a>}
+          {/* Their own keys (28 Dec 2026, Tyra dry run): without them React turns the clicked Continue into Submit mid-click, and the form submits as the last step opens. */}
           {stepIndex < steps.length - 1
-            ? <button className="primary-button" type="button" onClick={next}>Continue →</button>
-            : <button className="primary-button" type="submit" disabled={busy}>{busy ? "Submitting…" : isWaitlist ? "Join the waitlist →" : "Submit registration →"}</button>}
+            ? <button key="continue" className="primary-button" type="button" onClick={next}>Continue →</button>
+            : <button key="submit" className="primary-button" type="submit" disabled={busy}>{busy ? "Submitting…" : isWaitlist ? "Join the waitlist →" : "Submit registration →"}</button>}
         </div>
       </form>
     </section>

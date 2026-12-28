@@ -32,6 +32,15 @@ export function ageRangeMonths(rule: AgeRule): { min: number; max: number } {
   return { min, max };
 }
 
+// A class open to every age (Tyra's, 28 Dec 2026): the ages can't be left
+// empty, so "any age" is written 0 to 99. The form then says "All ages"
+// rather than "Ages 0–99".
+export const ANY_AGE_MAX = 99;
+export function isAnyAge(rule: AgeRule): boolean {
+  const { min, max } = ageRangeMonths(rule);
+  return min === 0 && max >= ANY_AGE_MAX * 12;
+}
+
 export function fitsAgeRule(dateOfBirth: string, onDate: string, rule: AgeRule): boolean {
   const months = ageInMonths(dateOfBirth, onDate);
   if (months < 0) return false;
