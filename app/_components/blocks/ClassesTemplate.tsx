@@ -77,7 +77,8 @@ export function ClassesTemplate({ listing, facts = {}, registerHref = null, badg
                     )}
                     <div className="cl-card-body">
                       <div className="cl-card-head">
-                        <h3>{offering.name}</h3>
+                        {/* One class: the section's heading already names it. */}
+                        {classes.length > 1 && <h3>{offering.name}</h3>}
                         {ages && <span className="cl-tag">{ages}</span>}
                       </div>
                       <dl>

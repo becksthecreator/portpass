@@ -39,13 +39,15 @@ for (const width of [375, 1440]) {
     await page.goto(`${BASE}${PAGE}`, { waitUntil: "networkidle", timeout: 60_000 });
     // Step 5d: the classes layout in her colours, like Futprep's page.
     const hero = page.locator(".cl-hero h1");
-    if (!(await hero.count()) || !(await hero.innerText()).includes("Tyra")) throw new Error("Her page should be the classes layout with her name in the hero.");
+    // (The headings are uppercased by CSS, so match without case.)
+    if (!(await hero.count()) || !/tyra/i.test(await hero.innerText())) throw new Error("Her page should be the classes layout with her name in the hero.");
     const classCard = await page.locator(".cl-card").first().innerText();
     for (const text of ["All ages", "Online", "Up to 10", "$400 a month"]) if (!classCard.includes(text)) throw new Error(`Class card should say "${text}": ${classCard.replace(/\s+/g, " ")}`);
     if ((await page.locator(".cl-steps li").count()) !== 3) throw new Error("How it works should have three steps.");
     const register = await page.locator(".cl-hero a.cl-btn").first().getAttribute("href");
     if (!register?.includes("/register?program=bgcse-biology-mastery-programme-2027")) throw new Error(`Hero Register should go to her form: ${register}`);
     if (await page.locator(".cl img[src='']").count()) throw new Error("No empty image frames.");
+    await page.waitForTimeout(1200); // the hero's entrance finishes
     await shot(page, n("1-page"));
 
     await page.goto(`${BASE}${REGISTER}`, { waitUntil: "networkidle", timeout: 60_000 });
