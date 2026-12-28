@@ -24,7 +24,8 @@
 
 .cl-label{display:flex;align-items:center;gap:12px;margin:0;font-weight:800;font-size:13px;letter-spacing:.2em;text-transform:uppercase;color:var(--cl-accent-on-paper)}
 .cl-label::before{content:"";width:28px;height:3px;background:currentColor}
-.cl-display{font-size:clamp(44px,7.4vw,120px);line-height:.86;letter-spacing:-.01em;margin:14px 0 40px;text-wrap:balance}
+.cl-display{font-size:clamp(44px,7.4vw,120px);line-height:.9;letter-spacing:-.01em;margin:14px 0 clamp(44px,5vw,72px);text-wrap:balance}
+.cl h2.cl-label-lead{font-family:inherit;font-stretch:normal;font-size:13px;line-height:1.4;margin:0 0 28px}
 .cl-paper .cl-display em{color:var(--cl-accent-on-paper)}
 .cl-dark .cl-display em,.cl-hero em,.cl-last em{color:var(--cl-accent)}
 .cl-sec{padding:96px 0}
@@ -61,6 +62,7 @@
 .cl-tile{display:flex;flex-direction:column;justify-content:space-between;gap:18px;min-height:200px;padding:26px 26px 22px;border-radius:22px}
 .cl-tile b{font-family:var(--font-pp-display),Archivo,sans-serif;font-stretch:62%;font-weight:900;text-transform:uppercase;font-size:clamp(46px,6.2vw,104px);line-height:.84;letter-spacing:-.01em}
 .cl-tile span{font-weight:800;font-size:13px;letter-spacing:.16em;text-transform:uppercase}
+.cl-tile b[data-long]{font-size:clamp(38px,4.3vw,72px);white-space:nowrap}
 .cl-tile.is-accent{background:var(--cl-accent);color:var(--cl-on-accent)}
 .cl-tile.is-paper{background:var(--cl-paper);color:var(--cl-on-paper)}
 .cl-tile.is-paper span{color:var(--cl-accent-on-paper)}
@@ -80,7 +82,7 @@
 
 /* 3. What's included: stacked folder tabs, each one over the last. */
 .cl-included{padding-top:24px}
-.cl-folders{list-style:none;margin:0;padding:24px 0 0;max-width:980px}
+.cl-folders{list-style:none;margin:0;padding:32px 0 0;max-width:980px}
 .cl-folder{position:relative;display:flex;align-items:baseline;gap:22px;padding:30px 32px 46px;margin-top:-18px;border-radius:0 18px 0 0;transition:transform .25s ease}
 .cl-folder::before{content:"";position:absolute;left:0;top:-22px;width:34%;height:24px;border-radius:14px 14px 0 0;background:inherit}
 .cl-folder:nth-child(3n+2)::before{left:33%}

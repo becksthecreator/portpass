@@ -99,6 +99,13 @@ describe("the classes layout page", () => {
     expect(hero).toContain('href="/education/test-tutoring/register?program=test-biology"');
   });
 
+  it("labels a single class briefly instead of repeating the headline, and gives several classes a heading", () => {
+    expect(render()).toContain('<h2 id="cl-classes-title" class="cl-label cl-label-lead">The class · TEST Biology Programme</h2>');
+    const two = render({ listing: listing({}, [offering(), offering({ slug: "test-chem", name: "TEST Chemistry" })]) });
+    expect(two).toContain('<h2 id="cl-classes-title" class="cl-display">Find your class</h2>');
+    expect(two).toContain("<h3>TEST Chemistry</h3>");
+  });
+
   it("offers WhatsApp only when the business gave a number", () => {
     expect(render()).not.toContain("wa.me");
     expect(render({ listing: listing({ whatsappE164: "+12425550142" }) })).toContain("Ask on WhatsApp");

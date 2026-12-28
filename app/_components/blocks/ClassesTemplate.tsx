@@ -81,7 +81,7 @@ export function ClassesTemplate({ listing, facts = {}, registerHref = null, badg
             <ul className="cl-tiles" data-count={tiles.length}>
               {tiles.map((tile) => (
                 <li key={`${tile.big}-${tile.label}`} className={`cl-tile is-${tile.tone} cl-in`}>
-                  <b>{tile.big}</b>
+                  <b data-long={tile.big.length > 8 ? "" : undefined}>{tile.big}</b>
                   <span>{tile.label}</span>
                 </li>
               ))}
@@ -93,8 +93,16 @@ export function ClassesTemplate({ listing, facts = {}, registerHref = null, badg
       {classes.length > 0 && (
         <section className="cl-sec cl-paper" id="classes" aria-labelledby="cl-classes-title">
           <div className="cl-wrap">
-            <p className="cl-label">{classes.length === 1 ? "The class" : "Classes"}</p>
-            <h2 id="cl-classes-title" className="cl-display">{classes.length === 1 ? classes[0].name : "Find your class"}</h2>
+            {classes.length === 1 ? (
+              // One class: a short label, not a second giant headline; its
+              // facts and price lead the section.
+              <h2 id="cl-classes-title" className="cl-label cl-label-lead">The class · {classes[0].name}</h2>
+            ) : (
+              <>
+                <p className="cl-label">Classes</p>
+                <h2 id="cl-classes-title" className="cl-display">Find your class</h2>
+              </>
+            )}
             <div className="cl-classes">
               {classes.map((offering) => {
                 const fact = facts[offering.slug];
