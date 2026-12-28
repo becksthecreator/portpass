@@ -1,3 +1,4 @@
+import { STAFF_PASSWORD_MAX } from "@/lib/staffPassword";
 import { NextResponse } from "next/server";
 import { clearStaffLoginFailures, recordStaffLoginFailure, STAFF_LOGIN_MAX_FAILURES, STAFF_LOGIN_WINDOW_MINUTES, staffLoginLocked, type StaffArea } from "@/db/staffLoginAttempts";
 import { afterResponse } from "@/lib/afterResponse";
@@ -13,21 +14,25 @@ import { clientIp, createRateLimiter } from "@/lib/auth/rateLimit";
 
 const perAddress = createRateLimiter(20, STAFF_LOGIN_WINDOW_MINUTES * 60 * 1000);
 
-const LOCKED_MESSAGE = `Too many wrong attempts. Wait ${STAFF_LOGIN_WINDOW_MINUTES} minutes and try again, or ask an admin to reset your PIN.`;
+// Futprep says "password" (28 Dec 2026); the Wedding Desk still says "PIN".
+export type StaffSecretWord = "PIN" | "password";
+
+const lockedMessage = (word: StaffSecretWord) => `Too many wrong attempts. Wait ${STAFF_LOGIN_WINDOW_MINUTES} minutes and try again, or ask an admin to reset your ${word}.`;
 
 export type StaffSignIn =
   | { ok: true; accountKey: string; token: string }
   | { ok: false; response: NextResponse };
 
-const locked = (): StaffSignIn => ({
+const locked = (word: StaffSecretWord): StaffSignIn => ({
   ok: false,
-  response: NextResponse.json({ error: LOCKED_MESSAGE }, { status: 429, headers: { "Retry-After": String(STAFF_LOGIN_WINDOW_MINUTES * 60) } }),
+  response: NextResponse.json({ error: lockedMessage(word) }, { status: 429, headers: { "Retry-After": String(STAFF_LOGIN_WINDOW_MINUTES * 60) } }),
 });
 
 export async function staffSignIn(
   request: Request,
   area: StaffArea,
   makeToken: (accountKey: string, pin: string) => Promise<string | null>,
+  word: StaffSecretWord = "PIN",
 ): Promise<StaffSignIn> {
   const raw: unknown = await request.json().catch(() => null);
   const body = raw && typeof raw === "object" ? (raw as { accountKey?: unknown; pin?: unknown }) : {};
@@ -38,18 +43,22 @@ export async function staffSignIn(
 
   // Over the address limit, or already locked: refused before anything
   // more is written.
-  if (perAddress(`${area}:${clientIp(request)}`) || (await staffLoginLocked(area, accountKey))) return locked();
+  if (perAddress(`${area}:${clientIp(request)}`) || (await staffLoginLocked(area, accountKey))) return locked(word);
 
-  // A PIN is digits, six or more; nothing real is anywhere near this long,
-  // so a huge body never reaches the hash (Brief 24, part D).
+  // A PIN is six or more digits and a password at most 64 characters
+  // (lib/staffPassword), so a huge body never reaches the hash (Brief 24,
+  // part D).
   const pin = String(body.pin ?? "");
   // Counted before the check, and the count read back after: guesses sent
   // at the same moment all pass the check above, but each one's count
   // includes every guess recorded before it, so at most five in a window
   // reach the (slow) PIN check however many arrive together (audit finding
   // 6). A correct PIN clears the count below, as it always has.
-  if ((await recordStaffLoginFailure(area, accountKey)) > STAFF_LOGIN_MAX_FAILURES) return locked();
-  const token = pin.length > 64 ? null : await makeToken(accountKey, pin);
+  if ((await recordStaffLoginFailure(area, accountKey)) > STAFF_LOGIN_MAX_FAILURES) return locked(word);
+  // Counted in characters (code points), as the password rule counts them,
+  // so an emoji password that could be saved can also sign in. The UTF-16
+  // check first keeps a huge body from being spread into an array.
+  const token = pin.length > STAFF_PASSWORD_MAX * 2 || [...pin].length > STAFF_PASSWORD_MAX ? null : await makeToken(accountKey, pin);
   if (!token) {
     // Counted for the failed-sign-ins alert (Brief 21, part G): the address
     // only, once the answer has gone, so it is neither waited for nor cut
@@ -57,7 +66,7 @@ export async function staffSignIn(
     // database for its unit test.
     const ip = clientIp(request);
     afterResponse(() => import("@/db/alerts").then((alerts) => alerts.recordFailedSignIn("pin_failed", ip)));
-    return { ok: false, response: NextResponse.json({ error: "That account name or PIN is incorrect." }, { status: 401 }) };
+    return { ok: false, response: NextResponse.json({ error: `That account name or ${word} is incorrect.` }, { status: 401 }) };
   }
 
   await clearStaffLoginFailures(area, accountKey);

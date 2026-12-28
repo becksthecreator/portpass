@@ -39,7 +39,7 @@ export function StaffLoginForm({ returnTo }: { returnTo: string }) {
   return (
     <form className="staff-login-form" onSubmit={submit}>
       <label><span>Account name</span><input value={accountKey} onChange={(e)=>setAccountKey(e.target.value)} autoComplete="username" autoCapitalize="none" required /></label>
-      <label><span>Staff PIN</span><input inputMode="numeric" autoComplete="current-password" type="password" value={pin} onChange={(e)=>setPin(e.target.value)} required /></label>
+      <label><span>Password</span><input autoComplete="current-password" type="password" value={pin} onChange={(e)=>setPin(e.target.value)} required /></label>
       {error && <p className="form-error">{error}</p>}
       <button className="primary-button" disabled={busy} type="submit">{busy ? "Checking…" : "Open staff workspace →"}</button>
     </form>

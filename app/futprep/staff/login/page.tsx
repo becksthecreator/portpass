@@ -42,7 +42,7 @@ export default async function StaffLoginPage({
           <>
             <div className="eyebrow"><span className="eyebrow-dot" />Futprep staff</div>
             <h1>Your staff area.</h1>
-            <p>Enter your account name and PIN, and PortPass will open the workspace assigned to your role.</p>
+            <p>Enter your account name and password (or your old PIN), and PortPass will open the workspace assigned to your role.</p>
             <StaffLoginForm returnTo={safeReturnTo} />
           </>
         ) : (
