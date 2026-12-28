@@ -198,7 +198,7 @@ export function AccountsManager({ initialAccounts, initialWithoutLogin, currentA
                       <option value="helper">Helper</option>
                     </select>
                   </label>
-                  <label><span>Starting password</span><input name="pin" placeholder={`${STAFF_PASSWORD_MIN}+ characters`} minLength={STAFF_PASSWORD_MIN} maxLength={STAFF_PASSWORD_MAX} autoComplete="off" required /></label>
+                  <StartingPassword placeholder={`${STAFF_PASSWORD_MIN}+ characters`} />
                   <button type="submit" disabled={busy}>Give login</button>
                 </form>
               </article>
@@ -226,11 +226,25 @@ export function AccountsManager({ initialAccounts, initialWithoutLogin, currentA
                 <option value="helper">Helper: the roster, read-only</option>
               </select>
             </label>
-            <label><span>Starting password</span><input name="pin" placeholder={`${STAFF_PASSWORD_MIN}+ characters, they change it after first sign-in`} minLength={STAFF_PASSWORD_MIN} maxLength={STAFF_PASSWORD_MAX} autoComplete="off" required /></label>
+            <StartingPassword placeholder={`${STAFF_PASSWORD_MIN}+ characters, they change it after first sign-in`} />
           </div>
           <button className="primary-button" disabled={busy}>{busy ? "Creating…" : "Create account →"}</button>
         </form>
       </div>}
     </div>
+  );
+}
+
+// The starting password a CEO or admin types for someone: hidden like any
+// password, with Show to check it before handing it over (Security, 28 Dec).
+function StartingPassword({ placeholder }: { placeholder: string }) {
+  const [shown, setShown] = useState(false);
+  return (
+    <label><span>Starting password</span>
+      <span style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
+        <input name="pin" type={shown ? "text" : "password"} placeholder={placeholder} minLength={STAFF_PASSWORD_MIN} maxLength={STAFF_PASSWORD_MAX} autoComplete="new-password" required />
+        <button type="button" className="auth-text-button" aria-pressed={shown} onClick={() => setShown((s) => !s)}>{shown ? "Hide" : "Show"}</button>
+      </span>
+    </label>
   );
 }

@@ -609,6 +609,10 @@ try {
     const { data: org } = await supabase.from("organizations").select("id").eq("slug", "futprep").single();
     const { error } = await supabase.from("staff_members").update({ pin_hash: null }).eq("organization_id", org.id).not("pin_hash", "is", null);
     if (error) throw new Error(`Could not clear the TEST logins for the first-login shot: ${error.message}`);
+    // The server keeps the staff logins it has read for 30 seconds
+    // (ACCOUNT_CACHE_TTL_MS in app/futprep/staff-auth.ts): wait that out, so
+    // the page reads the cleared logins. The door itself is not changed.
+    await page.waitForTimeout(32_000);
     await page.goto(`${BASE}/futprep/staff/login`, { waitUntil: "networkidle", timeout: 90_000 });
     // The CEO setup form shows only once no login is left; say where the
     // page went if it isn't there (a 404, a sign-in or verify page).

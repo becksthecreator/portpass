@@ -1,3 +1,4 @@
+import { STAFF_PASSWORD_MAX } from "@/lib/staffPassword";
 import { NextResponse } from "next/server";
 import { clearStaffLoginFailures, recordStaffLoginFailure, STAFF_LOGIN_MAX_FAILURES, STAFF_LOGIN_WINDOW_MINUTES, staffLoginLocked, type StaffArea } from "@/db/staffLoginAttempts";
 import { afterResponse } from "@/lib/afterResponse";
@@ -54,7 +55,10 @@ export async function staffSignIn(
   // reach the (slow) PIN check however many arrive together (audit finding
   // 6). A correct PIN clears the count below, as it always has.
   if ((await recordStaffLoginFailure(area, accountKey)) > STAFF_LOGIN_MAX_FAILURES) return locked(word);
-  const token = pin.length > 64 ? null : await makeToken(accountKey, pin);
+  // Counted in characters (code points), as the password rule counts them,
+  // so an emoji password that could be saved can also sign in. The UTF-16
+  // check first keeps a huge body from being spread into an array.
+  const token = pin.length > STAFF_PASSWORD_MAX * 2 || [...pin].length > STAFF_PASSWORD_MAX ? null : await makeToken(accountKey, pin);
   if (!token) {
     // Counted for the failed-sign-ins alert (Brief 21, part G): the address
     // only, once the answer has gone, so it is neither waited for nor cut

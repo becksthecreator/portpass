@@ -177,6 +177,14 @@ describe("Futprep staff passwords (28 Dec 2026)", () => {
     expect((await weddings.response.json()).error).toBe("That account name or PIN is incorrect.");
   });
 
+  it("counts characters as the password rule does: 64 emoji are hashed, 65 are not", async () => {
+    const withPassword = vi.fn(async () => "token");
+    await staffSignIn(attempt("bex", "🔑".repeat(64)), "futprep", withPassword, "password");
+    expect(withPassword).toHaveBeenCalledTimes(1);
+    await staffSignIn(attempt("alex", "🔑".repeat(65)), "futprep", withPassword, "password");
+    expect(withPassword).toHaveBeenCalledTimes(1);
+  });
+
   it("hashes a 64-character password but never a longer one", async () => {
     withPassword.mockClear();
     await staffSignIn(attempt("bex", "p".repeat(64)), "futprep", withPassword, "password");
