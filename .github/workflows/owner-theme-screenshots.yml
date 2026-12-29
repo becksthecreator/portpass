@@ -95,6 +95,10 @@ jobs:
           curl -sf http://localhost:3000/pay/0000000000000000000000000000000000000000 > /dev/null
       - name: Capture
         run: node scripts/screenshots/capture-owner-theme.mjs
+      # PortPass's header and footer stay PortPass's on a themed business:
+      # each, shot alone, before and after the look, pixel by pixel.
+      - name: Compare PortPass's header and footer before and after the look
+        run: node scripts/screenshots/compare-no-theme.mjs owner-theme/regions before after
       - name: Capture the no-theme screens on this branch and compare with main
         run: |
           NO_THEME_LABEL=branch node scripts/screenshots/capture-owner-theme.mjs

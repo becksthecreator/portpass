@@ -2,19 +2,21 @@
 // theme: compares each ./no-theme/<screen>-main-<width>.png with its
 // -branch- twin pixel by pixel (in a blank Chromium page, no network) and
 // fails if any screen differs. Writes ./no-theme/compare.txt.
+// Also: node compare-no-theme.mjs <dir> <a> <b> compares <x>-<a>-<w>.png with
+// <x>-<b>-<w>.png in <dir> (the header and footer before and after the look).
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { chromium } from "playwright";
 
-const DIR = "no-theme";
-const mains = readdirSync(DIR).filter((file) => /-main-\d+\.png$/.test(file)).sort();
-if (!mains.length) throw new Error("No main screenshots to compare.");
+const [DIR = "no-theme", A = "main", B = "branch"] = process.argv.slice(2);
+const mains = readdirSync(DIR).filter((file) => new RegExp(`-${A}-\\d+\\.png$`).test(file)).sort();
+if (!mains.length) throw new Error(`No ${A} screenshots to compare in ${DIR}.`);
 
 const browser = await chromium.launch();
 const page = await browser.newPage();
 const lines = [];
 let differs = 0;
 for (const main of mains) {
-  const branch = main.replace("-main-", "-branch-");
+  const branch = main.replace(`-${A}-`, `-${B}-`);
   let result;
   try {
     const a = `data:image/png;base64,${readFileSync(`${DIR}/${main}`).toString("base64")}`;
@@ -33,10 +35,10 @@ for (const main of mains) {
     result = { same: false, why: `could not compare: ${error instanceof Error ? error.message : error}` };
   }
   if (!result.same) differs++;
-  lines.push(`${result.same ? "SAME" : "DIFFERS"}  ${main.replace("-main", "")}  ${result.why}`);
+  lines.push(`${result.same ? "SAME" : "DIFFERS"}  ${main.replace(`-${A}`, "")}  ${result.why}`);
 }
 await browser.close();
-const report = `${lines.join("\n")}\n${differs ? `${differs} screen(s) differ` : `all ${mains.length} screens identical on main and on this branch`}\n`;
+const report = `${lines.join("\n")}\n${differs ? `${differs} screen(s) differ` : `all ${mains.length} identical: ${A} and ${B}`}\n`;
 writeFileSync(`${DIR}/compare.txt`, report);
 console.log(report);
 if (differs) process.exitCode = 1;

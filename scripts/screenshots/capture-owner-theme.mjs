@@ -20,7 +20,7 @@ const fixture = JSON.parse(readFileSync(process.env.SCREENSHOT_FIXTURE, "utf8"))
 const NO_THEME = process.env.NO_THEME_LABEL ?? "";
 if (NO_THEME && !["main", "branch"].includes(NO_THEME)) throw new Error("NO_THEME_LABEL is main or branch.");
 const OUT = NO_THEME ? "no-theme" : "owner-theme";
-mkdirSync(OUT, { recursive: true });
+mkdirSync(`${OUT}/regions`, { recursive: true });
 const db = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SECRET_KEY);
 
 const SCREENS = [
@@ -64,17 +64,16 @@ for (const phase of NO_THEME ? [NO_THEME] : ["before", "after"]) {
       for (const [name, path] of SCREENS) {
         try {
           await page.goto(`${BASE}${path}`, { waitUntil: "networkidle", timeout: 60_000 });
-          // The header logo is a <picture> (mark under 520px, full logo above).
-          // Chromium once kept the mark at 1440 on a fresh context; wait for the
-          // right one and reload once if it sticks, so the comparison is fair.
-          const logoSettled = () => page.waitForFunction(() => {
-            const img = document.querySelector(".site-shell-brand img");
-            return !img || (img.complete && (window.innerWidth <= 519) === img.currentSrc.includes("mark"));
-          }, null, { timeout: 5_000 });
-          await logoSettled().catch(async () => {
-            await page.reload({ waitUntil: "networkidle" });
-            await logoSettled();
-          });
+          // Before any shot: fonts loaded and every shown image decoded, and
+          // the header's shown logo (a <picture>: mark under 520px, full logo
+          // above) the right one for the width. Waits on state, not time.
+          await page.waitForFunction(async () => {
+            await document.fonts.ready;
+            const shown = [...document.images].filter((img) => img.getClientRects().length > 0);
+            await Promise.all(shown.map((img) => img.decode().catch(() => {})));
+            const logo = shown.find((img) => img.closest(".site-shell-brand"));
+            return shown.every((img) => img.complete) && (!logo || (window.innerWidth <= 519) === logo.currentSrc.includes("mark"));
+          }, null, { timeout: 15_000, polling: 250 });
           const themed = (await page.locator("[data-owner-theme]").count()) > 0;
           // The account takes the look because this owner owns one such business.
           if (themed !== (phase === "after")) throw new Error(`${name} should ${phase === "after" ? "" : "not "}be in the business's look`);
@@ -86,6 +85,14 @@ for (const phase of NO_THEME ? [NO_THEME] : ["before", "after"]) {
             imgs: [...document.querySelectorAll(".site-shell-brand img")].map((img) => ({ src: img.currentSrc.split("/").pop(), shown: getComputedStyle(img.closest("picture")).display, box: Math.round(img.getBoundingClientRect().width) })),
           })))}`);
           await page.screenshot({ path: `${OUT}/${name}-${phase}-${width}.png`, fullPage: true });
+          // HQ: on a themed business, PortPass's header and footer stay
+          // PortPass's. Each is shot alone so before and after can be compared
+          // pixel by pixel (compare-no-theme.mjs owner-theme/regions before after).
+          if (!NO_THEME) {
+            for (const region of ["header", "footer"]) {
+              await page.locator(`.site-shell-${region}`).first().screenshot({ path: `${OUT}/regions/${name}-${region}-${phase}-${width}.png` });
+            }
+          }
           console.log(`captured ${name}-${phase}-${width}`);
         } catch (error) {
           failures.push(`${name}-${phase}-${width}`);

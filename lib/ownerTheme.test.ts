@@ -66,4 +66,12 @@ describe("the owner screens in a business's own look", () => {
       else for (const part of selector.split(/,(?![^(]*\))/)) expect(part.trim().startsWith(".owner-theme")).toBe(true);
     }
   });
+
+  it("restyles headings and main buttons only outside PortPass's header and footer", () => {
+    const css = readFileSync("app/business/owner-theme.css", "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+    const selectors = css.split("}").map((rule) => rule.slice(0, rule.indexOf("{")).trim()).filter(Boolean);
+    const touching = selectors.filter((selector) => /h1|h2|primary-button/.test(selector) && !selector.includes(":hover"));
+    expect(touching.length).toBeGreaterThan(0);
+    for (const selector of touching) expect(selector).toContain(":not(.site-shell-header *,.site-shell-footer *)");
+  });
 });
