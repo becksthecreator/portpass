@@ -20,7 +20,10 @@ const OWNER_EMAIL = "test-owner-theme@test.portpass.local";
 // A TEST stand-in mark, not anyone's real logo.
 const LOGO = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%2362078A'/%3E%3Ctext x='32' y='43' font-family='Arial' font-weight='700' font-size='28' fill='%23F7A3A0' text-anchor='middle'%3ETT%3C/text%3E%3C/svg%3E";
 const CHILDREN = ["Aria TEST", "Bodhi TEST", "Cleo TEST", "Dax TEST"];
-const FUTPREP_ORG_ID = 1;
+// Staff logins sit on organisation 1 (app/futprep/staff-auth.ts still says so);
+// the owner screens and payments find Futprep by its slug, which on this stack
+// is a different organisation, so the owner and the request go there.
+const STAFF_ORG_ID = 1;
 const FUTPREP_OWNER_EMAIL = "test-futprep-look-owner@test.portpass.local";
 const FUTPREP_STAFF = [
   { account_key: "test-look-ceo", name: "TEST Look CEO", role: "ceo" },
@@ -90,14 +93,15 @@ async function main() {
   const requestId = await outstandingRequest(org.id, created.data.user.id, "TTS", 1);
 
   // Futprep: a TEST owner, a TEST CEO staff login and one TEST request.
+  const futprepOrg = must(await db.from("organizations").select("id").eq("slug", "futprep").single(), "find Futprep");
   const futprepOwner = await db.auth.admin.createUser({ email: FUTPREP_OWNER_EMAIL, email_confirm: true, user_metadata: { full_name: "TEST Futprep Owner" } });
   if (futprepOwner.error || !futprepOwner.data.user) throw new Error(`Could not add the TEST Futprep owner: ${futprepOwner.error?.message}`);
-  must(await db.from("organization_members").insert({ organization_id: FUTPREP_ORG_ID, user_id: futprepOwner.data.user.id, role: "org_owner", can_view_medical: false }).select("id"), "make the TEST Futprep owner an owner");
+  must(await db.from("organization_members").insert({ organization_id: futprepOrg.id, user_id: futprepOwner.data.user.id, role: "org_owner", can_view_medical: false }).select("id"), "make the TEST Futprep owner an owner");
   const pinHash = createHash("sha256").update(pin).digest("hex");
   for (const account of FUTPREP_STAFF) {
-    must(await db.from("staff_members").insert({ organization_id: FUTPREP_ORG_ID, ...account, pin_hash: pinHash, responsibilities: "", active: true }).select("id"), `add the TEST staff login ${account.account_key}`);
+    must(await db.from("staff_members").insert({ organization_id: STAFF_ORG_ID, ...account, pin_hash: pinHash, responsibilities: "", active: true }).select("id"), `add the TEST staff login ${account.account_key}`);
   }
-  const futprepRequestId = await outstandingRequest(FUTPREP_ORG_ID, futprepOwner.data.user.id, "FP", 2);
+  const futprepRequestId = await outstandingRequest(futprepOrg.id, futprepOwner.data.user.id, "FP", 2);
 
   writeFileSync(out, JSON.stringify({
     slug: SLUG, organizationId: org.id, ownerEmail: OWNER_EMAIL, requestId,
