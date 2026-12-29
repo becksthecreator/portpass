@@ -29,6 +29,11 @@ updates:
       day: "monday"
       time: "07:00"
       timezone: "America/Nassau"
+    groups:
+      # CodeQL's init and analyze steps must be the same version, or the run
+      # fails: they move in one PR.
+      codeql:
+        patterns: ["github/codeql-action/*"]
     # Actions are pinned by commit SHA; Dependabot updates the SHA and keeps
     # the version comment beside it.
     commit-message:
