@@ -9,10 +9,6 @@ name: Owner look screenshots (TEST data)
 
 on:
   workflow_dispatch:
-  # A workflow that isn't on main yet can't be started by hand, so a push to
-  # its own branch runs it until then.
-  push:
-    branches: [feat/owner-dashboard-theme, check/futprep-look]
   pull_request:
     branches: [main]
     paths:
