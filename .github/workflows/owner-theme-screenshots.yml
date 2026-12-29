@@ -9,10 +9,6 @@ name: Owner look screenshots (TEST data)
 
 on:
   workflow_dispatch:
-  # A workflow that isn't on main yet can't be started by hand, so a push to
-  # its own branch runs it until then.
-  push:
-    branches: [feat/owner-dashboard-theme]
   pull_request:
     branches: [main]
     paths:
@@ -24,6 +20,10 @@ on:
       - "scripts/screenshots/seed-owner-theme-fixture.ts"
       - "scripts/screenshots/capture-owner-theme.mjs"
       - "scripts/screenshots/compare-no-theme.mjs"
+      - "scripts/screenshots/owner-look-shots.mjs"
+      - "scripts/screenshots/capture-futprep-look.mjs"
+      - "app/futprep/staff/**"
+      - "app/_components/payments/**"
       - ".github/workflows/owner-theme-screenshots.yml"
 
 permissions:
@@ -60,6 +60,10 @@ jobs:
           echo "SUPABASE_SECRET_KEY=$SERVICE_ROLE_KEY" >> "$GITHUB_ENV"
           echo "SUPABASE_PUBLISHABLE_KEY=$ANON_KEY" >> "$GITHUB_ENV"
           echo "SCREENSHOT_FIXTURE=$RUNNER_TEMP/owner-theme-fixture.json" >> "$GITHUB_ENV"
+          # A one-run PIN for the TEST Futprep staff login (throwaway stack).
+          PIN=$(shuf -i 10000000-99999999 -n 1)
+          echo "::add-mask::$PIN"
+          echo "SCREENSHOT_PIN=$PIN" >> "$GITHUB_ENV"
       - name: Seed test data
         run: |
           npx tsx scripts/seed-test-data.ts
@@ -82,6 +86,8 @@ jobs:
           (cd "$RUNNER_TEMP/main" && npx next start -p 3000 > "$RUNNER_TEMP/next-main.log" 2>&1 & echo $! > "$RUNNER_TEMP/main.pid")
           for i in $(seq 1 60); do curl -sf http://localhost:3000/pay/0000000000000000000000000000000000000000 > /dev/null && break; sleep 2; done
           NO_THEME_LABEL=main node scripts/screenshots/capture-owner-theme.mjs
+          # Futprep's screens as they are on main: the "before" of its look.
+          FUTPREP_LABEL=main node scripts/screenshots/capture-futprep-look.mjs
           # next start runs as next-server: free the port itself, and fail if
           # main's app is still answering, so the branch is never shot on it.
           sudo fuser -k -n tcp 3000 || true
@@ -102,10 +108,19 @@ jobs:
       # each, shot alone, before and after the look, pixel by pixel.
       - name: Compare PortPass's header and footer before and after the look
         run: node scripts/screenshots/compare-no-theme.mjs owner-theme/regions before after
-      - name: Capture the no-theme screens on this branch and compare with main
+      # Also Tyra's look (already on main): her themed screens on this branch
+      # pixel for pixel against main's build.
+      - name: Capture the no-theme screens and Tyra's look on this branch and compare with main
         run: |
           NO_THEME_LABEL=branch node scripts/screenshots/capture-owner-theme.mjs
           node scripts/screenshots/compare-no-theme.mjs
+          node scripts/screenshots/compare-no-theme.mjs tyra-look main branch
+      # Futprep's look on this branch (the "after"), and PortPass's header,
+      # footer and the staff bar on its screens pixel for pixel against main.
+      - name: Capture Futprep's look on this branch and compare PortPass's chrome with main
+        run: |
+          FUTPREP_LABEL=branch node scripts/screenshots/capture-futprep-look.mjs
+          node scripts/screenshots/compare-no-theme.mjs futprep-look/regions main branch
       - name: Server log on failure
         if: failure()
         run: tail -n 80 next.log || true
@@ -116,6 +131,8 @@ jobs:
           path: |
             owner-theme/
             no-theme/
+            tyra-look/
+            futprep-look/
           if-no-files-found: warn
       - name: Stop local Supabase
         if: always()

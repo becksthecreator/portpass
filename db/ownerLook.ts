@@ -2,13 +2,13 @@ import { ownerLookOf, type OwnerTheme } from "@/lib/ownerTheme";
 import { getSupabaseAdmin } from "./supabase";
 
 // Reads only what the owner screens' look needs (lib/ownerTheme.ts): the
-// layout, the brand colour and the theme colours. Nothing private. A failed
+// slug, the layout, the brand colour and the theme colours. Nothing private. A failed
 // read gives PortPass's own look, never an error page.
 
-const LOOK_COLUMNS = "identity_layout,brand_color,theme";
+const LOOK_COLUMNS = "slug,identity_layout,brand_color,theme";
 
-type LookRow = { identity_layout: string | null; brand_color: string | null; theme: unknown };
-const toLook = (row: LookRow | null | undefined) => ownerLookOf(row ? { identityLayout: row.identity_layout, brandColor: row.brand_color, theme: row.theme } : null);
+type LookRow = { slug: string | null; identity_layout: string | null; brand_color: string | null; theme: unknown };
+const toLook = (row: LookRow | null | undefined) => ownerLookOf(row ? { slug: row.slug, identityLayout: row.identity_layout, brandColor: row.brand_color, theme: row.theme } : null);
 
 export async function getOwnerLookBySlug(slug: string): Promise<OwnerTheme | null> {
   try {

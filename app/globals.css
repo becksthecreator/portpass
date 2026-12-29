@@ -5344,6 +5344,11 @@ img.biz-logo{object-fit:contain;background:#fff;border:1px solid var(--line)}
 .theme-night .primary-button:hover,.theme-night .light-button:hover{background:#B81C23}
 .theme-night .header-link{border-color:var(--text)}
 .theme-night .dashboard-empty{border-color:var(--line)}
+/* The staff registration-link card: its pale day ground left its night text
+   unreadable. On night it takes the night tokens, so a business look follows. */
+.theme-night .registration-share-card{background:var(--tint);border-color:var(--line);color:var(--text)}
+.theme-night .registration-share-card .section-kicker,.theme-night .registration-share-card strong{color:var(--text)}
+.theme-night .registration-share-card p{color:var(--muted)}
 
 /* ============================================================
    Admin Control Center (admin-*): Night, a tool not a document --

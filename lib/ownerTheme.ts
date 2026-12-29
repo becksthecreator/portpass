@@ -23,6 +23,13 @@ export type OwnerTheme = {
   // Primary buttons: white text on this, at AA.
   signal: string;
   signalHover: string;
+  // Heading spacing, set only by a look that needs its own. Left out, the
+  // headings keep the spacing the classes layout has always had.
+  headingTracking?: string;
+  headingWordSpacing?: string;
+  // The owner dashboard's small section headings (Money, Attendance).
+  sectionHeadingSize?: string;
+  sectionHeadingTracking?: string;
 };
 
 function hex(value: number): string {
@@ -69,13 +76,64 @@ export function ownerThemeVars(t: OwnerTheme): Record<string, string> {
     "--ot-link": t.link,
     "--ot-signal": t.signal,
     "--ot-signal-hover": t.signalHover,
+    ...(t.headingTracking ? { "--ot-heading-tracking": t.headingTracking } : {}),
+    ...(t.headingWordSpacing ? { "--ot-heading-words": t.headingWordSpacing } : {}),
+    ...(t.sectionHeadingSize ? { "--ot-section-heading-size": t.sectionHeadingSize } : {}),
+    ...(t.sectionHeadingTracking ? { "--ot-section-heading-tracking": t.sectionHeadingTracking } : {}),
   };
 }
 
-export type OwnerLookRow = { identityLayout: string | null; brandColor: string | null; theme: unknown };
+// Futprep (Bex, 28 Dec 2026: "also do the same for the futprep dash board").
+// Its page is its own design, not a layout from its row: look B "Matchday"
+// (app/sports-fitness/futprep-athletics/futprep-matchday.css), black, pink
+// and bone. Its owner and staff screens take those colours as the page uses
+// them, not a palette worked out from its brand colour. The owner home puts
+// a white tile behind the business's own logo file, whatever that file is
+// (owner-theme.css .owner-brand img); the look never recolours it.
+// Look only: if Futprep's slug ever changes, its owner screens
+// (/business/<slug>) fall back to PortPass's look. The staff screens set the
+// look in app/futprep/staff/layout.tsx and don't read the slug.
+export const FUTPREP_SLUG = "futprep";
+export const FUTPREP_PAGE_COLOURS = {
+  black: "#121212",
+  pink: "#D6336C",
+  pinkInk: "#B81F55",
+  pinkGlow: "#F06A9A",
+  bone: "#F2EFEA",
+  stone: "#A8A194",
+} as const;
+
+export function futprepOwnerTheme(): OwnerTheme {
+  const c = FUTPREP_PAGE_COLOURS;
+  const bg = c.black;
+  return {
+    bg,
+    surface: mix(bg, WHITE, 0.08),
+    line: mix(bg, WHITE, 0.2),
+    tint: mix(bg, WHITE, 0.14),
+    text: c.bone,
+    muted: c.stone,
+    link: c.pinkGlow,
+    signal: c.pink,
+    signalHover: c.pinkInk,
+    // The page's heading tracking (futprep-matchday.css: .fm h1). At this
+    // width a plain space all but vanishes in longer headings ("Futprep
+    // overview."), so the words get a little room; the page has no such line.
+    headingTracking: ".005em",
+    headingWordSpacing: ".12em",
+    // The page never sets this type below 26px, and at that size it opens
+    // the tracking (.fm-hero-name, .fm-card-foot b), so the small dashboard
+    // headings do the same.
+    sectionHeadingSize: "26px",
+    sectionHeadingTracking: ".02em",
+  };
+}
+
+export type OwnerLookRow = { slug?: string | null; identityLayout: string | null; brandColor: string | null; theme: unknown };
 
 // The look for a business's owner screens, or null for PortPass's own.
 export function ownerLookOf(row: OwnerLookRow | null): OwnerTheme | null {
+  if (row?.slug === FUTPREP_SLUG) return futprepOwnerTheme();
   if (!row || !isClassesLayout(row.identityLayout)) return null;
   const look = ownerTheme(row.brandColor, row.theme);
   // The owner screens are a dark design: a business whose ground is light

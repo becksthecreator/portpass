@@ -9,6 +9,7 @@ import { mkdirSync, readFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
 import { assertLocalSupabase } from "../../lib/localStackOnly.mjs";
 import { chromium } from "playwright";
+import { settle, shoot, shootChrome } from "./owner-look-shots.mjs";
 
 const BASE = process.env.SCREENSHOT_BASE_URL ?? "http://localhost:3000";
 assertLocalSupabase();
@@ -19,8 +20,13 @@ const fixture = JSON.parse(readFileSync(process.env.SCREENSHOT_FIXTURE, "utf8"))
 // build and then on this branch's, into ./no-theme (compare-no-theme.mjs).
 const NO_THEME = process.env.NO_THEME_LABEL ?? "";
 if (NO_THEME && !["main", "branch"].includes(NO_THEME)) throw new Error("NO_THEME_LABEL is main or branch.");
-const OUT = NO_THEME ? "no-theme" : "owner-theme";
-mkdirSync(`${OUT}/regions`, { recursive: true });
+// With NO_THEME_LABEL the same pass also shoots the business in its look into
+// ./tyra-look: HQ's proof that a look already on main (Tyra's) comes out the
+// same on this branch. Same sign-in, so no extra trip to the rate limit.
+const PHASES = NO_THEME
+  ? [{ label: NO_THEME, themed: false, out: "no-theme" }, { label: NO_THEME, themed: true, out: "tyra-look" }]
+  : [{ label: "before", themed: false, out: "owner-theme", chrome: true }, { label: "after", themed: true, out: "owner-theme", chrome: true }];
+for (const { out } of PHASES) mkdirSync(`${out}/regions`, { recursive: true });
 const db = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SECRET_KEY);
 
 const SCREENS = [
@@ -52,51 +58,10 @@ async function ownerContext(browser, options) {
   return browser.newContext({ ...options, storageState: signedIn });
 }
 
-// Fonts loaded, every shown image decoded, and the header's shown logo (a
-// <picture>: mark under 520px, full logo above) the right one for the width.
-// Waits on state, not time.
-async function settle(page) {
-  await page.waitForFunction(async () => {
-    await document.fonts.ready;
-    const shown = [...document.images].filter((img) => img.getClientRects().length > 0);
-    await Promise.all(shown.map((img) => img.decode().catch(() => {})));
-    const logo = shown.find((img) => img.closest(".site-shell-brand"));
-    return shown.every((img) => img.complete) && (!logo || (window.innerWidth <= 519) === logo.currentSrc.includes("mark"));
-  }, null, { timeout: 15_000, polling: 250 });
-}
-
-// A whole-page shot without Playwright's fullPage capture: in one run in
-// three, that capture repainted the header with the phone logo at 1440
-// (3,177 pixels on the business home) after the page had settled with the
-// full one. Instead the viewport is made as tall as the page, the page is
-// settled again at that size, and a plain shot is taken; then the viewport
-// goes back.
-// With a selector, the shot is clipped to that element's box, measured at
-// the shot's own size, in whole device pixels inside the box (the themed
-// page ends at the footer, so a rounded-up clip would be cut short there and
-// not on the plain page).
-async function shoot(page, path, selector) {
-  const viewport = page.viewportSize();
-  const height = await page.evaluate(() => Math.ceil(document.documentElement.scrollHeight));
-  await page.setViewportSize({ width: viewport.width, height: Math.max(height, viewport.height) });
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await settle(page);
-  const clip = selector
-    ? await page.evaluate((sel) => {
-        const rect = document.querySelector(sel).getBoundingClientRect();
-        const dpr = window.devicePixelRatio;
-        const top = Math.ceil(rect.top * dpr) / dpr;
-        return { x: rect.left, y: top, width: Math.floor(rect.width), height: Math.floor((rect.bottom - top) * dpr) / dpr };
-      }, selector)
-    : undefined;
-  await page.screenshot({ path, ...(clip ? { clip } : {}) });
-  await page.setViewportSize(viewport);
-}
-
 const failures = [];
 const browser = await chromium.launch();
-for (const phase of NO_THEME ? [NO_THEME] : ["before", "after"]) {
-  const set = await db.from("organizations").update({ identity_layout: phase === "after" ? "classes" : null }).eq("id", fixture.organizationId);
+for (const { label: phase, themed: lookOn, out: OUT, chrome } of PHASES) {
+  const set = await db.from("organizations").update({ identity_layout: lookOn ? "classes" : null }).eq("id", fixture.organizationId);
   if (set.error) throw new Error(set.error.message);
   for (const width of [375, 1440]) {
     const context = await ownerContext(browser, width === 1440 ? { viewport: { width: 1440, height: 900 } } : { viewport: { width: 375, height: 812 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
@@ -111,7 +76,7 @@ for (const phase of NO_THEME ? [NO_THEME] : ["before", "after"]) {
           await settle(page);
           const themed = (await page.locator("[data-owner-theme]").count()) > 0;
           // The account takes the look because this owner owns one such business.
-          if (themed !== (phase === "after")) throw new Error(`${name} should ${phase === "after" ? "" : "not "}be in the business's look`);
+          if (themed !== lookOn) throw new Error(`${name} should ${lookOn ? "" : "not "}be in the business's look`);
           if (await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)) throw new Error(`${name} scrolls sideways at ${width}`);
           await page.waitForTimeout(600);
           if (name === "home") console.log(`logo ${name}-${phase}-${width}: ${JSON.stringify(await page.evaluate(() => ({
@@ -123,26 +88,13 @@ for (const phase of NO_THEME ? [NO_THEME] : ["before", "after"]) {
           // HQ: on a themed business, PortPass's header and footer stay
           // PortPass's. Each is shot alone so before and after can be compared
           // pixel by pixel (compare-no-theme.mjs owner-theme/regions before after).
-          if (!NO_THEME) {
-            // The themed page's content is a different height, so the footer
-            // would start at a different (part-)pixel and its text would
-            // anti-alias differently. For these shots only, the page's own
-            // content is hidden: header and footer then sit at the same place
-            // in both looks, still inside the themed page, and each is clipped
-            // to its own box. Last thing on this screen; the next one reloads.
-            await page.evaluate(() => {
-              const footer = document.querySelector(".site-shell-footer");
-              for (const el of footer.parentElement.children) if (!el.matches(".site-shell-header, .site-shell-footer")) el.style.display = "none";
-              window.scrollTo(0, 0);
-            });
-            for (const region of ["header", "footer"]) {
-              await shoot(page, `${OUT}/regions/${name}-${region}-${phase}-${width}.png`, `.site-shell-${region}`);
-            }
+          if (chrome) {
+            await shootChrome(page, `${OUT}/regions`, `${phase}-${width}`, name, [".site-shell-header", ".site-shell-footer"]);
           }
-          console.log(`captured ${name}-${phase}-${width}`);
+          console.log(`captured ${OUT}/${name}-${phase}-${width}`);
         } catch (error) {
-          failures.push(`${name}-${phase}-${width}`);
-          console.error(`FAILED ${name}-${phase}-${width}: ${error instanceof Error ? error.message.split("\n")[0] : error}`);
+          failures.push(`${OUT}/${name}-${phase}-${width}`);
+          console.error(`FAILED ${OUT}/${name}-${phase}-${width}: ${error instanceof Error ? error.message.split("\n")[0] : error}`);
         }
       }
     } finally {

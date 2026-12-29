@@ -11,7 +11,7 @@ const [DIR = "no-theme", A = "main", B = "branch"] = process.argv.slice(2);
 // The labels are plain words (main, branch, before, after); the file names
 // are matched with string checks, never a pattern built from an argument,
 // and the folder is one of the workflow's own.
-const DIRS = ["no-theme", "owner-theme/regions"];
+const DIRS = ["no-theme", "tyra-look", "owner-theme/regions", "futprep-look/regions"];
 if (!DIRS.includes(DIR)) throw new Error(`The folder is one of ${DIRS.join(", ")}.`);
 for (const label of [A, B]) if (!/^[a-z]+$/.test(label)) throw new Error(`Labels must be lowercase letters only, got "${label}".`);
 const isShot = (file) => {
