@@ -27,6 +27,9 @@ export type OwnerTheme = {
   // headings keep the spacing the classes layout has always had.
   headingTracking?: string;
   headingWordSpacing?: string;
+  // The owner dashboard's small section headings (Money, Attendance).
+  sectionHeadingSize?: string;
+  sectionHeadingTracking?: string;
 };
 
 function hex(value: number): string {
@@ -75,6 +78,8 @@ export function ownerThemeVars(t: OwnerTheme): Record<string, string> {
     "--ot-signal-hover": t.signalHover,
     ...(t.headingTracking ? { "--ot-heading-tracking": t.headingTracking } : {}),
     ...(t.headingWordSpacing ? { "--ot-heading-words": t.headingWordSpacing } : {}),
+    ...(t.sectionHeadingSize ? { "--ot-section-heading-size": t.sectionHeadingSize } : {}),
+    ...(t.sectionHeadingTracking ? { "--ot-section-heading-tracking": t.sectionHeadingTracking } : {}),
   };
 }
 
@@ -112,6 +117,11 @@ export function futprepOwnerTheme(): OwnerTheme {
     // overview."), so the words get a little room; the page has no such line.
     headingTracking: ".005em",
     headingWordSpacing: ".12em",
+    // The page never sets this type below 26px, and at that size it opens
+    // the tracking (.fm-hero-name, .fm-card-foot b), so the small dashboard
+    // headings do the same.
+    sectionHeadingSize: "26px",
+    sectionHeadingTracking: ".02em",
   };
 }
 

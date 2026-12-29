@@ -69,13 +69,15 @@ describe("the owner screens in a business's own look", () => {
     const css = readFileSync("app/business/owner-theme.css", "utf8");
     // Heading spacing is set only by a look that has its own (Futprep); the
     // classes layout leaves it out and keeps the spacing it always had.
-    const optional = ["--ot-heading-tracking", "--ot-heading-words"];
+    const optional = ["--ot-heading-tracking", "--ot-heading-words", "--ot-section-heading-size", "--ot-section-heading-tracking"];
     for (const used of new Set(css.match(/--ot-[a-z-]+/g))) {
       if (optional.includes(used)) expect(Object.keys(ownerThemeVars(futprepOwnerTheme()))).toContain(used);
       else expect(Object.keys(vars)).toContain(used);
     }
     for (const name of optional) expect(Object.keys(vars)).not.toContain(name);
     expect(css).toContain("letter-spacing:var(--ot-heading-tracking,-.005em);word-spacing:var(--ot-heading-words,normal)");
+    // Unset, the dashboard's section headings keep .dash h2's 1.1rem.
+    expect(css).toContain("font-size:var(--ot-section-heading-size,1.1rem)");
     const rules = css.replace(/\/\*[\s\S]*?\*\//g, "").split("}").map((rule) => rule.trim()).filter(Boolean);
     for (const rule of rules) {
       const selector = rule.slice(0, rule.indexOf("{"));

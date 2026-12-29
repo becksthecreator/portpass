@@ -94,6 +94,9 @@ async function main() {
 
   // Futprep: a TEST owner, a TEST CEO staff login and one TEST request.
   const futprepOrg = must(await db.from("organizations").select("id").eq("slug", "futprep").single(), "find Futprep");
+  // Its mark, as live Futprep has it (logo_url /futprep-logo.png, in public/),
+  // so the owner home shows the flamingo tile.
+  must(await db.from("organizations").update({ logo_url: "/futprep-logo.png" }).eq("id", futprepOrg.id).select("id"), "give TEST Futprep its mark");
   const futprepOwner = await db.auth.admin.createUser({ email: FUTPREP_OWNER_EMAIL, email_confirm: true, user_metadata: { full_name: "TEST Futprep Owner" } });
   if (futprepOwner.error || !futprepOwner.data.user) throw new Error(`Could not add the TEST Futprep owner: ${futprepOwner.error?.message}`);
   must(await db.from("organization_members").insert({ organization_id: futprepOrg.id, user_id: futprepOwner.data.user.id, role: "org_owner", can_view_medical: false }).select("id"), "make the TEST Futprep owner an owner");
