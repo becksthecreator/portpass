@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { closesInLabel, datedOfferLine, daysUntilClose, openCountSentence, orderOpenNow } from "./openNow";
+import { classesOpenNowCard, closesInLabel, datedOfferLine, daysUntilClose, openCountSentence, orderOpenNow } from "./openNow";
 
 // The October camp as it is on the live site: registration closes
 // Wed 14 Oct at 6 pm in Nassau (22:00 UTC).
@@ -40,5 +40,36 @@ describe("an open-now card", () => {
     expect(openCountSentence(1)).toBe("One is open right now.");
     expect(openCountSentence(14)).toBe("14 are open right now.");
     expect(openCountSentence(0)).toBe("");
+  });
+});
+
+describe("the home card of a business on the classes layout", () => {
+  const tyra = { slug: "test-tutoring", primaryCategory: "fitness", oneLiner: "Small online classes" };
+
+  it("shows Register to its register page and the seats left across its open classes", () => {
+    expect(classesOpenNowCard(tyra, [{ spotsRemaining: 3 }, { spotsRemaining: 4 }])).toEqual({
+      line: "Small online classes · 7 seats left",
+      cta: "Register",
+      href: "/fitness/test-tutoring/register",
+    });
+  });
+
+  it("says one seat and a full class plainly", () => {
+    expect(classesOpenNowCard(tyra, [{ spotsRemaining: 1 }])?.line).toBe("Small online classes · 1 seat left");
+    expect(classesOpenNowCard({ ...tyra, oneLiner: null }, [{ spotsRemaining: 0 }])?.line).toBe("Full, waitlist open");
+  });
+
+  it("never counts below zero", () => {
+    expect(classesOpenNowCard(tyra, [{ spotsRemaining: -2 }, { spotsRemaining: 2 }])?.line).toBe("Small online classes · 2 seats left");
+  });
+
+  it("keeps Explore (null) with no open class or no section", () => {
+    expect(classesOpenNowCard(tyra, [])).toBeNull();
+    expect(classesOpenNowCard({ ...tyra, primaryCategory: null }, [{ spotsRemaining: 5 }])).toBeNull();
+  });
+
+  it("never mentions cards", () => {
+    const card = classesOpenNowCard(tyra, [{ spotsRemaining: 5 }]);
+    expect(JSON.stringify(card)).not.toMatch(/card/i);
   });
 });

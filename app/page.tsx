@@ -22,7 +22,9 @@ import { listOpenNowBusinesses, type OrganizationDirectoryEntry } from "@/db/org
 import { withOneRetry } from "@/db/supabase";
 import { orderBySpotlight } from "@/lib/siteContent";
 import { programTimeRange } from "./futprep/config";
-import { closesInLabel, datedOfferLine, orderOpenNow } from "@/lib/openNow";
+import { classesOpenNowCard, closesInLabel, datedOfferLine, orderOpenNow } from "@/lib/openNow";
+import { isClassesLayout } from "@/lib/classesLayout";
+import { futprepOpenProgrammes } from "@/db/futprepTermPrices";
 import "./phase1.css";
 import { SiteHeader } from "./_components/SiteHeader";
 import { SiteFooter } from "./_components/SiteFooter";
@@ -240,6 +242,16 @@ async function OpenNowSection({
   // The two businesses that are live today get their real numbers; anyone
   // who joins later gets their one-liner and an "Explore" button until
   // their own live line exists.
+  // A business on the classes layout gets a Register button and its seats
+  // left, from its public open classes (one read each; a failed read is
+  // no classes, so the card keeps "Explore").
+  const openClassesBySlug = new Map(
+    await Promise.all(
+      directory
+        .filter((biz) => isClassesLayout(biz.identityLayout) && typeof biz.id === "number")
+        .map(async (biz) => [biz.slug, await futprepOpenProgrammes(biz.id)] as const),
+    ),
+  );
   const businessCards: OpenNowCard[] = directory.map((biz) => {
     const base = {
       key: biz.slug,
@@ -259,6 +271,8 @@ async function OpenNowSection({
     if (biz.slug === "bahamas-weddings") {
       return { ...base, line: `${weddingSettings.yearsExperience} years · ${weddingSettings.reviewCount} five-star reviews · Nassau`, cta: "Plan a wedding" };
     }
+    const classesCard = classesOpenNowCard(biz, openClassesBySlug.get(biz.slug) ?? []);
+    if (classesCard) return { ...base, ...classesCard };
     return { ...base, line: biz.oneLiner ?? (biz.primaryCategory ? categoryLabel(biz.primaryCategory) ?? "" : ""), cta: "Explore" };
   });
 

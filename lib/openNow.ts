@@ -53,3 +53,23 @@ export function openCountSentence(count: number): string {
   const word = NUMBER_WORDS[count] ?? String(count);
   return `${word} ${count === 1 ? "is" : "are"} open right now.`;
 }
+
+// The home card of a business on the classes layout (Tyra's): a Register
+// button to its register page and the seats left across its open classes,
+// from the same public-only offers its own page reads. Null when no class
+// is open, so the card keeps its one-liner and "Explore".
+export type OpenClassSeats = { spotsRemaining: number };
+
+export function classesOpenNowCard(
+  biz: { slug: string; primaryCategory: string | null; oneLiner: string | null },
+  openClasses: OpenClassSeats[],
+): { line: string; cta: string; href: string } | null {
+  if (!biz.primaryCategory || openClasses.length === 0) return null;
+  const seats = openClasses.reduce((sum, offer) => sum + Math.max(0, offer.spotsRemaining), 0);
+  const seatsLine = seats === 0 ? "Full, waitlist open" : `${seats} ${seats === 1 ? "seat" : "seats"} left`;
+  return {
+    line: biz.oneLiner ? `${biz.oneLiner} · ${seatsLine}` : seatsLine,
+    cta: "Register",
+    href: `/${biz.primaryCategory}/${biz.slug}/register`,
+  };
+}
