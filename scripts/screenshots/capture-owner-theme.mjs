@@ -89,23 +89,23 @@ for (const phase of NO_THEME ? [NO_THEME] : ["before", "after"]) {
           // PortPass's. Each is shot alone so before and after can be compared
           // pixel by pixel (compare-no-theme.mjs owner-theme/regions before after).
           if (!NO_THEME) {
+            // The themed page's content is a different height, so the footer
+            // would start at a different (part-)pixel and its text would
+            // anti-alias differently. For these shots only, the page's own
+            // content is hidden: header and footer then sit at the same place
+            // in both looks, still inside the themed page, and each is clipped
+            // to its own box. Last thing on this screen; the next one reloads.
+            await page.evaluate(() => {
+              const footer = document.querySelector(".site-shell-footer");
+              for (const el of footer.parentElement.children) if (!el.matches(".site-shell-header, .site-shell-footer")) el.style.display = "none";
+              window.scrollTo(0, 0);
+            });
             for (const region of ["header", "footer"]) {
-              // The themed page's content is a different height, so the footer
-              // can start part-way through a pixel, which shifts its text's
-              // anti-aliasing. For this shot only, nudge the region onto whole
-              // device pixels and clip to its own box (no page ground around it).
               const clip = await page.evaluate((selector) => {
-                const el = document.querySelector(selector);
-                el.style.transform = "";
-                const rect = el.getBoundingClientRect();
-                const dpr = window.devicePixelRatio;
-                const top = (rect.top + window.scrollY) * dpr;
-                const frac = top - Math.floor(top);
-                if (frac) el.style.transform = `translateY(${-frac / dpr}px)`;
-                return { x: 0, y: Math.floor(top) / dpr, width: Math.floor(rect.width), height: Math.floor(rect.height * dpr) / dpr };
+                const rect = document.querySelector(selector).getBoundingClientRect();
+                return { x: rect.left, y: rect.top + window.scrollY, width: rect.width, height: rect.height };
               }, `.site-shell-${region}`);
               await page.screenshot({ path: `${OUT}/regions/${name}-${region}-${phase}-${width}.png`, fullPage: true, clip });
-              await page.evaluate((selector) => { document.querySelector(selector).style.transform = ""; }, `.site-shell-${region}`);
             }
           }
           console.log(`captured ${name}-${phase}-${width}`);
