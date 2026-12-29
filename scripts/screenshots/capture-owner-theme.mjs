@@ -14,7 +14,12 @@ const BASE = process.env.SCREENSHOT_BASE_URL ?? "http://localhost:3000";
 assertLocalSupabase();
 if (!["localhost", "127.0.0.1"].includes(new URL(BASE).hostname)) throw new Error("Refusing to run against anything but the app on localhost.");
 const fixture = JSON.parse(readFileSync(process.env.SCREENSHOT_FIXTURE, "utf8"));
-const OUT = "owner-theme";
+// NO_THEME_LABEL=main|branch: HQ's proof that nothing moved for a business
+// with no theme. The same business with its layout unset, shot on main's
+// build and then on this branch's, into ./no-theme (compare-no-theme.mjs).
+const NO_THEME = process.env.NO_THEME_LABEL ?? "";
+if (NO_THEME && !["main", "branch"].includes(NO_THEME)) throw new Error("NO_THEME_LABEL is main or branch.");
+const OUT = NO_THEME ? "no-theme" : "owner-theme";
 mkdirSync(OUT, { recursive: true });
 const db = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SECRET_KEY);
 
@@ -36,7 +41,7 @@ async function signIn(page) {
 
 const failures = [];
 const browser = await chromium.launch();
-for (const phase of ["before", "after"]) {
+for (const phase of NO_THEME ? [NO_THEME] : ["before", "after"]) {
   const set = await db.from("organizations").update({ identity_layout: phase === "after" ? "classes" : null }).eq("id", fixture.organizationId);
   if (set.error) throw new Error(set.error.message);
   for (const width of [375, 1440]) {
