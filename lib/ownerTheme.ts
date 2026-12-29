@@ -1,0 +1,84 @@
+// The owner's screens in the business's own look (Bex, 28 Dec 2026: "make
+// tyras dashboard and account look similar to her page itself"). A
+// business on the classes layout (lib/classesLayout.ts) gets its owner
+// screens (/business/<slug>/...) and, when it is the person's only such
+// business, their account in the same colours and type as its page. Every
+// other business keeps PortPass's look exactly: nothing here applies.
+//
+// The owner screens are drawn in the night theme, which runs on a handful
+// of colour tokens (app/globals.css .theme-night). This works out values
+// for those tokens from the business's colours, each text pair checked at
+// AA, and app/business/owner-theme.css swaps them in.
+import { AA, contrast, shadeUntil, WHITE } from "@/lib/businessTheme";
+import { classesTheme, isClassesLayout } from "@/lib/classesLayout";
+
+export type OwnerTheme = {
+  bg: string;
+  surface: string;
+  line: string;
+  tint: string;
+  text: string;
+  muted: string;
+  link: string;
+  // Primary buttons: white text on this, at AA.
+  signal: string;
+  signalHover: string;
+};
+
+function hex(value: number): string {
+  return Math.round(Math.max(0, Math.min(255, value))).toString(16).padStart(2, "0");
+}
+
+// `amount` of `b` mixed into `a` (0 to 1).
+export function mix(a: string, b: string, amount: number): string {
+  const channels = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const [x, y] = [channels(a), channels(b)];
+  return `#${x.map((v, i) => hex(v + (y[i] - v) * amount)).join("")}`.toUpperCase();
+}
+
+export function ownerTheme(brandColor: string | null, theme?: unknown): OwnerTheme {
+  const c = classesTheme(brandColor, theme);
+  const bg = c.deep;
+  // Cards sit a step lighter than the ground; less of a step if the text
+  // would stop reading.
+  let surface = mix(bg, WHITE, 0.08);
+  for (let step = 0.07; step > 0 && contrast(c.onDeep, surface) < AA; step -= 0.01) surface = mix(bg, WHITE, step);
+  const readsOnBoth = (colour: string) => shadeUntil(shadeUntil(colour, bg, "lighter"), surface, "lighter");
+  const signal = contrast(WHITE, c.button) >= AA ? c.button : shadeUntil(c.button, WHITE, "darker");
+  return {
+    bg,
+    surface,
+    line: mix(bg, WHITE, 0.2),
+    tint: mix(bg, WHITE, 0.14),
+    text: readsOnBoth(c.onDeep),
+    muted: readsOnBoth(c.mutedOnDeep),
+    link: readsOnBoth(c.accent),
+    signal,
+    signalHover: mix(signal, "#000000", 0.18),
+  };
+}
+
+export function ownerThemeVars(t: OwnerTheme): Record<string, string> {
+  return {
+    "--ot-bg": t.bg,
+    "--ot-surface": t.surface,
+    "--ot-line": t.line,
+    "--ot-tint": t.tint,
+    "--ot-text": t.text,
+    "--ot-muted": t.muted,
+    "--ot-link": t.link,
+    "--ot-signal": t.signal,
+    "--ot-signal-hover": t.signalHover,
+  };
+}
+
+export type OwnerLookRow = { identityLayout: string | null; brandColor: string | null; theme: unknown };
+
+// The look for a business's owner screens, or null for PortPass's own.
+export function ownerLookOf(row: OwnerLookRow | null): OwnerTheme | null {
+  if (!row || !isClassesLayout(row.identityLayout)) return null;
+  const look = ownerTheme(row.brandColor, row.theme);
+  // The owner screens are a dark design: a business whose ground is light
+  // keeps PortPass's look rather than a half-fitting one.
+  return contrast(WHITE, look.bg) >= AA ? look : null;
+}

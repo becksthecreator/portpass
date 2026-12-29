@@ -1,0 +1,68 @@
+// The owner screens before and after the business's own look (Bex, 28 Dec
+// 2026), at 375 and 1440, signed in as the TEST owner from
+// seed-owner-theme-fixture.ts. "before" is the same business with its
+// layout unset (PortPass's look, as every other business has); "after" is
+// the classes layout. Local stack and localhost only. No button that sends
+// anything is pressed, and no single registration is opened (its page
+// holds the details that never go in a screenshot). Writes ./owner-theme.
+import { mkdirSync, readFileSync } from "node:fs";
+import { createClient } from "@supabase/supabase-js";
+import { assertLocalSupabase } from "../../lib/localStackOnly.mjs";
+import { chromium } from "playwright";
+
+const BASE = process.env.SCREENSHOT_BASE_URL ?? "http://localhost:3000";
+assertLocalSupabase();
+if (!["localhost", "127.0.0.1"].includes(new URL(BASE).hostname)) throw new Error("Refusing to run against anything but the app on localhost.");
+const fixture = JSON.parse(readFileSync(process.env.SCREENSHOT_FIXTURE, "utf8"));
+const OUT = "owner-theme";
+mkdirSync(OUT, { recursive: true });
+const db = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SECRET_KEY);
+
+const SCREENS = [
+  ["home", `/business/${fixture.slug}`],
+  ["registrations", `/business/${fixture.slug}/registrations`],
+  ["payments", `/business/${fixture.slug}/payments`],
+  ["settings", `/business/${fixture.slug}/settings`],
+  ["account", "/account"],
+];
+
+async function signIn(page) {
+  const { data, error } = await db.auth.admin.generateLink({ type: "magiclink", email: fixture.ownerEmail });
+  if (error || !data?.properties?.email_otp) throw new Error(`Could not issue a sign-in code: ${error?.message ?? "no code"}`);
+  await page.goto(`${BASE}/login`, { waitUntil: "load" });
+  const status = await page.evaluate(async (body) => (await fetch("/api/auth/verify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })).status, { email: fixture.ownerEmail, token: data.properties.email_otp });
+  if (status !== 200) throw new Error(`Owner sign-in returned ${status}`);
+}
+
+const failures = [];
+const browser = await chromium.launch();
+for (const phase of ["before", "after"]) {
+  const set = await db.from("organizations").update({ identity_layout: phase === "after" ? "classes" : null }).eq("id", fixture.organizationId);
+  if (set.error) throw new Error(set.error.message);
+  for (const width of [375, 1440]) {
+    const context = await browser.newContext(width === 1440 ? { viewport: { width: 1440, height: 900 } } : { viewport: { width: 375, height: 812 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+    const page = await context.newPage();
+    try {
+      await signIn(page);
+      for (const [name, path] of SCREENS) {
+        try {
+          await page.goto(`${BASE}${path}`, { waitUntil: "networkidle", timeout: 60_000 });
+          const themed = (await page.locator("[data-owner-theme]").count()) > 0;
+          // The account takes the look because this owner owns one such business.
+          if (themed !== (phase === "after")) throw new Error(`${name} should ${phase === "after" ? "" : "not "}be in the business's look`);
+          if (await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)) throw new Error(`${name} scrolls sideways at ${width}`);
+          await page.waitForTimeout(600);
+          await page.screenshot({ path: `${OUT}/${name}-${phase}-${width}.png`, fullPage: true });
+          console.log(`captured ${name}-${phase}-${width}`);
+        } catch (error) {
+          failures.push(`${name}-${phase}-${width}`);
+          console.error(`FAILED ${name}-${phase}-${width}: ${error instanceof Error ? error.message.split("\n")[0] : error}`);
+        }
+      }
+    } finally {
+      await context.close();
+    }
+  }
+}
+await browser.close();
+if (failures.length) process.exitCode = 1;
