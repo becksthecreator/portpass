@@ -20,8 +20,13 @@ const fixture = JSON.parse(readFileSync(process.env.SCREENSHOT_FIXTURE, "utf8"))
 // build and then on this branch's, into ./no-theme (compare-no-theme.mjs).
 const NO_THEME = process.env.NO_THEME_LABEL ?? "";
 if (NO_THEME && !["main", "branch"].includes(NO_THEME)) throw new Error("NO_THEME_LABEL is main or branch.");
-const OUT = NO_THEME ? "no-theme" : "owner-theme";
-mkdirSync(`${OUT}/regions`, { recursive: true });
+// With NO_THEME_LABEL the same pass also shoots the business in its look into
+// ./tyra-look: HQ's proof that a look already on main (Tyra's) comes out the
+// same on this branch. Same sign-in, so no extra trip to the rate limit.
+const PHASES = NO_THEME
+  ? [{ label: NO_THEME, themed: false, out: "no-theme" }, { label: NO_THEME, themed: true, out: "tyra-look" }]
+  : [{ label: "before", themed: false, out: "owner-theme", chrome: true }, { label: "after", themed: true, out: "owner-theme", chrome: true }];
+for (const { out } of PHASES) mkdirSync(`${out}/regions`, { recursive: true });
 const db = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SECRET_KEY);
 
 const SCREENS = [
@@ -55,8 +60,8 @@ async function ownerContext(browser, options) {
 
 const failures = [];
 const browser = await chromium.launch();
-for (const phase of NO_THEME ? [NO_THEME] : ["before", "after"]) {
-  const set = await db.from("organizations").update({ identity_layout: phase === "after" ? "classes" : null }).eq("id", fixture.organizationId);
+for (const { label: phase, themed: lookOn, out: OUT, chrome } of PHASES) {
+  const set = await db.from("organizations").update({ identity_layout: lookOn ? "classes" : null }).eq("id", fixture.organizationId);
   if (set.error) throw new Error(set.error.message);
   for (const width of [375, 1440]) {
     const context = await ownerContext(browser, width === 1440 ? { viewport: { width: 1440, height: 900 } } : { viewport: { width: 375, height: 812 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
@@ -71,7 +76,7 @@ for (const phase of NO_THEME ? [NO_THEME] : ["before", "after"]) {
           await settle(page);
           const themed = (await page.locator("[data-owner-theme]").count()) > 0;
           // The account takes the look because this owner owns one such business.
-          if (themed !== (phase === "after")) throw new Error(`${name} should ${phase === "after" ? "" : "not "}be in the business's look`);
+          if (themed !== lookOn) throw new Error(`${name} should ${lookOn ? "" : "not "}be in the business's look`);
           if (await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)) throw new Error(`${name} scrolls sideways at ${width}`);
           await page.waitForTimeout(600);
           if (name === "home") console.log(`logo ${name}-${phase}-${width}: ${JSON.stringify(await page.evaluate(() => ({
@@ -83,13 +88,13 @@ for (const phase of NO_THEME ? [NO_THEME] : ["before", "after"]) {
           // HQ: on a themed business, PortPass's header and footer stay
           // PortPass's. Each is shot alone so before and after can be compared
           // pixel by pixel (compare-no-theme.mjs owner-theme/regions before after).
-          if (!NO_THEME) {
+          if (chrome) {
             await shootChrome(page, `${OUT}/regions`, `${phase}-${width}`, name, [".site-shell-header", ".site-shell-footer"]);
           }
-          console.log(`captured ${name}-${phase}-${width}`);
+          console.log(`captured ${OUT}/${name}-${phase}-${width}`);
         } catch (error) {
-          failures.push(`${name}-${phase}-${width}`);
-          console.error(`FAILED ${name}-${phase}-${width}: ${error instanceof Error ? error.message.split("\n")[0] : error}`);
+          failures.push(`${OUT}/${name}-${phase}-${width}`);
+          console.error(`FAILED ${OUT}/${name}-${phase}-${width}: ${error instanceof Error ? error.message.split("\n")[0] : error}`);
         }
       }
     } finally {

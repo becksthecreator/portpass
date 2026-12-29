@@ -14,7 +14,7 @@
 .owner-theme .theme-night :is(.primary-button,.light-button):not(.site-shell-header *,.site-shell-footer *,.staff-workspace-header *):hover{background:var(--ot-signal-hover)}
 /* The outlined danger button (payments: cancel a request) takes its edge from the accent, like its text, so it keeps an edge on the business's ground. */
 .owner-theme .theme-night .preq-btn.is-danger:not(.site-shell-header *,.site-shell-footer *,.staff-workspace-header *){border-color:var(--ot-link)}
-.owner-theme .theme-night :where(h1,h2):not(.site-shell-header *,.site-shell-footer *,.staff-workspace-header *){font-family:var(--font-pp-display),Archivo,sans-serif;font-stretch:62%;font-weight:900;text-transform:uppercase;letter-spacing:-.005em;line-height:.95}
+.owner-theme .theme-night :where(h1,h2):not(.site-shell-header *,.site-shell-footer *,.staff-workspace-header *){font-family:var(--font-pp-display),Archivo,sans-serif;font-stretch:62%;font-weight:900;text-transform:uppercase;letter-spacing:var(--ot-heading-tracking,-.005em);word-spacing:var(--ot-heading-words,normal);line-height:.95}
 .owner-theme .theme-night :where(h1):not(.site-shell-header *,.site-shell-footer *,.staff-workspace-header *){font-size:clamp(34px,6vw,64px)}
 .owner-theme .theme-night .eyebrow-dot{background:var(--ot-link)}
 .owner-theme .theme-night :where(.site-shell-header,.site-shell-footer,.staff-workspace-header){--bg:#0A1226;--surface:#121C36;--line:#22304F;--text:#EEF2F8;--muted:#A3AFC4;--link:#8DB8F2;--signal:#D7232B;--signal-text:#FF6B6E;--harbour:#8DB8F2;--sky:#8DB8F2;--tint:#1B2A4A;--deck:#0A1226;--paper:#121C36;--card:#121C36;--ink:#EEF2F8;color:#EEF2F8}

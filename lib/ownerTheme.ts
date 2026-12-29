@@ -23,6 +23,10 @@ export type OwnerTheme = {
   // Primary buttons: white text on this, at AA.
   signal: string;
   signalHover: string;
+  // Heading spacing, set only by a look that needs its own. Left out, the
+  // headings keep the spacing the classes layout has always had.
+  headingTracking?: string;
+  headingWordSpacing?: string;
 };
 
 function hex(value: number): string {
@@ -69,6 +73,8 @@ export function ownerThemeVars(t: OwnerTheme): Record<string, string> {
     "--ot-link": t.link,
     "--ot-signal": t.signal,
     "--ot-signal-hover": t.signalHover,
+    ...(t.headingTracking ? { "--ot-heading-tracking": t.headingTracking } : {}),
+    ...(t.headingWordSpacing ? { "--ot-heading-words": t.headingWordSpacing } : {}),
   };
 }
 
@@ -101,6 +107,11 @@ export function futprepOwnerTheme(): OwnerTheme {
     link: c.pinkGlow,
     signal: c.pink,
     signalHover: c.pinkInk,
+    // The page's heading tracking (futprep-matchday.css: .fm h1). At this
+    // width a plain space all but vanishes in longer headings ("Futprep
+    // overview."), so the words get a little room; the page has no such line.
+    headingTracking: ".005em",
+    headingWordSpacing: ".12em",
   };
 }
 
