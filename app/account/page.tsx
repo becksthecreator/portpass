@@ -3,6 +3,8 @@ import { SignOutButton } from "@/app/_components/auth/SignOutButton";
 import { InstallPrompt } from "@/app/_components/InstallPrompt";
 import { SiteHeader } from "@/app/_components/SiteHeader";
 import { SiteFooter } from "@/app/_components/SiteFooter";
+import { OwnerThemeFrame } from "@/app/_components/OwnerThemeFrame";
+import { getAccountLook } from "@/db/ownerLook";
 import { formatPhoneDisplay } from "@/lib/phone";
 import { formatPriceCents } from "@/app/_components/blocks/format";
 import { listAccountBookings, type AccountBookings, type AccountRegistration } from "@/db/accountBookings";
@@ -44,7 +46,7 @@ export default async function AccountPage() {
   const session = await requireSignedIn("/account");
   const places = destinationsFor(session).filter((d) => d.kind !== "account");
   // Decoration on the page: a failed read shows an empty list, never an error.
-  const [perksUsed, booked, card, points, thisWeek] = await Promise.all([
+  const [perksUsed, booked, card, points, thisWeek, look] = await Promise.all([
     listMemberRedemptions(session.userId).catch((): MemberRedemption[] => []),
     listAccountBookings(session.email).catch((error): AccountBookings => {
       console.error("account: bookings not loaded", (error as { code?: string } | null)?.code ?? "");
@@ -59,6 +61,9 @@ export default async function AccountPage() {
       console.error("account: this week not loaded", (error as { code?: string } | null)?.code ?? "");
       return [];
     }),
+    // The look of the one business this person owns, if it has its own
+    // (lib/ownerTheme.ts); otherwise PortPass's.
+    getAccountLook(session.userId),
   ]);
   // A name made from the email address is only a stand-in ("Member" to a
   // business): ask for the real one here.
@@ -66,6 +71,7 @@ export default async function AccountPage() {
   const greeting = needsName ? "Welcome" : `Hi, ${card.firstName}`;
 
   return (
+    <OwnerThemeFrame look={look}>
     <main className="form-page auth-page theme-night">
       <SiteHeader breadcrumb={[{ label: "My account", href: "/account" }]} />
       <div className="auth-card auth-card-wide">
@@ -232,5 +238,6 @@ export default async function AccountPage() {
       </div>
       <SiteFooter />
     </main>
+    </OwnerThemeFrame>
   );
 }

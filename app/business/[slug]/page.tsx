@@ -57,6 +57,12 @@ export default async function BusinessHomePage({ params, searchParams }: { param
     <main className="form-page auth-page theme-night">
       <SiteHeader breadcrumb={[{ label: "My business", href: `/business/${slug}` }]} />
       <div className="auth-card auth-card-wide">
+        {/* Shown only in the business's own look (owner-theme.css). */}
+        <div className="owner-brand">
+          {/* eslint-disable-next-line @next/next/no-img-element -- the business's own logo, any size */}
+          {business.logoUrl && <img src={business.logoUrl} alt="" />}
+          <span>{business.name}</span>
+        </div>
         <div className="eyebrow"><span className="eyebrow-dot" />{status.label}</div>
         <h1>{business.name}</h1>
         <p className="auth-lead">{status.detail}</p>

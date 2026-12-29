@@ -1,0 +1,77 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { AA, contrast, WHITE } from "@/lib/businessTheme";
+import { mix, ownerLookOf, ownerTheme, ownerThemeVars, type OwnerTheme } from "./ownerTheme";
+
+const TYRA = { background: "#3D0B5C", accent: "#F7A3A0", accentDark: "#B03A48", paper: "#FAF4EE", headline: "BGCSE Biology *Mastery*" };
+
+function readsEverywhere(t: OwnerTheme) {
+  for (const ground of [t.bg, t.surface]) {
+    expect(contrast(t.text, ground)).toBeGreaterThanOrEqual(AA);
+    expect(contrast(t.muted, ground)).toBeGreaterThanOrEqual(AA);
+    expect(contrast(t.link, ground)).toBeGreaterThanOrEqual(AA);
+  }
+  // Primary buttons are white text on the button colour.
+  expect(contrast(WHITE, t.signal)).toBeGreaterThanOrEqual(AA);
+  expect(contrast(WHITE, t.signalHover)).toBeGreaterThanOrEqual(AA);
+  // A chip: the ground's colour on the link colour.
+  expect(contrast(t.bg, t.link)).toBeGreaterThanOrEqual(AA);
+}
+
+describe("the owner screens in a business's own look", () => {
+  it("uses Tyra's purple ground, pink highlight and brand-purple buttons", () => {
+    const t = ownerLookOf({ identityLayout: "classes", brandColor: "#62078A", theme: TYRA })!;
+    expect(t).toMatchObject({ bg: "#3D0B5C", link: "#F7A3A0", signal: "#62078A" });
+    readsEverywhere(t);
+  });
+
+  it("reads at AA from any brand colour and theme a classes business might have", () => {
+    for (const brand of ["#62078A", "#E4FB3E", "#2463AE", "#D6336C", "#FFFFFF", null]) {
+      for (const theme of [{}, TYRA, { background: "#101010", accent: "#202020" }, { background: "#1B4332", accent: "#FFD166" }]) {
+        const t = ownerLookOf({ identityLayout: "classes", brandColor: brand, theme });
+        if (t) readsEverywhere(t);
+      }
+    }
+  });
+
+  it("leaves every other business in PortPass's look", () => {
+    for (const layout of [null, "overlay", "split", "Classes", ""]) expect(ownerLookOf({ identityLayout: layout, brandColor: "#62078A", theme: TYRA })).toBeNull();
+    expect(ownerLookOf(null)).toBeNull();
+    // Futprep has a theme background but not the classes layout.
+    expect(ownerLookOf({ identityLayout: null, brandColor: "#0D1B3D", theme: { background: "#0D1B3D", accent: "#F28AB2" } })).toBeNull();
+  });
+
+  it("never draws the owner screens on a light ground", () => {
+    const t = ownerLookOf({ identityLayout: "classes", brandColor: "#62078A", theme: { background: "#F7F4EF" } });
+    if (t) {
+      expect(contrast(WHITE, t.bg)).toBeGreaterThanOrEqual(AA);
+      readsEverywhere(t);
+    }
+  });
+
+  it("mixes colours as expected", () => {
+    expect(mix("#000000", "#FFFFFF", 0.5)).toBe("#808080");
+    expect(mix("#3D0B5C", "#3D0B5C", 0.3)).toBe("#3D0B5C");
+  });
+
+  it("sets every token the stylesheet reads, and the stylesheet touches nothing outside .owner-theme", () => {
+    const vars = ownerThemeVars(ownerTheme("#62078A", TYRA));
+    const css = readFileSync("app/business/owner-theme.css", "utf8");
+    for (const used of new Set(css.match(/--ot-[a-z-]+/g))) expect(Object.keys(vars)).toContain(used);
+    const rules = css.replace(/\/\*[\s\S]*?\*\//g, "").split("}").map((rule) => rule.trim()).filter(Boolean);
+    for (const rule of rules) {
+      const selector = rule.slice(0, rule.indexOf("{"));
+      // The one rule outside: the logo strip, hidden unless themed.
+      if (selector.trim() === ".owner-brand") expect(rule).toContain("display:none");
+      else for (const part of selector.split(/,(?![^(]*\))/)) expect(part.trim().startsWith(".owner-theme")).toBe(true);
+    }
+  });
+
+  it("restyles headings and main buttons only outside PortPass's header and footer", () => {
+    const css = readFileSync("app/business/owner-theme.css", "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+    const selectors = css.split("}").map((rule) => rule.slice(0, rule.indexOf("{")).trim()).filter(Boolean);
+    const touching = selectors.filter((selector) => /h1|h2|primary-button/.test(selector) && !selector.includes(":hover"));
+    expect(touching.length).toBeGreaterThan(0);
+    for (const selector of touching) expect(selector).toContain(":not(.site-shell-header *,.site-shell-footer *)");
+  });
+});

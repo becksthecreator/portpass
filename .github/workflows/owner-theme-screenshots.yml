@@ -1,0 +1,122 @@
+name: Owner look screenshots (TEST data)
+
+# The owner screens in a business's own look (Bex, 28 Dec 2026): home,
+# registrations, payments, settings and the account, before and after, at
+# 375px and 1440px, signed in as a TEST owner. Runs the app on localhost
+# against a throwaway local Supabase stack with a TEST business that exists
+# only there, and saves the screenshots as an artifact. It never touches
+# the real database, never sends a message and isn't a required check.
+
+on:
+  workflow_dispatch:
+  # A workflow that isn't on main yet can't be started by hand, so a push to
+  # its own branch runs it until then.
+  push:
+    branches: [feat/owner-dashboard-theme]
+  pull_request:
+    branches: [main]
+    paths:
+      - "app/business/**"
+      - "app/account/**"
+      - "app/_components/OwnerThemeFrame.tsx"
+      - "db/ownerLook.ts"
+      - "lib/ownerTheme.ts"
+      - "scripts/screenshots/seed-owner-theme-fixture.ts"
+      - "scripts/screenshots/capture-owner-theme.mjs"
+      - "scripts/screenshots/compare-no-theme.mjs"
+      - ".github/workflows/owner-theme-screenshots.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: owner-theme-screenshots-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  screenshots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+      - name: Install dependencies
+        run: npm ci
+      - uses: supabase/setup-cli@45a513f8c64c0bc8e0e3dfe572b5c95be85f6359 # v1
+        with:
+          version: latest
+      - name: Start local Supabase
+        run: supabase start
+      - name: Export local Supabase credentials
+        run: |
+          supabase status -o env > supabase-status.env
+          API_URL=$(grep -E '^(API_URL|SUPABASE_URL)=' supabase-status.env | head -1 | cut -d'=' -f2- | tr -d '"')
+          SERVICE_ROLE_KEY=$(grep -E '^(SERVICE_ROLE_KEY|SUPABASE_SERVICE_ROLE_KEY|SECRET_KEY|SUPABASE_SECRET_KEY)=' supabase-status.env | head -1 | cut -d'=' -f2- | tr -d '"')
+          ANON_KEY=$(grep -E '^(ANON_KEY|SUPABASE_ANON_KEY|PUBLISHABLE_KEY|SUPABASE_PUBLISHABLE_KEY)=' supabase-status.env | head -1 | cut -d'=' -f2- | tr -d '"')
+          echo "::add-mask::$SERVICE_ROLE_KEY"
+          echo "SUPABASE_URL=$API_URL" >> "$GITHUB_ENV"
+          echo "SUPABASE_SECRET_KEY=$SERVICE_ROLE_KEY" >> "$GITHUB_ENV"
+          echo "SUPABASE_PUBLISHABLE_KEY=$ANON_KEY" >> "$GITHUB_ENV"
+          echo "SCREENSHOT_FIXTURE=$RUNNER_TEMP/owner-theme-fixture.json" >> "$GITHUB_ENV"
+      - name: Seed test data
+        run: |
+          npx tsx scripts/seed-test-data.ts
+          npx tsx scripts/screenshots/seed-owner-theme-fixture.ts
+      - name: Install Playwright (Chromium)
+        run: |
+          npm install --no-save playwright@1.49.1
+          npx playwright install --with-deps chromium
+      # HQ's proof that nothing moved for a business with no theme: the same
+      # owner screens with the layout unset, on main's build first.
+      - name: Build main
+        run: |
+          git fetch --depth=1 origin main
+          git worktree add "$RUNNER_TEMP/main" FETCH_HEAD
+          cd "$RUNNER_TEMP/main"
+          npm ci
+          npx next build --webpack || npx next build --webpack
+      - name: Capture the no-theme screens on main
+        run: |
+          (cd "$RUNNER_TEMP/main" && npx next start -p 3000 > "$RUNNER_TEMP/next-main.log" 2>&1 & echo $! > "$RUNNER_TEMP/main.pid")
+          for i in $(seq 1 60); do curl -sf http://localhost:3000/pay/0000000000000000000000000000000000000000 > /dev/null && break; sleep 2; done
+          NO_THEME_LABEL=main node scripts/screenshots/capture-owner-theme.mjs
+          # next start runs as next-server: free the port itself, and fail if
+          # main's app is still answering, so the branch is never shot on it.
+          sudo fuser -k -n tcp 3000 || true
+          for i in $(seq 1 30); do curl -s -o /dev/null http://localhost:3000 || break; sleep 1; done
+          if curl -s -o /dev/null http://localhost:3000; then echo "main's app is still on port 3000"; exit 1; fi
+      - name: Build
+        # One retry: next/font's Google Fonts fetch occasionally fails in CI
+        # (a known upstream flake, see ci.yml).
+        run: npx next build --webpack || npx next build --webpack
+      - name: Start the app on localhost
+        run: |
+          npx next start -p 3000 > next.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://localhost:3000/pay/0000000000000000000000000000000000000000 > /dev/null && break; sleep 2; done
+          curl -sf http://localhost:3000/pay/0000000000000000000000000000000000000000 > /dev/null
+      - name: Capture
+        run: node scripts/screenshots/capture-owner-theme.mjs
+      # PortPass's header and footer stay PortPass's on a themed business:
+      # each, shot alone, before and after the look, pixel by pixel.
+      - name: Compare PortPass's header and footer before and after the look
+        run: node scripts/screenshots/compare-no-theme.mjs owner-theme/regions before after
+      - name: Capture the no-theme screens on this branch and compare with main
+        run: |
+          NO_THEME_LABEL=branch node scripts/screenshots/capture-owner-theme.mjs
+          node scripts/screenshots/compare-no-theme.mjs
+      - name: Server log on failure
+        if: failure()
+        run: tail -n 80 next.log || true
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: always()
+        with:
+          name: owner-theme-screenshots
+          path: |
+            owner-theme/
+            no-theme/
+          if-no-files-found: warn
+      - name: Stop local Supabase
+        if: always()
+        run: supabase stop
