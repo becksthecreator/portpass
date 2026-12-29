@@ -27,6 +27,9 @@ const STAFF_ORG_ID = 1;
 const FUTPREP_OWNER_EMAIL = "test-futprep-look-owner@test.portpass.local";
 const FUTPREP_STAFF = [
   { account_key: "test-look-ceo", name: "TEST Look CEO", role: "ceo" },
+  // A coach without the medical view: the coach screens are shot, and no
+  // child's health or emergency detail may show in them.
+  { account_key: "test-look-coach", name: "TEST Look Coach", role: "coach", can_view_medical: false },
 ];
 const nassauDay = (offsetDays: number) => new Date(Date.now() + offsetDays * 86_400_000).toLocaleDateString("en-CA", { timeZone: "America/Nassau" });
 
@@ -95,7 +98,7 @@ async function main() {
   // Futprep: a TEST owner, a TEST CEO staff login and one TEST request.
   const futprepOrg = must(await db.from("organizations").select("id").eq("slug", "futprep").single(), "find Futprep");
   // Its mark, as live Futprep has it (logo_url /futprep-logo.png, in public/),
-  // so the owner home shows the flamingo tile.
+  // so the owner home shows its logo on the white tile.
   must(await db.from("organizations").update({ logo_url: "/futprep-logo.png" }).eq("id", futprepOrg.id).select("id"), "give TEST Futprep its mark");
   const futprepOwner = await db.auth.admin.createUser({ email: FUTPREP_OWNER_EMAIL, email_confirm: true, user_metadata: { full_name: "TEST Futprep Owner" } });
   if (futprepOwner.error || !futprepOwner.data.user) throw new Error(`Could not add the TEST Futprep owner: ${futprepOwner.error?.message}`);
@@ -105,10 +108,18 @@ async function main() {
     must(await db.from("staff_members").insert({ organization_id: STAFF_ORG_ID, ...account, pin_hash: pinHash, responsibilities: "", active: true }).select("id"), `add the TEST staff login ${account.account_key}`);
   }
   const futprepRequestId = await outstandingRequest(futprepOrg.id, futprepOwner.data.user.id, "FP", 2);
+  // A TEST staff invite, so the join screen shows its form. Its token is for
+  // this run's throwaway stack only and goes no further than the fixture.
+  const inviteToken = randomBytes(18).toString("base64url");
+  must(await db.from("staff_invites").insert({
+    organization_id: STAFF_ORG_ID, name: "TEST Look Invitee", role: "coach",
+    token_hash: createHash("sha256").update(inviteToken).digest("hex"),
+    expires_at: new Date(Date.now() + 24 * 3_600_000).toISOString(),
+  }).select("id"), "add the TEST staff invite");
 
   writeFileSync(out, JSON.stringify({
     slug: SLUG, organizationId: org.id, ownerEmail: OWNER_EMAIL, requestId,
-    futprep: { slug: "futprep", ownerEmail: FUTPREP_OWNER_EMAIL, ceo: FUTPREP_STAFF[0].account_key, requestId: futprepRequestId },
+    futprep: { slug: "futprep", ownerEmail: FUTPREP_OWNER_EMAIL, ceo: FUTPREP_STAFF[0].account_key, coach: FUTPREP_STAFF[1].account_key, requestId: futprepRequestId, inviteToken },
   }));
   console.log("Seeded the owner-theme TEST business.");
 }

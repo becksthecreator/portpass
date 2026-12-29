@@ -87,8 +87,9 @@ export function ownerThemeVars(t: OwnerTheme): Record<string, string> {
 // Its page is its own design, not a layout from its row: look B "Matchday"
 // (app/sports-fitness/futprep-athletics/futprep-matchday.css), black, pink
 // and bone. Its owner and staff screens take those colours as the page uses
-// them, not a palette worked out from its brand colour. Its flamingo stays
-// black on white wherever it shows (owner-theme.css .owner-brand img).
+// them, not a palette worked out from its brand colour. The owner home puts
+// a white tile behind the business's own logo file, whatever that file is
+// (owner-theme.css .owner-brand img); the look never recolours it.
 export const FUTPREP_SLUG = "futprep";
 export const FUTPREP_PAGE_COLOURS = {
   black: "#121212",
