@@ -26,6 +26,9 @@ on:
       - "scripts/screenshots/compare-no-theme.mjs"
       - ".github/workflows/owner-theme-screenshots.yml"
 
+permissions:
+  contents: read
+
 concurrency:
   group: owner-theme-screenshots-${{ github.ref }}
   cancel-in-progress: true
