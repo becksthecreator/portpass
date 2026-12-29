@@ -530,6 +530,10 @@ export type OrganizationDirectoryEntry = {
   oneLiner: string | null;
   // A business on its own domain (Bahamas Weddings By The Sea) is linked there.
   customDomain?: string | null;
+  // "classes" for a business on the classes layout (lib/classesLayout.ts).
+  identityLayout?: string | null;
+  // Its organisation id, for reads keyed on it (its open classes).
+  id?: number;
 };
 
 export type OrganizationListing = {
@@ -756,7 +760,7 @@ export async function getOfferingListingBySlug(organizationSlug: string, offerin
 // check_organization_publish_requires_priced_offering) can still appear
 // here. Adding a row and setting this flag is the entire onboarding step;
 // nothing else in this file needs to change for a new business to show up.
-const DIRECTORY_COLUMNS = "id,slug,name,primary_category,subcategory,area,island,hero_image_url,logo_url,brand_color,one_liner,photo_consent_required,custom_domain";
+const DIRECTORY_COLUMNS = "id,slug,name,primary_category,subcategory,area,island,hero_image_url,logo_url,brand_color,one_liner,photo_consent_required,custom_domain,identity_layout";
 
 export async function listPublishedOrganizations(category?: string): Promise<OrganizationDirectoryEntry[]> {
   const supabase = getSupabaseAdmin();
@@ -802,6 +806,7 @@ async function toDirectoryEntries(rows: Array<Record<string, unknown>>): Promise
       brandColor: row.brand_color as string | null,
       oneLiner: row.one_liner as string | null,
       customDomain: (row.custom_domain as string | null) ?? null,
+      identityLayout: (row.identity_layout as string | null) ?? null,
     })),
   );
   return gated.map((row) => ({
@@ -816,6 +821,8 @@ async function toDirectoryEntries(rows: Array<Record<string, unknown>>): Promise
     brandColor: row.brandColor,
     oneLiner: row.oneLiner,
     customDomain: row.customDomain,
+    identityLayout: row.identityLayout,
+    id: row.id,
   }));
 }
 
