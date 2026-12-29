@@ -80,6 +80,11 @@ for (const phase of NO_THEME ? [NO_THEME] : ["before", "after"]) {
           if (themed !== (phase === "after")) throw new Error(`${name} should ${phase === "after" ? "" : "not "}be in the business's look`);
           if (await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)) throw new Error(`${name} scrolls sideways at ${width}`);
           await page.waitForTimeout(600);
+          if (name === "home") console.log(`logo ${name}-${phase}-${width}: ${JSON.stringify(await page.evaluate(() => ({
+            w: window.innerWidth,
+            mark: matchMedia("(max-width: 519px)").matches,
+            imgs: [...document.querySelectorAll(".site-shell-brand img")].map((img) => ({ src: img.currentSrc.split("/").pop(), shown: getComputedStyle(img.closest("picture")).display, box: Math.round(img.getBoundingClientRect().width) })),
+          })))}`);
           await page.screenshot({ path: `${OUT}/${name}-${phase}-${width}.png`, fullPage: true });
           console.log(`captured ${name}-${phase}-${width}`);
         } catch (error) {
