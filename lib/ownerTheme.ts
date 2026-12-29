@@ -72,10 +72,43 @@ export function ownerThemeVars(t: OwnerTheme): Record<string, string> {
   };
 }
 
-export type OwnerLookRow = { identityLayout: string | null; brandColor: string | null; theme: unknown };
+// Futprep (Bex, 28 Dec 2026: "also do the same for the futprep dash board").
+// Its page is its own design, not a layout from its row: look B "Matchday"
+// (app/sports-fitness/futprep-athletics/futprep-matchday.css), black, pink
+// and bone. Its owner and staff screens take those colours as the page uses
+// them, not a palette worked out from its brand colour. Its flamingo stays
+// black on white wherever it shows (owner-theme.css .owner-brand img).
+export const FUTPREP_SLUG = "futprep";
+export const FUTPREP_PAGE_COLOURS = {
+  black: "#121212",
+  pink: "#D6336C",
+  pinkInk: "#B81F55",
+  pinkGlow: "#F06A9A",
+  bone: "#F2EFEA",
+  stone: "#A8A194",
+} as const;
+
+export function futprepOwnerTheme(): OwnerTheme {
+  const c = FUTPREP_PAGE_COLOURS;
+  const bg = c.black;
+  return {
+    bg,
+    surface: mix(bg, WHITE, 0.08),
+    line: mix(bg, WHITE, 0.2),
+    tint: mix(bg, WHITE, 0.14),
+    text: c.bone,
+    muted: c.stone,
+    link: c.pinkGlow,
+    signal: c.pink,
+    signalHover: c.pinkInk,
+  };
+}
+
+export type OwnerLookRow = { slug?: string | null; identityLayout: string | null; brandColor: string | null; theme: unknown };
 
 // The look for a business's owner screens, or null for PortPass's own.
 export function ownerLookOf(row: OwnerLookRow | null): OwnerTheme | null {
+  if (row?.slug === FUTPREP_SLUG) return futprepOwnerTheme();
   if (!row || !isClassesLayout(row.identityLayout)) return null;
   const look = ownerTheme(row.brandColor, row.theme);
   // The owner screens are a dark design: a business whose ground is light

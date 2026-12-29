@@ -5,6 +5,12 @@
 // and the owner can't see medical details anyway. Every address is on a
 // reserved domain and every phone is 242-555-01xx. Writes the fixture to
 // SCREENSHOT_FIXTURE for capture-owner-theme.mjs.
+//
+// Also, for Futprep's look: a TEST owner login on Futprep (org 1 on the
+// throwaway stack), a TEST CEO staff login with the one-run
+// SCREENSHOT_PIN, and one outstanding TEST payment request on each business,
+// so the payments screens show a request and its void (danger) button.
+import { createHash, randomBytes } from "node:crypto";
 import { writeFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
 import { assertLocalSupabase } from "../../lib/localStackOnly.mjs";
@@ -14,6 +20,12 @@ const OWNER_EMAIL = "test-owner-theme@test.portpass.local";
 // A TEST stand-in mark, not anyone's real logo.
 const LOGO = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%2362078A'/%3E%3Ctext x='32' y='43' font-family='Arial' font-weight='700' font-size='28' fill='%23F7A3A0' text-anchor='middle'%3ETT%3C/text%3E%3C/svg%3E";
 const CHILDREN = ["Aria TEST", "Bodhi TEST", "Cleo TEST", "Dax TEST"];
+const FUTPREP_ORG_ID = 1;
+const FUTPREP_OWNER_EMAIL = "test-futprep-look-owner@test.portpass.local";
+const FUTPREP_STAFF = [
+  { account_key: "test-look-ceo", name: "TEST Look CEO", role: "ceo" },
+];
+const nassauDay = (offsetDays: number) => new Date(Date.now() + offsetDays * 86_400_000).toLocaleDateString("en-CA", { timeZone: "America/Nassau" });
 
 function must<T>(result: { data: T; error: { message: string } | null }, what: string): NonNullable<T> {
   if (result.error || result.data === null || result.data === undefined) throw new Error(`Could not ${what}: ${result.error?.message ?? "no row"}`);
@@ -24,7 +36,8 @@ async function main() {
   const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_SECRET_KEY;
   const out = process.env.SCREENSHOT_FIXTURE;
-  if (!url || !key || !out) throw new Error("SUPABASE_URL, SUPABASE_SECRET_KEY and SCREENSHOT_FIXTURE must be set.");
+  const pin = process.env.SCREENSHOT_PIN;
+  if (!url || !key || !out || !pin) throw new Error("SUPABASE_URL, SUPABASE_SECRET_KEY, SCREENSHOT_FIXTURE and SCREENSHOT_PIN must be set.");
   assertLocalSupabase();
   const db = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
 
@@ -62,7 +75,34 @@ async function main() {
     submitted_at: now, is_new_family: true, commission_eligible: false, commission_reason: "TEST seed",
   }))).select("id"), "add the TEST registrations");
 
-  writeFileSync(out, JSON.stringify({ slug: SLUG, organizationId: org.id, ownerEmail: OWNER_EMAIL }));
+  // One outstanding TEST payment request on a business, by its TEST owner.
+  const outstandingRequest = async (organizationId: number, createdBy: string, prefix: string, n: number) => {
+    const request = must(await db.rpc("payment_request_create", {
+      p: {
+        organization_id: organizationId, default_prefix: prefix, public_token: randomBytes(20).toString("hex"),
+        customer_name: `TEST Parent ${n}`, customer_phone: `+124255501${60 + n}`, customer_email: `test-look-parent-${n}@test.portpass.local`,
+        line_items: [{ label: "TEST term fee", qty: 1, unit_cents: 40000 }], total_cents: 40000, due_date: nassauDay(7),
+        allow_part_payment: false, methods_allowed: ["bank_transfer", "cash"], created_by: createdBy, created_by_name: "TEST Owner",
+      },
+    }), "add a TEST payment request");
+    return Number((request as { id: number }).id);
+  };
+  const requestId = await outstandingRequest(org.id, created.data.user.id, "TTS", 1);
+
+  // Futprep: a TEST owner, a TEST CEO staff login and one TEST request.
+  const futprepOwner = await db.auth.admin.createUser({ email: FUTPREP_OWNER_EMAIL, email_confirm: true, user_metadata: { full_name: "TEST Futprep Owner" } });
+  if (futprepOwner.error || !futprepOwner.data.user) throw new Error(`Could not add the TEST Futprep owner: ${futprepOwner.error?.message}`);
+  must(await db.from("organization_members").insert({ organization_id: FUTPREP_ORG_ID, user_id: futprepOwner.data.user.id, role: "org_owner", can_view_medical: false }).select("id"), "make the TEST Futprep owner an owner");
+  const pinHash = createHash("sha256").update(pin).digest("hex");
+  for (const account of FUTPREP_STAFF) {
+    must(await db.from("staff_members").insert({ organization_id: FUTPREP_ORG_ID, ...account, pin_hash: pinHash, responsibilities: "", active: true }).select("id"), `add the TEST staff login ${account.account_key}`);
+  }
+  const futprepRequestId = await outstandingRequest(FUTPREP_ORG_ID, futprepOwner.data.user.id, "FP", 2);
+
+  writeFileSync(out, JSON.stringify({
+    slug: SLUG, organizationId: org.id, ownerEmail: OWNER_EMAIL, requestId,
+    futprep: { slug: "futprep", ownerEmail: FUTPREP_OWNER_EMAIL, ceo: FUTPREP_STAFF[0].account_key, requestId: futprepRequestId },
+  }));
   console.log("Seeded the owner-theme TEST business.");
 }
 

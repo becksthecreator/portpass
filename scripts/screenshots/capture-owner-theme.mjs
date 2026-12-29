@@ -9,6 +9,7 @@ import { mkdirSync, readFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
 import { assertLocalSupabase } from "../../lib/localStackOnly.mjs";
 import { chromium } from "playwright";
+import { settle, shoot, shootChrome } from "./owner-look-shots.mjs";
 
 const BASE = process.env.SCREENSHOT_BASE_URL ?? "http://localhost:3000";
 assertLocalSupabase();
@@ -52,47 +53,6 @@ async function ownerContext(browser, options) {
   return browser.newContext({ ...options, storageState: signedIn });
 }
 
-// Fonts loaded, every shown image decoded, and the header's shown logo (a
-// <picture>: mark under 520px, full logo above) the right one for the width.
-// Waits on state, not time.
-async function settle(page) {
-  await page.waitForFunction(async () => {
-    await document.fonts.ready;
-    const shown = [...document.images].filter((img) => img.getClientRects().length > 0);
-    await Promise.all(shown.map((img) => img.decode().catch(() => {})));
-    const logo = shown.find((img) => img.closest(".site-shell-brand"));
-    return shown.every((img) => img.complete) && (!logo || (window.innerWidth <= 519) === logo.currentSrc.includes("mark"));
-  }, null, { timeout: 15_000, polling: 250 });
-}
-
-// A whole-page shot without Playwright's fullPage capture: in one run in
-// three, that capture repainted the header with the phone logo at 1440
-// (3,177 pixels on the business home) after the page had settled with the
-// full one. Instead the viewport is made as tall as the page, the page is
-// settled again at that size, and a plain shot is taken; then the viewport
-// goes back.
-// With a selector, the shot is clipped to that element's box, measured at
-// the shot's own size, in whole device pixels inside the box (the themed
-// page ends at the footer, so a rounded-up clip would be cut short there and
-// not on the plain page).
-async function shoot(page, path, selector) {
-  const viewport = page.viewportSize();
-  const height = await page.evaluate(() => Math.ceil(document.documentElement.scrollHeight));
-  await page.setViewportSize({ width: viewport.width, height: Math.max(height, viewport.height) });
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await settle(page);
-  const clip = selector
-    ? await page.evaluate((sel) => {
-        const rect = document.querySelector(sel).getBoundingClientRect();
-        const dpr = window.devicePixelRatio;
-        const top = Math.ceil(rect.top * dpr) / dpr;
-        return { x: rect.left, y: top, width: Math.floor(rect.width), height: Math.floor((rect.bottom - top) * dpr) / dpr };
-      }, selector)
-    : undefined;
-  await page.screenshot({ path, ...(clip ? { clip } : {}) });
-  await page.setViewportSize(viewport);
-}
-
 const failures = [];
 const browser = await chromium.launch();
 for (const phase of NO_THEME ? [NO_THEME] : ["before", "after"]) {
@@ -124,20 +84,7 @@ for (const phase of NO_THEME ? [NO_THEME] : ["before", "after"]) {
           // PortPass's. Each is shot alone so before and after can be compared
           // pixel by pixel (compare-no-theme.mjs owner-theme/regions before after).
           if (!NO_THEME) {
-            // The themed page's content is a different height, so the footer
-            // would start at a different (part-)pixel and its text would
-            // anti-alias differently. For these shots only, the page's own
-            // content is hidden: header and footer then sit at the same place
-            // in both looks, still inside the themed page, and each is clipped
-            // to its own box. Last thing on this screen; the next one reloads.
-            await page.evaluate(() => {
-              const footer = document.querySelector(".site-shell-footer");
-              for (const el of footer.parentElement.children) if (!el.matches(".site-shell-header, .site-shell-footer")) el.style.display = "none";
-              window.scrollTo(0, 0);
-            });
-            for (const region of ["header", "footer"]) {
-              await shoot(page, `${OUT}/regions/${name}-${region}-${phase}-${width}.png`, `.site-shell-${region}`);
-            }
+            await shootChrome(page, `${OUT}/regions`, `${phase}-${width}`, name, [".site-shell-header", ".site-shell-footer"]);
           }
           console.log(`captured ${name}-${phase}-${width}`);
         } catch (error) {
