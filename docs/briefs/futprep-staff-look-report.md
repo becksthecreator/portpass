@@ -34,7 +34,37 @@ Contrast of the card's text on its ground:
 | Muted line | 2.03:1 | 6.42:1 | 4.93:1 |
 | Copy button | n/a | 5.04:1 | 4.62:1 |
 
-The default figures are **calculated** from the night tokens, not shot. The workflow shoots Futprep's staff screens. The default staff screen is not in its pixel compare.
+The card renders only on `/futprep/staff/admin`, which on this branch is always inside Futprep's look. So the default night card is shot by taking the look off that screen in the page (`staff-registrations-default`). All the figures above are now **measured** from the rendered page's computed colours, on main and on this branch, and they match the calculated ones.
+
+## Which staff screens the look covers
+
+`app/futprep/staff/layout.tsx` wraps every screen under `/futprep/staff`: 27 pages, sign-in, join and change password included. I meant it that way: Futprep's staff meet one look from sign-in on. If Bex would rather keep sign-in and join in PortPass's colours, that's a small change to the layout.
+
+Screens shot at 375px and 1440px, main and branch, with TEST data:
+* owner: home, registrations, payments, one request, account;
+* staff, signed in as the TEST CEO: CEO home, registration desk, payments, one request, change password;
+* staff, signed in as the TEST coach (no medical view): coach home, my days, my times;
+* signed out: sign-in, sign-in after a wrong password (an account that doesn't exist, tried once), and join (with the seed's TEST invite, so the form shows);
+* the registration desk with the look taken off, for the default card.
+
+The TEST coach has no coach profile, so my days and my times show their "not linked to a coach profile yet" state, the same as on main. A coach screen that shows a child's health, allergy, medication or emergency detail fails the run.
+
+## Field, error and link contrast
+
+Measured from the rendered page's computed colours (`futprep-look/contrast-<label>.txt` in the artifact). Calculated figures are marked.
+
+| What | Sits on | Futprep look | Main today |
+|---|---|---|---|
+| Field text `#F2EFEA` | field surface `#252525` | 13.37:1 | 15.01:1 |
+| Field text | page ground `#121212` | 16.33:1 (calculated) | 16.58:1 (calculated) |
+| Field edge (sign-in, join, search) | field surface | 5.98:1 | 7.62:1 |
+| Field edge (change password and other staff forms) | field surface | 1.50:1 before the fix, 5.98:1 after | 1.29:1 |
+| Placeholder (join, search) | field surface | 5.98:1 | 7.62:1 |
+| Error text `#FFB4A8` | error box `#3A1C1C` | 9.06:1 | 9.06:1 |
+| Pink link `#F06A9A` | page ground `#121212` | 6.45:1 | 9.11:1 (blue link) |
+| Pink link | surface `#252525` | 5.28:1 (calculated) | n/a |
+
+**Fixed in this PR:** `staff.css` gives the fields on change password, and on about a dozen other staff forms, a `--line` edge. That edge is under 3:1 on the night ground: 1.50:1 in the look and 1.29:1 on main. One rule in `owner-theme.css` gives fields inside the staff workspace the muted edge (5.98:1). It is scoped to `.owner-theme .staff-workspace`, so owner screens, and Tyra's, are unchanged. A test checks the rule.
 
 ## The mark
 

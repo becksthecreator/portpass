@@ -23,4 +23,9 @@
 .owner-theme .theme-night:has(> .site-shell-footer:last-child){padding-bottom:0}
 .owner-brand{display:none}
 .owner-theme .owner-brand{display:flex;align-items:center;gap:10px;margin:0 0 14px;font-weight:800;font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+/* Staff screens in a look: staff.css edges its fields in --line, which is
+   under 3:1 on the night ground (change password measured 1.50:1); the muted
+   colour is 5.98:1 on the surface. Staff workspace only, so owner screens
+   are unchanged. */
+.owner-theme .staff-workspace :is(input:not([type=checkbox],[type=radio]),select,textarea){border-color:var(--muted)}
 .owner-theme .owner-brand img{width:40px;height:40px;object-fit:contain;background:#fff;border-radius:10px;padding:3px}
