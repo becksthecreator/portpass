@@ -63,8 +63,14 @@ Measured from the rendered page's computed colours (`futprep-look/contrast-<labe
 | Error text `#FFB4A8` | error box `#3A1C1C` | 9.06:1 | 9.06:1 |
 | Pink link `#F06A9A` | page ground `#121212` | 6.45:1 | 9.11:1 (blue link) |
 | Pink link | surface `#252525` | 5.28:1 (calculated) | n/a |
+| Main button label, sign-in and join | its button | **3.19:1 at efa4c55 → 4.62:1** measured (white on `#D6336C`) | 5.41:1 measured (dark on `#FF4A86`) |
+| Every other main button label shot | its button | 4.62:1 or more, measured (32 labels) | logged |
 
-**Fixed in this PR:** `staff.css` gives the fields on change password, and on about a dozen other staff forms, a `--line` edge. That edge is under 3:1 on the night ground: 1.50:1 in the look and 1.29:1 on main. One rule in `owner-theme.css` gives fields inside the staff workspace the muted edge (5.98:1). It is scoped to `.owner-theme .staff-workspace`, so owner screens, and Tyra's, are unchanged. A test checks the rule.
+**Fixed after HQ's read of efa4c55:** on sign-in and join, `.futprep-theme` keeps its own pink button `#FF4A86`, and the look's rule turned its label white: 3.19:1. I had wrongly said nothing failed AA, because no button label was being measured. In the look, that button now takes the look's button colour, as on every other screen. On hover it still takes the look's hover colour. Those two pages' eyebrow now uses the look's pink link colour instead of PortPass's teal. Both rules sit inside `.owner-theme` (the pixel compares are still identical), and a test checks them.
+
+**The capture now measures every main button** (`.primary-button`, `.preq-btn.is-primary`, `button[type=submit]`, visible and enabled) against its own background on every screen it shoots. **On the branch, a label under 4.5:1 fails the run.** On main it is logged only.
+
+**Also fixed in this PR:** `staff.css` gives the fields on change password, and on about a dozen other staff forms, a `--line` edge. That edge is under 3:1 on the night ground: 1.50:1 in the look and 1.29:1 on main. One rule in `owner-theme.css` gives fields inside the staff workspace the muted edge (5.98:1). It is scoped to `.owner-theme .staff-workspace`, so owner screens, and Tyra's, are unchanged. A test checks the rule.
 
 ## The mark
 
