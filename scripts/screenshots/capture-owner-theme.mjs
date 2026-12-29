@@ -52,6 +52,47 @@ async function ownerContext(browser, options) {
   return browser.newContext({ ...options, storageState: signedIn });
 }
 
+// Fonts loaded, every shown image decoded, and the header's shown logo (a
+// <picture>: mark under 520px, full logo above) the right one for the width.
+// Waits on state, not time.
+async function settle(page) {
+  await page.waitForFunction(async () => {
+    await document.fonts.ready;
+    const shown = [...document.images].filter((img) => img.getClientRects().length > 0);
+    await Promise.all(shown.map((img) => img.decode().catch(() => {})));
+    const logo = shown.find((img) => img.closest(".site-shell-brand"));
+    return shown.every((img) => img.complete) && (!logo || (window.innerWidth <= 519) === logo.currentSrc.includes("mark"));
+  }, null, { timeout: 15_000, polling: 250 });
+}
+
+// A whole-page shot without Playwright's fullPage capture: in one run in
+// three, that capture repainted the header with the phone logo at 1440
+// (3,177 pixels on the business home) after the page had settled with the
+// full one. Instead the viewport is made as tall as the page, the page is
+// settled again at that size, and a plain shot is taken; then the viewport
+// goes back.
+// With a selector, the shot is clipped to that element's box, measured at
+// the shot's own size, in whole device pixels inside the box (the themed
+// page ends at the footer, so a rounded-up clip would be cut short there and
+// not on the plain page).
+async function shoot(page, path, selector) {
+  const viewport = page.viewportSize();
+  const height = await page.evaluate(() => Math.ceil(document.documentElement.scrollHeight));
+  await page.setViewportSize({ width: viewport.width, height: Math.max(height, viewport.height) });
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await settle(page);
+  const clip = selector
+    ? await page.evaluate((sel) => {
+        const rect = document.querySelector(sel).getBoundingClientRect();
+        const dpr = window.devicePixelRatio;
+        const top = Math.ceil(rect.top * dpr) / dpr;
+        return { x: rect.left, y: top, width: Math.floor(rect.width), height: Math.floor((rect.bottom - top) * dpr) / dpr };
+      }, selector)
+    : undefined;
+  await page.screenshot({ path, ...(clip ? { clip } : {}) });
+  await page.setViewportSize(viewport);
+}
+
 const failures = [];
 const browser = await chromium.launch();
 for (const phase of NO_THEME ? [NO_THEME] : ["before", "after"]) {
@@ -67,13 +108,7 @@ for (const phase of NO_THEME ? [NO_THEME] : ["before", "after"]) {
           // Before any shot: fonts loaded and every shown image decoded, and
           // the header's shown logo (a <picture>: mark under 520px, full logo
           // above) the right one for the width. Waits on state, not time.
-          await page.waitForFunction(async () => {
-            await document.fonts.ready;
-            const shown = [...document.images].filter((img) => img.getClientRects().length > 0);
-            await Promise.all(shown.map((img) => img.decode().catch(() => {})));
-            const logo = shown.find((img) => img.closest(".site-shell-brand"));
-            return shown.every((img) => img.complete) && (!logo || (window.innerWidth <= 519) === logo.currentSrc.includes("mark"));
-          }, null, { timeout: 15_000, polling: 250 });
+          await settle(page);
           const themed = (await page.locator("[data-owner-theme]").count()) > 0;
           // The account takes the look because this owner owns one such business.
           if (themed !== (phase === "after")) throw new Error(`${name} should ${phase === "after" ? "" : "not "}be in the business's look`);
@@ -84,7 +119,7 @@ for (const phase of NO_THEME ? [NO_THEME] : ["before", "after"]) {
             mark: matchMedia("(max-width: 519px)").matches,
             imgs: [...document.querySelectorAll(".site-shell-brand img")].map((img) => ({ src: img.currentSrc.split("/").pop(), shown: getComputedStyle(img.closest("picture")).display, box: Math.round(img.getBoundingClientRect().width) })),
           })))}`);
-          await page.screenshot({ path: `${OUT}/${name}-${phase}-${width}.png`, fullPage: true });
+          await shoot(page, `${OUT}/${name}-${phase}-${width}.png`);
           // HQ: on a themed business, PortPass's header and footer stay
           // PortPass's. Each is shot alone so before and after can be compared
           // pixel by pixel (compare-no-theme.mjs owner-theme/regions before after).
@@ -101,16 +136,7 @@ for (const phase of NO_THEME ? [NO_THEME] : ["before", "after"]) {
               window.scrollTo(0, 0);
             });
             for (const region of ["header", "footer"]) {
-              const clip = await page.evaluate((selector) => {
-                const rect = document.querySelector(selector).getBoundingClientRect();
-                // Whole device pixels inside the box: the themed page ends at the
-                // footer (no padding under it), so a rounded-up clip would be cut
-                // short there and not on the plain page.
-                const dpr = window.devicePixelRatio;
-                const top = Math.ceil((rect.top + window.scrollY) * dpr) / dpr;
-                return { x: rect.left, y: top, width: Math.floor(rect.width), height: Math.floor((rect.bottom + window.scrollY - top) * dpr) / dpr };
-              }, `.site-shell-${region}`);
-              await page.screenshot({ path: `${OUT}/regions/${name}-${region}-${phase}-${width}.png`, fullPage: true, clip });
+              await shoot(page, `${OUT}/regions/${name}-${region}-${phase}-${width}.png`, `.site-shell-${region}`);
             }
           }
           console.log(`captured ${name}-${phase}-${width}`);
