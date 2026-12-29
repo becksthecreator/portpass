@@ -90,7 +90,22 @@ for (const phase of NO_THEME ? [NO_THEME] : ["before", "after"]) {
           // pixel by pixel (compare-no-theme.mjs owner-theme/regions before after).
           if (!NO_THEME) {
             for (const region of ["header", "footer"]) {
-              await page.locator(`.site-shell-${region}`).first().screenshot({ path: `${OUT}/regions/${name}-${region}-${phase}-${width}.png` });
+              // The themed page's content is a different height, so the footer
+              // can start part-way through a pixel, which shifts its text's
+              // anti-aliasing. For this shot only, nudge the region onto whole
+              // device pixels and clip to its own box (no page ground around it).
+              const clip = await page.evaluate((selector) => {
+                const el = document.querySelector(selector);
+                el.style.transform = "";
+                const rect = el.getBoundingClientRect();
+                const dpr = window.devicePixelRatio;
+                const top = (rect.top + window.scrollY) * dpr;
+                const frac = top - Math.floor(top);
+                if (frac) el.style.transform = `translateY(${-frac / dpr}px)`;
+                return { x: 0, y: Math.floor(top) / dpr, width: Math.floor(rect.width), height: Math.floor(rect.height * dpr) / dpr };
+              }, `.site-shell-${region}`);
+              await page.screenshot({ path: `${OUT}/regions/${name}-${region}-${phase}-${width}.png`, fullPage: true, clip });
+              await page.evaluate((selector) => { document.querySelector(selector).style.transform = ""; }, `.site-shell-${region}`);
             }
           }
           console.log(`captured ${name}-${phase}-${width}`);
