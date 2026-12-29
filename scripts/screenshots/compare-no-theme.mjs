@@ -8,7 +8,17 @@ import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { chromium } from "playwright";
 
 const [DIR = "no-theme", A = "main", B = "branch"] = process.argv.slice(2);
-const mains = readdirSync(DIR).filter((file) => new RegExp(`-${A}-\\d+\\.png$`).test(file)).sort();
+// The labels are plain words (main, branch, before, after); the file names
+// are matched with string checks, never a pattern built from an argument,
+// and the folder is one of the workflow's own.
+const DIRS = ["no-theme", "owner-theme/regions"];
+if (!DIRS.includes(DIR)) throw new Error(`The folder is one of ${DIRS.join(", ")}.`);
+for (const label of [A, B]) if (!/^[a-z]+$/.test(label)) throw new Error(`Labels must be lowercase letters only, got "${label}".`);
+const isShot = (file) => {
+  const at = file.lastIndexOf(`-${A}-`);
+  return at > 0 && /^\d+\.png$/.test(file.slice(at + A.length + 2));
+};
+const mains = readdirSync(DIR).filter(isShot).sort();
 if (!mains.length) throw new Error(`No ${A} screenshots to compare in ${DIR}.`);
 
 const browser = await chromium.launch();
