@@ -79,8 +79,11 @@ jobs:
           (cd "$RUNNER_TEMP/main" && npx next start -p 3000 > "$RUNNER_TEMP/next-main.log" 2>&1 & echo $! > "$RUNNER_TEMP/main.pid")
           for i in $(seq 1 60); do curl -sf http://localhost:3000/pay/0000000000000000000000000000000000000000 > /dev/null && break; sleep 2; done
           NO_THEME_LABEL=main node scripts/screenshots/capture-owner-theme.mjs
-          pkill -f "next start -p 3000" || true
-          for i in $(seq 1 30); do curl -sf http://localhost:3000 > /dev/null || break; sleep 1; done
+          # next start runs as next-server: free the port itself, and fail if
+          # main's app is still answering, so the branch is never shot on it.
+          sudo fuser -k -n tcp 3000 || true
+          for i in $(seq 1 30); do curl -s -o /dev/null http://localhost:3000 || break; sleep 1; done
+          if curl -s -o /dev/null http://localhost:3000; then echo "main's app is still on port 3000"; exit 1; fi
       - name: Build
         # One retry: next/font's Google Fonts fetch occasionally fails in CI
         # (a known upstream flake, see ci.yml).
