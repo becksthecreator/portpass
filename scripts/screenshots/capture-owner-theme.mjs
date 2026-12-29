@@ -103,7 +103,12 @@ for (const phase of NO_THEME ? [NO_THEME] : ["before", "after"]) {
             for (const region of ["header", "footer"]) {
               const clip = await page.evaluate((selector) => {
                 const rect = document.querySelector(selector).getBoundingClientRect();
-                return { x: rect.left, y: rect.top + window.scrollY, width: rect.width, height: rect.height };
+                // Whole device pixels inside the box: the themed page ends at the
+                // footer (no padding under it), so a rounded-up clip would be cut
+                // short there and not on the plain page.
+                const dpr = window.devicePixelRatio;
+                const top = Math.ceil((rect.top + window.scrollY) * dpr) / dpr;
+                return { x: rect.left, y: top, width: Math.floor(rect.width), height: Math.floor((rect.bottom + window.scrollY - top) * dpr) / dpr };
               }, `.site-shell-${region}`);
               await page.screenshot({ path: `${OUT}/regions/${name}-${region}-${phase}-${width}.png`, fullPage: true, clip });
             }
