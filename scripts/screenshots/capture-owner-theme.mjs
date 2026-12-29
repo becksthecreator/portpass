@@ -64,6 +64,17 @@ for (const phase of NO_THEME ? [NO_THEME] : ["before", "after"]) {
       for (const [name, path] of SCREENS) {
         try {
           await page.goto(`${BASE}${path}`, { waitUntil: "networkidle", timeout: 60_000 });
+          // The header logo is a <picture> (mark under 520px, full logo above).
+          // Chromium once kept the mark at 1440 on a fresh context; wait for the
+          // right one and reload once if it sticks, so the comparison is fair.
+          const logoSettled = () => page.waitForFunction(() => {
+            const img = document.querySelector(".site-shell-brand img");
+            return !img || (img.complete && (window.innerWidth <= 519) === img.currentSrc.includes("mark"));
+          }, null, { timeout: 5_000 });
+          await logoSettled().catch(async () => {
+            await page.reload({ waitUntil: "networkidle" });
+            await logoSettled();
+          });
           const themed = (await page.locator("[data-owner-theme]").count()) > 0;
           // The account takes the look because this owner owns one such business.
           if (themed !== (phase === "after")) throw new Error(`${name} should ${phase === "after" ? "" : "not "}be in the business's look`);
