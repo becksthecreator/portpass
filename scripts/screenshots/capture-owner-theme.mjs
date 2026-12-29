@@ -39,16 +39,28 @@ async function signIn(page) {
   if (status !== 200) throw new Error(`Owner sign-in returned ${status}`);
 }
 
+// One sign-in per run, its cookies reused by every page: sign-in is rate
+// limited, and the workflow runs this script three times.
+let signedIn = null;
+async function ownerContext(browser, options) {
+  if (!signedIn) {
+    const first = await browser.newContext();
+    await signIn(await first.newPage());
+    signedIn = await first.storageState();
+    await first.close();
+  }
+  return browser.newContext({ ...options, storageState: signedIn });
+}
+
 const failures = [];
 const browser = await chromium.launch();
 for (const phase of NO_THEME ? [NO_THEME] : ["before", "after"]) {
   const set = await db.from("organizations").update({ identity_layout: phase === "after" ? "classes" : null }).eq("id", fixture.organizationId);
   if (set.error) throw new Error(set.error.message);
   for (const width of [375, 1440]) {
-    const context = await browser.newContext(width === 1440 ? { viewport: { width: 1440, height: 900 } } : { viewport: { width: 375, height: 812 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+    const context = await ownerContext(browser, width === 1440 ? { viewport: { width: 1440, height: 900 } } : { viewport: { width: 375, height: 812 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
     const page = await context.newPage();
     try {
-      await signIn(page);
       for (const [name, path] of SCREENS) {
         try {
           await page.goto(`${BASE}${path}`, { waitUntil: "networkidle", timeout: 60_000 });
