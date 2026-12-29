@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { bodyOf, readJson } from "@/lib/api/body";
 import { getProgramRules, getRegistrationBusiness } from "@/db/registrationBusiness";
+import { notifyOwnersOfRegistration } from "@/db/registrationOwnerAlerts";
 import { createFutprepRegistration, type FutprepRegistrationInput } from "@/db/registrations";
 import { afterResponse } from "@/lib/afterResponse";
 import { cleanHost, isHeardAnswer } from "@/lib/attribution";
@@ -161,6 +162,22 @@ export async function POST(request: Request) {
           amountDueCents: registration.amountDueCents,
           referenceCode: registration.referenceCode,
           accountUrl: `${origin}/account`,
+        }),
+      );
+    }
+    // The owner hears of a place or a waitlist entry: the business, the
+    // class, the reference and a link, nothing about the child or parent.
+    // After the response, and it never fails the registration.
+    if (registration.registrationStatus === "pending" || registration.registrationStatus === "waitlist") {
+      afterResponse(() =>
+        notifyOwnersOfRegistration({
+          organizationId: business.id,
+          slug: business.slug,
+          businessName: business.name,
+          className: registration.program.name,
+          registrationStatus: registration.registrationStatus,
+          referenceCode: registration.referenceCode,
+          origin,
         }),
       );
     }

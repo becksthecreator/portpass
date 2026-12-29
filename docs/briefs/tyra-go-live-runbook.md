@@ -294,7 +294,7 @@ Nothing below has been done. Each step is a separate yes.
 | 5 | Update her class card (step 4 SQL) | Bex | Offering 123 goes from $1,600 per term to $400 per month, with the register link | Nobody while it's a draft |
 | 6 | Brand colour #62078A (step 5a SQL) | Bex | `organizations.brand_color` | Nobody while it's a draft |
 | 7 | Logo (step 5b, in the app) | Bex or Tyra | `organizations.logo_url`, plus one file in storage | Nobody while it's a draft |
-| 7a | Classes layout and her colours (step 5d SQL; only after `feat/classes-layout` merges) | HQ on Bex's yes | `organizations.identity_layout` = 'classes', four keys in `organizations.theme` | Nobody while it's a draft; Bex in her preview |
+| 7a | **Done 28 Dec (HQ, on Bex's yes, after #381 merged as cad4dfc).** Classes layout and her colours (step 5d SQL) | HQ on Bex's yes | `organizations.identity_layout` = 'classes', five keys in `organizations.theme` (four colours and the headline) | Nobody while it's a draft; Bex in her preview |
 | 8 | Get paid: cash, and bank transfer with bank name, account name and last 4 (issue 4) | Tyra, in her setup's Get paid step after she claims (she has the bank details); or Bex in Admin → Payments, on his yes | One `organization_payment_settings` row; it also rewrites `organizations.payment_methods` to match | Nobody while it's a draft; then every parent on the form and the Done screen |
 | 8a | Bex checks the preview and dashboard (step 5c) | Bex, signed in | Nothing | Bex only |
 | 9 | Make Tyra's claim link | Bex, Admin → Businesses | One `claim_links` row, valid 30 days. Sends nothing | Only whoever has the link |
