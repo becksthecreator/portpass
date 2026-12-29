@@ -90,6 +90,9 @@ export function ownerThemeVars(t: OwnerTheme): Record<string, string> {
 // them, not a palette worked out from its brand colour. The owner home puts
 // a white tile behind the business's own logo file, whatever that file is
 // (owner-theme.css .owner-brand img); the look never recolours it.
+// Look only: if Futprep's slug ever changes, its owner screens
+// (/business/<slug>) fall back to PortPass's look. The staff screens set the
+// look in app/futprep/staff/layout.tsx and don't read the slug.
 export const FUTPREP_SLUG = "futprep";
 export const FUTPREP_PAGE_COLOURS = {
   black: "#121212",

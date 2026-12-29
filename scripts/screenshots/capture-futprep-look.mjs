@@ -11,7 +11,7 @@
 // never go in a screenshot); the void panel of a TEST payment request is
 // opened only to show its button. Writes ./futprep-look, with PortPass's
 // header, footer and the staff bar shot alone in ./futprep-look/regions.
-import { mkdirSync, readFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
 import { assertLocalSupabase } from "../../lib/localStackOnly.mjs";
 import { basename } from "node:path";
@@ -36,6 +36,8 @@ if (futprep.ceo !== "test-look-ceo" || futprep.coach !== "test-look-coach") thro
 if (!/^[A-Za-z0-9_-]{24}$/.test(String(futprep.inviteToken))) throw new Error("The fixture's invite token is not one.");
 const OUT = "futprep-look";
 mkdirSync(`${OUT}/regions`, { recursive: true });
+const CONTRAST = `${OUT}/contrast-${LABEL}.txt`;
+writeFileSync(CONTRAST, "");
 const db = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SECRET_KEY);
 
 const SITE = [".site-shell-header", ".site-shell-footer"];
@@ -49,10 +51,13 @@ const SCREENS = [
   ["owner-request", `${owner}/payments/${futprep.requestId}`, SITE, "ceo", "void"],
   ["account", "/account", SITE, "ceo"],
   ["staff-home", "/futprep/staff/ceo", STAFF, "ceo"],
-  ["staff-registrations", "/futprep/staff/admin", STAFF, "ceo"],
+  ["staff-registrations", "/futprep/staff/admin", STAFF, "ceo", "measure"],
+  // The same screen with the look taken off in the page, so the night
+  // theme's default registration-link card is seen, not only calculated.
+  ["staff-registrations-default", "/futprep/staff/admin", [], "ceo", "strip-look"],
   ["staff-payments", "/futprep/staff/payments", STAFF, "ceo"],
   ["staff-request", `/futprep/staff/payments/${futprep.requestId}`, STAFF, "ceo", "void"],
-  ["staff-change-pin", "/futprep/staff/change-pin", STAFF, "ceo"],
+  ["staff-change-pin", "/futprep/staff/change-pin", STAFF, "ceo", "measure"],
   ["staff-coach", "/futprep/staff/coach", STAFF, "coach"],
   ["staff-my-days", "/futprep/staff/my-days", STAFF, "coach"],
   ["staff-my-times", "/futprep/staff/my-times", STAFF, "coach"],
@@ -88,8 +93,54 @@ async function contextFor(browser, who, options) {
   return browser.newContext({ ...options, storageState: signedIn[who] });
 }
 
-// Before the shot: the void panel, the TEST invite, or one wrong password.
+// Contrast as rendered: each text or edge colour against the ground it sits
+// on, read from the page's computed styles (layers with alpha composited).
+const MEASURE = [
+  ["field text", "main input:not([type=hidden])", "color"],
+  ["field border", "main input:not([type=hidden])", "border-bottom-color"],
+  ["placeholder", "main input[placeholder]", "placeholder"],
+  ["error text", "main .form-error", "color"],
+  ["link", "main :is(.staff-workspace-content, .staff-login-shell) a", "color"],
+  ["card heading", "main .registration-share-card strong", "color"],
+  ["card muted line", "main .registration-share-card p", "color"],
+  ["card button", "main .registration-share-card button", "color"],
+];
+const rgb = (css) => {
+  const n = css.match(/[\d.]+/g)?.map(Number) ?? [];
+  if (css.startsWith("color(")) return [n[0] * 255, n[1] * 255, n[2] * 255, n[3] ?? 1];
+  return [n[0], n[1], n[2], n[3] ?? 1];
+};
+const lum = ([r, g, b]) => { const c = [r, g, b].map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+const over = (top, under) => { const a = top[3]; return [0, 1, 2].map((i) => top[i] * a + under[i] * (1 - a)).concat(1); };
+async function measure(page, shot) {
+  const found = await page.evaluate((specs) => specs.map(([label, sel, prop]) => {
+    const el = document.querySelector(sel);
+    if (!el) return null;
+    const fg = prop === "placeholder" ? getComputedStyle(el, "::placeholder").color : getComputedStyle(el)[prop.replace(/-(.)/g, (_, c) => c.toUpperCase())];
+    const layers = [];
+    for (let e = el; e; e = e.parentElement) {
+      const bg = getComputedStyle(e).backgroundColor;
+      if (bg && bg !== "transparent" && bg !== "rgba(0, 0, 0, 0)") layers.push(bg);
+    }
+    return [label, fg, layers];
+  }), MEASURE);
+  for (const row of found) {
+    if (!row) continue;
+    const [label, fgCss, layers] = row;
+    let ground = [255, 255, 255, 1];
+    for (const layer of layers.reverse()) ground = over(rgb(layer), ground);
+    const fg = over(rgb(fgCss), ground);
+    const [hi, lo] = [lum(fg), lum(ground)].sort((a, b) => b - a);
+    const line = `contrast ${shot} ${label}: ${((hi + 0.05) / (lo + 0.05)).toFixed(2)}:1 (${fgCss} on rgb(${ground.slice(0, 3).map(Math.round).join(", ")}))`;
+    console.log(line);
+    appendFileSync(CONTRAST, `${line}\n`);
+  }
+}
+
+// Before the shot: the void panel, the TEST invite, one wrong password, or the
+// look taken off in the page.
 async function prepare(page, step) {
+  if (step === "strip-look") await page.evaluate(() => { for (const el of document.querySelectorAll("[data-owner-theme]")) { el.classList.remove("owner-theme"); el.removeAttribute("style"); } });
   if (step === "void") await page.locator("details.preq-danger > summary").first().click();
   if (step === "invite") await page.locator(".staff-login-shell form input").first().waitFor({ timeout: 20_000 });
   if (step === "wrong-password") {
@@ -100,6 +151,7 @@ async function prepare(page, step) {
     await form.locator(".form-error").waitFor({ timeout: 20_000 });
   }
 }
+const MEASURED = new Set(["measure", "strip-look", "wrong-password", "invite"]);
 
 const failures = [];
 const browser = await chromium.launch();
@@ -122,6 +174,7 @@ for (const width of [375, 1440]) {
         // Rule 3: no child's health, allergy, medication or emergency detail
         // in a shot. The TEST coach has no medical view; this checks it.
         if (await page.evaluate(() => !!document.querySelector(".coach-medical-flag") || /\b(Allergies|Medical|Medications|Special needs|Emergency|Authorized pickup):/.test(document.body.innerText))) throw new Error(`${name} shows a health or emergency detail`);
+        if (MEASURED.has(step)) await measure(page, shot);
         await shoot(page, `${OUT}/${shot}.png`);
         if (chrome.length) await shootChrome(page, `${OUT}/regions`, `${LABEL}-${width}`, name, chrome);
         console.log(`captured ${shot}`);
