@@ -11,6 +11,7 @@
 import { mkdirSync, readFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
 import { assertLocalSupabase } from "../../lib/localStackOnly.mjs";
+import { basename } from "node:path";
 import { chromium } from "playwright";
 import { settle, shoot, shootChrome } from "./owner-look-shots.mjs";
 
@@ -21,7 +22,13 @@ const LABEL = process.env.FUTPREP_LABEL ?? "";
 if (!["main", "branch"].includes(LABEL)) throw new Error("FUTPREP_LABEL is main or branch.");
 const PIN = process.env.SCREENSHOT_PIN;
 if (!PIN) throw new Error("SCREENSHOT_PIN is not set.");
-const { futprep } = JSON.parse(readFileSync(process.env.SCREENSHOT_FIXTURE, "utf8"));
+// The fixture is the seed's own file, and what it gives is checked before it
+// goes into a URL: Futprep's slug, and a request id that is a plain number.
+const FIXTURE = process.env.SCREENSHOT_FIXTURE ?? "";
+if (basename(FIXTURE) !== "owner-theme-fixture.json") throw new Error("SCREENSHOT_FIXTURE is the seed's owner-theme-fixture.json.");
+const { futprep } = JSON.parse(readFileSync(FIXTURE, "utf8"));
+if (futprep?.slug !== "futprep") throw new Error("The fixture is not Futprep's.");
+if (!/^[1-9][0-9]{0,15}$/.test(String(futprep.requestId))) throw new Error("The fixture's request id is not a number.");
 const OUT = "futprep-look";
 mkdirSync(`${OUT}/regions`, { recursive: true });
 const db = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SECRET_KEY);
