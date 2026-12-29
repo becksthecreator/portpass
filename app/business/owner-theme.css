@@ -8,8 +8,8 @@
 .owner-theme{display:contents}
 .owner-theme .theme-night{--bg:var(--ot-bg);--surface:var(--ot-surface);--line:var(--ot-line);--tint:var(--ot-tint);--text:var(--ot-text);--muted:var(--ot-muted);--link:var(--ot-link);--signal:var(--ot-signal);--signal-text:var(--ot-link);--harbour:var(--ot-link);--sky:var(--ot-link);--deck:var(--ot-bg);--paper:var(--ot-surface);--card:var(--ot-surface);--ink:var(--ot-text);background:var(--ot-bg);color:var(--ot-text)}
 /* Main buttons as on the business's page (its Register button): its button colour with an outline in its accent, so the button has an edge on its ground; the focus ring in the accent too. PortPass's header and footer are left alone (headings below too). */
-.owner-theme .theme-night .primary-button:not(.site-shell-header *,.site-shell-footer *){color:#fff;border:2px solid var(--ot-link)}
-.owner-theme .theme-night .primary-button:not(.site-shell-header *,.site-shell-footer *):focus-visible{outline:3px solid var(--ot-link);outline-offset:3px}
+.owner-theme .theme-night :is(.primary-button,.preq-btn.is-primary):not(.site-shell-header *,.site-shell-footer *){color:#fff;border:2px solid var(--ot-link)}
+.owner-theme .theme-night :is(.primary-button,.preq-btn.is-primary):not(.site-shell-header *,.site-shell-footer *):focus-visible{outline:3px solid var(--ot-link);outline-offset:3px}
 .owner-theme .theme-night .primary-button:hover,.owner-theme .theme-night .light-button:hover{background:var(--ot-signal-hover)}
 .owner-theme .theme-night :where(h1,h2):not(.site-shell-header *,.site-shell-footer *){font-family:var(--font-pp-display),Archivo,sans-serif;font-stretch:62%;font-weight:900;text-transform:uppercase;letter-spacing:-.005em;line-height:.95}
 .owner-theme .theme-night :where(h1):not(.site-shell-header *,.site-shell-footer *){font-size:clamp(34px,6vw,64px)}
