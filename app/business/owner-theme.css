@@ -13,6 +13,8 @@
 .owner-theme .theme-night .eyebrow-dot{background:var(--ot-link)}
 .owner-theme .theme-night :where(.site-shell-header,.site-shell-footer){--bg:#0A1226;--surface:#121C36;--line:#22304F;--text:#EEF2F8;--muted:#A3AFC4;--link:#8DB8F2;--signal:#D7232B;--signal-text:#FF6B6E;--harbour:#8DB8F2;--sky:#8DB8F2;--tint:#1B2A4A;--deck:#0A1226;--paper:#121C36;--card:#121C36;--ink:#EEF2F8;color:#EEF2F8}
 .owner-theme .theme-night :where(.site-shell-header,.site-shell-footer) :where(h1,h2){font-family:inherit;font-stretch:normal;font-weight:inherit;text-transform:none;letter-spacing:normal;line-height:inherit;font-size:inherit}
+/* The page's bottom padding sits under PortPass's footer: drop it, so no band of the business's colour shows below the footer. */
+.owner-theme .theme-night:has(> .site-shell-footer:last-child){padding-bottom:0}
 .owner-brand{display:none}
 .owner-theme .owner-brand{display:flex;align-items:center;gap:10px;margin:0 0 14px;font-weight:800;font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
 .owner-theme .owner-brand img{width:40px;height:40px;object-fit:contain;background:#fff;border-radius:10px;padding:3px}
