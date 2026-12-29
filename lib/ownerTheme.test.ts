@@ -78,6 +78,9 @@ describe("the owner screens in a business's own look", () => {
     expect(css).toContain("letter-spacing:var(--ot-heading-tracking,-.005em);word-spacing:var(--ot-heading-words,normal)");
     // Unset, the dashboard's section headings keep .dash h2's 1.1rem.
     expect(css).toContain("font-size:var(--ot-section-heading-size,1.1rem)");
+    // Futprep's sign-in and join button and eyebrow take the look's colours.
+    expect(css).toContain(".owner-theme .futprep-theme.theme-night .primary-button:not(.site-shell-header *,.site-shell-footer *,.staff-workspace-header *):not(:hover){background:var(--ot-signal)}");
+    expect(css).toContain(".owner-theme .futprep-theme.theme-night .eyebrow{color:var(--ot-link)}");
     // Staff fields edged in the muted colour (3:1 or more), staff screens only.
     expect(css).toContain(".owner-theme .staff-workspace :is(input:not([type=checkbox],[type=radio]),select,textarea){border-color:var(--muted)}");
     const rules = css.replace(/\/\*[\s\S]*?\*\//g, "").split("}").map((rule) => rule.trim()).filter(Boolean);

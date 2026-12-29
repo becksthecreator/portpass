@@ -23,6 +23,14 @@
 .owner-theme .theme-night:has(> .site-shell-footer:last-child){padding-bottom:0}
 .owner-brand{display:none}
 .owner-theme .owner-brand{display:flex;align-items:center;gap:10px;margin:0 0 14px;font-weight:800;font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+/* Futprep's sign-in and join pages carry their own .futprep-theme button
+   (pink #FF4A86 with a dark label). In a look the label turns white, 3.19:1,
+   so there the button takes the look's button colour, as on every other
+   screen (white on #D6336C, 4.62:1). Their eyebrow takes the look's link
+   colour instead of PortPass's teal. Not on hover, so the look's hover colour
+   still shows. */
+.owner-theme .futprep-theme.theme-night .primary-button:not(.site-shell-header *,.site-shell-footer *,.staff-workspace-header *):not(:hover){background:var(--ot-signal)}
+.owner-theme .futprep-theme.theme-night .eyebrow{color:var(--ot-link)}
 /* Staff screens in a look: staff.css edges its fields in --line, which is
    under 3:1 on the night ground (change password measured 1.50:1); the muted
    colour is 5.98:1 on the surface. Staff workspace only, so owner screens

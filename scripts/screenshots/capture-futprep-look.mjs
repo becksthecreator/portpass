@@ -112,29 +112,43 @@ const rgb = (css) => {
 };
 const lum = ([r, g, b]) => { const c = [r, g, b].map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
 const over = (top, under) => { const a = top[3]; return [0, 1, 2].map((i) => top[i] * a + under[i] * (1 - a)).concat(1); };
+// [label, foreground css, background layers from the element outwards] -> a
+// logged line and the ratio.
+function record(shot, [label, fgCss, layers]) {
+  let ground = [255, 255, 255, 1];
+  for (const layer of [...layers].reverse()) ground = over(rgb(layer), ground);
+  const fg = over(rgb(fgCss), ground);
+  const [hi, lo] = [lum(fg), lum(ground)].sort((a, b) => b - a);
+  const ratio = (hi + 0.05) / (lo + 0.05);
+  const line = `contrast ${shot} ${label}: ${ratio.toFixed(2)}:1 (${fgCss} on rgb(${ground.slice(0, 3).map(Math.round).join(", ")}))`;
+  console.log(line);
+  appendFileSync(CONTRAST, `${line}\n`);
+  return ratio;
+}
 async function measure(page, shot) {
-  const found = await page.evaluate((specs) => specs.map(([label, sel, prop]) => {
-    const el = document.querySelector(sel);
-    if (!el) return null;
-    const fg = prop === "placeholder" ? getComputedStyle(el, "::placeholder").color : getComputedStyle(el)[prop.replace(/-(.)/g, (_, c) => c.toUpperCase())];
-    const layers = [];
-    for (let e = el; e; e = e.parentElement) {
-      const bg = getComputedStyle(e).backgroundColor;
-      if (bg && bg !== "transparent" && bg !== "rgba(0, 0, 0, 0)") layers.push(bg);
-    }
-    return [label, fg, layers];
-  }), MEASURE);
-  for (const row of found) {
-    if (!row) continue;
-    const [label, fgCss, layers] = row;
-    let ground = [255, 255, 255, 1];
-    for (const layer of layers.reverse()) ground = over(rgb(layer), ground);
-    const fg = over(rgb(fgCss), ground);
-    const [hi, lo] = [lum(fg), lum(ground)].sort((a, b) => b - a);
-    const line = `contrast ${shot} ${label}: ${((hi + 0.05) / (lo + 0.05)).toFixed(2)}:1 (${fgCss} on rgb(${ground.slice(0, 3).map(Math.round).join(", ")}))`;
-    console.log(line);
-    appendFileSync(CONTRAST, `${line}\n`);
-  }
+  const found = await page.evaluate((specs) => {
+    const layers = (el) => { const out = []; for (let e = el; e; e = e.parentElement) { const bg = getComputedStyle(e).backgroundColor; if (bg && bg !== "transparent" && bg !== "rgba(0, 0, 0, 0)") out.push(bg); } return out; };
+    return specs.map(([label, sel, prop]) => {
+      const el = document.querySelector(sel);
+      if (!el) return null;
+      const fg = prop === "placeholder" ? getComputedStyle(el, "::placeholder").color : getComputedStyle(el)[prop.replace(/-(.)/g, (_, c) => c.toUpperCase())];
+      return [label, fg, layers(el)];
+    });
+  }, MEASURE);
+  for (const row of found) if (row) record(shot, row);
+}
+// Every main button's label against its own background, on every screen
+// shot. On this branch a label under 4.5:1 fails the run; on main it is
+// logged only (main is the "before").
+async function measureButtons(page, shot) {
+  const found = await page.evaluate(() => {
+    const layers = (el) => { const out = []; for (let e = el; e; e = e.parentElement) { const bg = getComputedStyle(e).backgroundColor; if (bg && bg !== "transparent" && bg !== "rgba(0, 0, 0, 0)") out.push(bg); } return out; };
+    return [...document.querySelectorAll("main :is(.primary-button, .preq-btn.is-primary, button[type=submit])")]
+      .filter((el) => el.getClientRects().length && getComputedStyle(el).visibility !== "hidden" && !el.disabled)
+      .map((el) => [`button "${(el.textContent ?? "").trim().replace(/\s+/g, " ").slice(0, 40)}"`, getComputedStyle(el).color, layers(el)]);
+  });
+  const low = found.filter((row) => record(shot, row) < 4.5).map(([label]) => label);
+  if (low.length && LABEL === "branch") throw new Error(`${low.join(", ")} under 4.5:1`);
 }
 
 // Before the shot: the void panel, the TEST invite, one wrong password, or the
@@ -175,6 +189,7 @@ for (const width of [375, 1440]) {
         // in a shot. The TEST coach has no medical view; this checks it.
         if (await page.evaluate(() => !!document.querySelector(".coach-medical-flag") || /\b(Allergies|Medical|Medications|Special needs|Emergency|Authorized pickup):/.test(document.body.innerText))) throw new Error(`${name} shows a health or emergency detail`);
         if (MEASURED.has(step)) await measure(page, shot);
+        await measureButtons(page, shot);
         await shoot(page, `${OUT}/${shot}.png`);
         if (chrome.length) await shootChrome(page, `${OUT}/regions`, `${LABEL}-${width}`, name, chrome);
         console.log(`captured ${shot}`);
